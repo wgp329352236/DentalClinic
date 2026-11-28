@@ -82,11 +82,8 @@ Page({
       if (result.code === 0 && Array.isArray(result.data)) {
         const coupons = result.data.map((c: any) => {
           const status = (c.status as Coupon['status']) || 'unused'
-          const meta = status === 'unused'
-            ? { text: '可使用', cls: 'badge-success' }
-            : status === 'used'
-              ? { text: '已使用', cls: 'badge-default' }
-              : { text: '已过期', cls: 'badge-danger' }
+          // 状态由顶部 Tab 表达，卡片内不再重复展示“可使用/已使用/已过期”标识
+          const meta = { text: '', cls: '' }
           return {
             id: c.id,
             couponCode: c.couponCode,

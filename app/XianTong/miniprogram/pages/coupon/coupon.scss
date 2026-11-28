@@ -45,6 +45,30 @@
   box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
 }
 
+.coupon-disabled {
+  background: #f7f7f7;
+  box-shadow: none;
+}
+
+.coupon-disabled .coupon-left {
+  background: linear-gradient(135deg, #d9d9d9, #bfbfbf);
+}
+
+.coupon-disabled .coupon-amount,
+.coupon-disabled .coupon-name {
+  color: #8c8c8c;
+}
+
+.coupon-disabled .coupon-threshold,
+.coupon-disabled .coupon-scope,
+.coupon-disabled .coupon-date {
+  color: #bfbfbf;
+}
+
+.coupon-expired {
+  opacity: 0.72;
+}
+
 .coupon-left {
   width: 200rpx;
   background: linear-gradient(135deg, #ff6b6b, #ee5a52);
@@ -88,6 +112,10 @@
   gap: 8rpx;
 }
 
+.coupon-right.has-action {
+  padding-right: 150rpx;
+}
+
 .coupon-name {
   font-size: 30rpx;
   font-weight: 600;
@@ -113,15 +141,23 @@
 .coupon-use-btn {
   position: absolute;
   right: 18rpx;
-  bottom: 16rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   margin: 0;
   padding: 0 22rpx;
   height: 48rpx;
-  line-height: 48rpx;
   border-radius: 24rpx;
   color: #fff;
-  font-size: 22rpx;
   background: #1890ff;
+}
+
+.coupon-use-btn-text {
+  font-size: 22rpx;
+  line-height: 1;
 }
 
 .badge {

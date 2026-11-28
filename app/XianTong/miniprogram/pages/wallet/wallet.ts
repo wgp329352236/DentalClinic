@@ -82,6 +82,24 @@ Page({
         ? 'unpaid'
         : this.data.activeTab
 
+      // 充值记录按时间倒序展示；后端返回顺序不保证时也能稳定看到最新记录。
+      const rechargeRecords = (detail.rechargeHistory || [])
+        .map((r: any) => ({
+          id: r.id,
+          amount: r.amount,
+          giftedAmount: r.bonusAmount,
+          payMethod: 'wechat' as const,
+          status: r.status,
+          createdAt: r.createdAt
+        }))
+        .sort((left: RechargeRecord, right: RechargeRecord) => {
+          const leftTime = new Date(left.createdAt).getTime()
+          const rightTime = new Date(right.createdAt).getTime()
+          const leftValue = Number.isFinite(leftTime) ? leftTime : 0
+          const rightValue = Number.isFinite(rightTime) ? rightTime : 0
+          return rightValue - leftValue || right.id - left.id
+        })
+
       this.setData({
         wallet: {
           balance: detail.balance,
@@ -89,14 +107,7 @@ Page({
           monthlySpent: stats?.monthAmount ?? this.data.wallet?.monthlySpent ?? 0,
           totalSpent: stats?.totalAmount ?? this.data.wallet?.totalSpent ?? 0
         },
-        rechargeRecords: (detail.rechargeHistory || []).map((r: any) => ({
-          id: r.id,
-          amount: r.amount,
-          giftedAmount: r.bonusAmount,
-          payMethod: 'wechat',
-          status: r.status,
-          createdAt: r.createdAt
-        })),
+        rechargeRecords,
         consumptionRecords: recordsResult?.code === 0 && recordsResult.data
           ? recordsResult.data.list || []
           : this.data.consumptionRecords,

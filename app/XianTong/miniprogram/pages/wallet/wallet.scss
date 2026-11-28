@@ -73,14 +73,24 @@
 }
 
 .pending-action {
+  display: flex;
+  align-items: center;
+  height: 44rpx;
+}
+
+.pending-action-text {
   font-size: 26rpx;
   font-weight: bold;
+  line-height: 44rpx;
 }
 
 .pending-arrow {
+  width: 12rpx;
+  height: 12rpx;
   margin-left: 8rpx;
-  font-size: 36rpx;
-  vertical-align: middle;
+  border-top: 4rpx solid currentColor;
+  border-right: 4rpx solid currentColor;
+  transform: rotate(45deg);
 }
 
 .tabs {
@@ -128,15 +138,12 @@
   background: #eee;
 }
 
-.recharge-header {
-  display: flex;
-  align-items: center;
+.recharge-item {
+  position: relative;
 }
 
-.recharge-header > .font-bold,
-.recharge-header-placeholder {
-  flex: 1;
-  min-width: 0;
+.recharge-text {
+  padding-right: 140rpx;
 }
 
 .record-status {
@@ -148,6 +155,13 @@
   padding: 0 18rpx;
   font-size: 24rpx;
   line-height: 1;
+}
+
+.recharge-item .record-status {
+  position: absolute;
+  right: 24rpx;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .unpaid-item {
@@ -172,24 +186,31 @@
   margin-top: 8rpx;
 }
 
+.unpaid-action {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .pay-tail-btn {
-  min-width: 152rpx;
-  height: 64rpx;
-  padding: 0 28rpx;
-  margin: 0;
-  font-size: 26rpx;
-  line-height: 64rpx;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  min-width: 112rpx;
+  height: 52rpx;
+  padding: 0 24rpx;
+  border-radius: 26rpx;
   color: #fff;
   background: #fa8c16;
-  border-radius: 32rpx;
 }
 
-.pay-tail-btn::after {
-  border: none;
+.pay-tail-btn-text {
+  font-size: 24rpx;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.pay-tail-btn[disabled] {
-  color: #fff;
+.pay-tail-btn-disabled {
   background: #ffc069;
   opacity: 0.8;
 }

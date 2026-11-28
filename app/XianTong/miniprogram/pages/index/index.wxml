@@ -81,6 +81,7 @@
       <view class="hospital-intro-highlight" wx:for="{{hospitalIntro.highlights}}" wx:key="id">
         <view class="hospital-intro-highlight-icon">{{item.icon}}</view>
         <view class="hospital-intro-highlight-name">{{item.name}}</view>
+        <view class="hospital-intro-highlight-desc">{{item.desc}}</view>
       </view>
     </view>
     <view class="hospital-intro-more">查看完整介绍 <text class="hospital-intro-arrow">›</text></view>
