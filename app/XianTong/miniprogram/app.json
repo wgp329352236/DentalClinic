@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/hospital-intro/hospital-intro",
     "pages/activity/activity",
     "pages/appointment/appointment",
     "pages/appointments/appointments",

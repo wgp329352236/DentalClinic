@@ -1,0 +1,123 @@
+/* pages/hospital-intro/hospital-intro.scss */
+
+.intro-page {
+  padding-bottom: 40rpx;
+}
+
+.intro-hero {
+  background: linear-gradient(135deg, #e6f4ff 0%, #ffffff 75%);
+  border: 1rpx solid #d6e4ff;
+  text-align: center;
+}
+
+.intro-eyebrow {
+  color: #1890ff;
+  font-size: 24rpx;
+  letter-spacing: 2rpx;
+}
+
+.intro-brand {
+  margin-top: 12rpx;
+  color: #096dd9;
+  font-size: 52rpx;
+  font-weight: bold;
+  letter-spacing: 6rpx;
+}
+
+.intro-slogan {
+  margin-top: 10rpx;
+  color: #595959;
+  font-size: 26rpx;
+}
+
+.intro-paragraph {
+  margin-top: 18rpx;
+  color: #444;
+  font-size: 28rpx;
+  line-height: 1.85;
+  text-align: justify;
+}
+
+.culture-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.culture-item:last-child {
+  border-bottom: none;
+}
+
+.culture-label {
+  flex: 0 0 160rpx;
+  padding: 6rpx 0;
+  color: #096dd9;
+  font-size: 28rpx;
+  font-weight: bold;
+}
+
+.culture-value {
+  flex: 1;
+  color: #444;
+  font-size: 27rpx;
+  line-height: 1.7;
+}
+
+.timeline-group {
+  margin-top: 24rpx;
+}
+
+.timeline-group:first-child {
+  margin-top: 8rpx;
+}
+
+.timeline-period {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 12rpx;
+  border-bottom: 2rpx solid #bae7ff;
+}
+
+.timeline-period-name {
+  color: #096dd9;
+  font-size: 32rpx;
+  font-weight: bold;
+}
+
+.timeline-period-years {
+  color: #1890ff;
+  font-size: 24rpx;
+}
+
+.timeline-event {
+  position: relative;
+  padding: 20rpx 0 4rpx 28rpx;
+  border-left: 2rpx solid #e6f4ff;
+}
+
+.timeline-event::before {
+  content: '';
+  position: absolute;
+  left: -9rpx;
+  top: 28rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #1890ff;
+}
+
+.timeline-year {
+  margin-bottom: 8rpx;
+  color: #096dd9;
+  font-size: 28rpx;
+  font-weight: bold;
+}
+
+.timeline-text {
+  color: #444;
+  font-size: 27rpx;
+  line-height: 1.75;
+  text-align: justify;
+}

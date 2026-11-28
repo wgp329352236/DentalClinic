@@ -128,8 +128,26 @@
   background: #eee;
 }
 
-.record-item {
-  /* 无额外样式 */
+.recharge-header {
+  display: flex;
+  align-items: center;
+}
+
+.recharge-header > .font-bold,
+.recharge-header-placeholder {
+  flex: 1;
+  min-width: 0;
+}
+
+.record-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 44rpx;
+  padding: 0 18rpx;
+  font-size: 24rpx;
+  line-height: 1;
 }
 
 .unpaid-item {

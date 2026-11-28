@@ -864,10 +864,42 @@ const consumptionRecords: MockConsumptionRecord[] = [
   { id: 1004, amount: 300, balanceUsed: 300, wechatPaid: 0, pointsEarned: 3, pointsUsed: 0, pointsDeduct: 0, description: '正畸复诊调整', clinicName: '牙科门诊（总店）', appointmentDate: dateOffset(-25), doctorName: '李静', departmentName: '正畸', createdAt: datetimeAt(-25, '16:45:00') }
 ]
 
+/** 余额不足、微信尾款待支付的消费，钱包「待支付」页签据此展示 */
+interface MockUnpaidConsumption {
+  id: number
+  amount: number
+  balanceUsed: number
+  wechatPaid: number
+  description: string
+  clinicName: string
+  createdAt: string
+}
+
+const unpaidConsumptions: MockUnpaidConsumption[] = [
+  {
+    id: 2001,
+    amount: 680,
+    balanceUsed: 400,
+    wechatPaid: 280,
+    description: '根管治疗（右上第一前磨牙）',
+    clinicName: '牙科门诊（总店）',
+    createdAt: datetimeAt(-1, '17:30:00')
+  }
+]
+
 // ==================== 推荐 ====================
 
 const referralCode = 'REF123456'
 const shareLink = `https://mp.dental-clinic.example.com/invite?code=${referralCode}`
+
+interface MockReferralReward {
+  id: number
+  type: 'registration' | 'first_consumption' | 'tier'
+  status: 'pending' | 'issued'
+  rewardType: 'points' | 'balance'
+  rewardValue: number
+  createdAt: string
+}
 
 interface MockReferralRecord {
   id: number
@@ -879,15 +911,84 @@ interface MockReferralRecord {
   firstConsumptionAt?: string
   /** full=奖励已全额发放，partial=仅发放注册奖励，none=待发放 */
   rewardStatus: 'full' | 'partial' | 'none'
+  /** 邀请奖励明细，推荐页按此渲染奖励列表 */
+  rewards: MockReferralReward[]
 }
 
-let referralRecords: MockReferralRecord[] = [
-  { id: 1, refereeName: '李**', referredPersonName: '李**', registeredAt: datetimeAt(-5, '10:12:00'), firstConsumptionAt: datetimeAt(-3, '15:30:00'), rewardStatus: 'full' },
-  { id: 2, refereeName: '王**', referredPersonName: '王**', registeredAt: datetimeAt(-12, '09:40:00'), firstConsumptionAt: datetimeAt(-11, '16:20:00'), rewardStatus: 'full' },
-  { id: 3, refereeName: '赵**', referredPersonName: '赵**', registeredAt: datetimeAt(-18, '20:05:00'), firstConsumptionAt: datetimeAt(-16, '11:00:00'), rewardStatus: 'full' },
-  { id: 4, refereeName: '孙**', referredPersonName: '孙**', registeredAt: datetimeAt(-8, '13:25:00'), rewardStatus: 'partial' },
-  { id: 5, refereeName: '周**', referredPersonName: '周**', registeredAt: datetimeAt(-2, '19:48:00'), rewardStatus: 'partial' },
-  { id: 6, refereeName: '吴**', referredPersonName: '吴**', registeredAt: datetimeAt(-1, '08:30:00'), rewardStatus: 'none' }
+const referralRecords: MockReferralRecord[] = [
+  {
+    id: 1,
+    refereeName: '李**',
+    referredPersonName: '李**',
+    registeredAt: datetimeAt(-5, '10:12:00'),
+    firstConsumptionAt: datetimeAt(-3, '15:30:00'),
+    rewardStatus: 'full',
+    rewards: [
+      { id: 101, type: 'registration', status: 'issued', rewardType: 'points', rewardValue: 100, createdAt: datetimeAt(-5, '10:12:30') },
+      { id: 102, type: 'first_consumption', status: 'issued', rewardType: 'balance', rewardValue: 50, createdAt: datetimeAt(-3, '15:31:00') }
+    ]
+  },
+  {
+    id: 2,
+    refereeName: '王**',
+    referredPersonName: '王**',
+    registeredAt: datetimeAt(-12, '09:40:00'),
+    firstConsumptionAt: datetimeAt(-11, '16:20:00'),
+    rewardStatus: 'full',
+    rewards: [
+      { id: 201, type: 'registration', status: 'issued', rewardType: 'points', rewardValue: 100, createdAt: datetimeAt(-12, '09:40:30') },
+      { id: 202, type: 'first_consumption', status: 'issued', rewardType: 'balance', rewardValue: 50, createdAt: datetimeAt(-11, '16:21:00') }
+    ]
+  },
+  {
+    id: 3,
+    refereeName: '赵**',
+    referredPersonName: '赵**',
+    registeredAt: datetimeAt(-18, '20:05:00'),
+    firstConsumptionAt: datetimeAt(-16, '11:00:00'),
+    rewardStatus: 'full',
+    rewards: [
+      { id: 301, type: 'registration', status: 'issued', rewardType: 'points', rewardValue: 100, createdAt: datetimeAt(-18, '20:05:30') },
+      { id: 302, type: 'first_consumption', status: 'issued', rewardType: 'balance', rewardValue: 50, createdAt: datetimeAt(-16, '11:01:00') }
+    ]
+  },
+  {
+    id: 4,
+    refereeName: '孙**',
+    referredPersonName: '孙**',
+    registeredAt: datetimeAt(-8, '13:25:00'),
+    rewardStatus: 'partial',
+    rewards: [
+      { id: 401, type: 'registration', status: 'issued', rewardType: 'points', rewardValue: 100, createdAt: datetimeAt(-8, '13:25:30') },
+      { id: 402, type: 'first_consumption', status: 'pending', rewardType: 'balance', rewardValue: 50, createdAt: datetimeAt(-8, '13:25:30') }
+    ]
+  },
+  {
+    id: 5,
+    refereeName: '周**',
+    referredPersonName: '周**',
+    registeredAt: datetimeAt(-2, '19:48:00'),
+    rewardStatus: 'partial',
+    rewards: [
+      { id: 501, type: 'registration', status: 'issued', rewardType: 'points', rewardValue: 100, createdAt: datetimeAt(-2, '19:48:30') },
+      { id: 502, type: 'first_consumption', status: 'pending', rewardType: 'balance', rewardValue: 50, createdAt: datetimeAt(-2, '19:48:30') }
+    ]
+  },
+  {
+    id: 6,
+    refereeName: '吴**',
+    referredPersonName: '吴**',
+    registeredAt: datetimeAt(-1, '08:30:00'),
+    rewardStatus: 'none',
+    rewards: [
+      { id: 601, type: 'registration', status: 'pending', rewardType: 'points', rewardValue: 100, createdAt: datetimeAt(-1, '08:30:30') }
+    ]
+  }
+]
+
+/** 阶梯奖励（推荐满 3 人发放），与邀请奖励一起在推荐页展示 */
+const referralTierRewards: MockReferralReward[] = [
+  { id: 9001, type: 'tier', status: 'issued', rewardType: 'balance', rewardValue: 100, createdAt: datetimeAt(-7, '10:00:00') }
 ]
 
 // ==================== 优惠券 ====================
@@ -900,17 +1001,33 @@ interface MockCoupon {
   faceValue: number
   minConsumption: number
   couponType: string
+  /** api.ts 声明的字段名（预约页直接读取），需同时下发 */
+  name: string
+  amount: number
+  minAmount: number
+  scope: string
   validFrom: string
   validTo: string
   status: 'unused' | 'used' | 'expired'
 }
 
+/** 由页面口径字段补出 api.ts 口径别名，避免两个页面各读一套字段 */
+function buildCoupon(input: Omit<MockCoupon, 'name' | 'amount' | 'minAmount' | 'scope'>): MockCoupon {
+  return {
+    ...input,
+    name: input.templateName,
+    amount: input.faceValue,
+    minAmount: input.minConsumption,
+    scope: input.couponType
+  }
+}
+
 const coupons: MockCoupon[] = [
-  { id: 1, couponCode: 'NEW100', templateName: '新人券', faceValue: 100, minConsumption: 200, couponType: '全项目通用', validFrom: dateOffset(-30), validTo: dateOffset(45), status: 'unused' },
-  { id: 2, couponCode: 'REF50', templateName: '推荐奖励券', faceValue: 50, minConsumption: 100, couponType: '洗牙、补牙', validFrom: dateOffset(-20), validTo: dateOffset(60), status: 'unused' },
-  { id: 3, couponCode: 'BIRTH80', templateName: '生日券', faceValue: 80, minConsumption: 300, couponType: '全项目通用', validFrom: dateOffset(0), validTo: dateOffset(30), status: 'unused' },
-  { id: 4, couponCode: 'ACT200', templateName: '暑期活动券', faceValue: 200, minConsumption: 500, couponType: '正畸、种植', validFrom: dateOffset(-60), validTo: dateOffset(-5), status: 'expired' },
-  { id: 5, couponCode: 'VIP300', templateName: '会员日券', faceValue: 300, minConsumption: 800, couponType: '全项目通用', validFrom: dateOffset(-10), validTo: dateOffset(20), status: 'used' }
+  buildCoupon({ id: 1, couponCode: 'NEW100', templateName: '新人券', faceValue: 100, minConsumption: 200, couponType: '全项目通用', validFrom: dateOffset(-30), validTo: dateOffset(45), status: 'unused' }),
+  buildCoupon({ id: 2, couponCode: 'REF50', templateName: '推荐奖励券', faceValue: 50, minConsumption: 100, couponType: '洗牙、补牙', validFrom: dateOffset(-20), validTo: dateOffset(60), status: 'unused' }),
+  buildCoupon({ id: 3, couponCode: 'BIRTH80', templateName: '生日券', faceValue: 80, minConsumption: 300, couponType: '全项目通用', validFrom: dateOffset(0), validTo: dateOffset(30), status: 'unused' }),
+  buildCoupon({ id: 4, couponCode: 'ACT200', templateName: '暑期活动券', faceValue: 200, minConsumption: 500, couponType: '正畸、种植', validFrom: dateOffset(-60), validTo: dateOffset(-5), status: 'expired' }),
+  buildCoupon({ id: 5, couponCode: 'VIP300', templateName: '会员日券', faceValue: 300, minConsumption: 800, couponType: '全项目通用', validFrom: dateOffset(-10), validTo: dateOffset(20), status: 'used' })
 ]
 
 /** 推广领券模板：与后端「优惠券模板 - 推广码」对应，一次发放 2 张 */
@@ -1053,6 +1170,9 @@ class MockApiService {
     if (path === '/auth/refresh' && method === 'POST') {
       return { accessToken: `mock_jwt_token_${Date.now()}` }
     }
+    if (path === '/auth/bind-phone' && method === 'POST') {
+      return this.bindPhone()
+    }
 
     // ---------- 用户资料 ----------
     if (path === '/profile/me' && method === 'GET') {
@@ -1153,6 +1273,19 @@ class MockApiService {
     if (path === '/consumption/statistics' && method === 'GET') {
       return this.getConsumptionStatistics()
     }
+    if (path === '/consumption/unpaid' && method === 'GET') {
+      return unpaidConsumptions
+    }
+
+    matched = path.match(/^\/consumption\/pay\/(\d+)\/status$/)
+    if (matched && method === 'GET') {
+      return this.getConsumptionPaymentStatus(Number(matched[1]))
+    }
+
+    matched = path.match(/^\/consumption\/pay\/(\d+)$/)
+    if (matched && method === 'POST') {
+      return this.payConsumption(Number(matched[1]))
+    }
 
     // ---------- 积分 ----------
     if (path === '/points/balance' && method === 'GET') {
@@ -1186,8 +1319,11 @@ class MockApiService {
     if (path === '/referral/code' && method === 'GET') {
       return { referralCode, shareLink }
     }
+    if (path === '/referral/qrcode' && method === 'GET') {
+      return this.getReferralQrCode()
+    }
     if (path === '/referral/records' && method === 'GET') {
-      return paginate(referralRecords, data.page, data.pageSize)
+      return this.getReferralRecords(data)
     }
     if (path === '/referral/register' && method === 'POST') {
       return this.registerWithReferral(data)
@@ -1260,6 +1396,12 @@ class MockApiService {
       isNewUser,
       phone
     }
+  }
+
+  private bindPhone() {
+    // 模拟模式直接回带演示账号手机号，页面据此更新只读展示
+    addMessage('system', '手机号绑定成功', `已绑定手机号 ${currentUser.phone}`)
+    return { phone: currentUser.phone }
   }
 
   private getProfile() {
@@ -1530,6 +1672,64 @@ class MockApiService {
     }
   }
 
+  /** 尾款支付：模拟模式直接成功入账，并转成一条正式消费记录 */
+  private payConsumption(id: number) {
+    const index = unpaidConsumptions.findIndex(item => item.id === id)
+    if (index < 0) return { code: 4046, message: '待支付消费不存在或已完成' }
+
+    const unpaid = unpaidConsumptions.splice(index, 1)[0]
+    const pointsEarned = Math.floor(unpaid.amount / 100)
+    consumptionRecords.unshift({
+      id: unpaid.id,
+      amount: unpaid.amount,
+      balanceUsed: unpaid.balanceUsed,
+      wechatPaid: unpaid.wechatPaid,
+      pointsEarned,
+      pointsUsed: 0,
+      pointsDeduct: 0,
+      description: unpaid.description,
+      clinicName: unpaid.clinicName,
+      appointmentDate: dateOffset(0),
+      doctorName: '张伟',
+      departmentName: '补牙',
+      createdAt: now()
+    })
+    if (pointsEarned > 0) addPoints(pointsEarned, '消费积分', unpaid.description)
+    addMessage('consumption', '消费尾款支付成功', `尾款${unpaid.wechatPaid}元已支付，获得${pointsEarned}积分`)
+
+    return {
+      consumptionId: id,
+      status: 'success',
+      mock: true,
+      amount: unpaid.amount,
+      payParams: null
+    }
+  }
+
+  private getConsumptionPaymentStatus(id: number) {
+    const unpaid = unpaidConsumptions.find(item => item.id === id)
+    if (unpaid) {
+      return {
+        consumptionId: id,
+        status: 'pending',
+        amount: unpaid.amount,
+        wechatPaid: unpaid.wechatPaid,
+        pointsEarned: 0,
+        paidAt: null
+      }
+    }
+    const record = consumptionRecords.find(item => item.id === id)
+    if (!record) return { code: 4046, message: '消费记录不存在' }
+    return {
+      consumptionId: id,
+      status: 'success',
+      amount: record.amount,
+      wechatPaid: record.wechatPaid,
+      pointsEarned: record.pointsEarned,
+      paidAt: record.createdAt
+    }
+  }
+
   // ---------------- 积分 ----------------
 
   private checkin() {
@@ -1602,6 +1802,38 @@ class MockApiService {
 
   // ---------------- 推荐 / 优惠券 ----------------
 
+  /** 模拟模式没有真实小程序码：available=false，页面降级为「复制链接/分享」 */
+  private getReferralQrCode() {
+    return {
+      available: false,
+      payload: shareLink,
+      message: '模拟数据模式暂不生成小程序码，可复制邀请链接分享'
+    }
+  }
+
+  /** 推荐记录：列表 + 本月推荐数 + 奖励汇总 + 阶梯奖励，与 api.ts 的 ReferralRecordsResponse 对齐 */
+  private getReferralRecords(data: any) {
+    const monthPrefix = dateOffset(0).substring(0, 7)
+    const monthlyCount = referralRecords.filter(item => item.registeredAt.startsWith(monthPrefix)).length
+    const allRewards = referralRecords
+      .flatMap(item => item.rewards)
+      .concat(referralTierRewards)
+    const issued = allRewards.filter(item => item.status === 'issued')
+    const sum = (type: MockReferralReward['rewardType']) =>
+      issued.filter(item => item.rewardType === type).reduce((total, item) => total + item.rewardValue, 0)
+
+    return {
+      ...paginate(referralRecords, data?.page, data?.pageSize),
+      monthlyCount,
+      summary: {
+        pointsGranted: sum('points'),
+        balanceGranted: sum('balance'),
+        pendingCount: allRewards.filter(item => item.status === 'pending').length
+      },
+      tierRewards: referralTierRewards
+    }
+  }
+
   private registerWithReferral(data: any) {
     const code = String(data?.referralCode || '').trim()
     if (!code) return { code: 4001, message: '推荐码不能为空' }
@@ -1631,7 +1863,7 @@ class MockApiService {
 
     claimedPromoTemplates.add(templateId)
     const claimed = [0, 1].map(index => {
-      const coupon: MockCoupon = {
+      const coupon = buildCoupon({
         id: nextId(coupons),
         couponCode: `${template.prefix}${Date.now()}${index + 1}`,
         templateName: template.name,
@@ -1641,7 +1873,7 @@ class MockApiService {
         validFrom: dateOffset(0),
         validTo: dateOffset(template.validDays),
         status: 'unused'
-      }
+      })
       coupons.unshift(coupon)
       return {
         couponCode: coupon.couponCode,

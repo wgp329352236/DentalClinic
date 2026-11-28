@@ -49,11 +49,11 @@
     <!-- 年龄 -->
     <view class="form-row">
       <view class="form-label">年龄</view>
-      <input class="form-input" type="number" value="{{age}}" placeholder="选填" maxlength="3" bindinput="onAgeInput" />
+      <input class="form-input" type="number" value="{{age}}" placeholder="请填写年龄" maxlength="3" bindinput="onAgeInput" />
     </view>
   </view>
 
-  <view class="tip text-muted">完善昵称、姓名、性别、年龄后，保存时可领取首次完善资料积分。头像首次可设置，保存后不可更改；手机号可点右侧「重新授权」补绑或更换。</view>
+  <view class="tip text-muted">真实姓名、手机号、性别和年龄为必填项，完善后保存可领取首次完善资料积分。手机号需点右侧「重新授权」完成微信授权绑定。</view>
 
   <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSave">
     {{submitting ? '保存中...' : '保存'}}

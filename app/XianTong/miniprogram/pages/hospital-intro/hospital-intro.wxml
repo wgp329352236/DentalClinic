@@ -1,0 +1,36 @@
+<!--pages/hospital-intro/hospital-intro.wxml-->
+<view class="container intro-page">
+  <view class="card intro-hero">
+    <view class="intro-eyebrow">始于 1976 · 历经三代人传承</view>
+    <view class="intro-brand">赵氏口腔</view>
+    <view class="intro-slogan">守护口腔健康 · 传承百年品牌</view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">医院简介</view>
+    <view class="intro-paragraph">{{intro}}</view>
+    <view class="intro-paragraph">{{team}}</view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">企业文化</view>
+    <view class="culture-item" wx:for="{{culture}}" wx:key="id">
+      <view class="culture-label">{{item.label}}</view>
+      <view class="culture-value">{{item.value}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">发展历程</view>
+    <view class="timeline-group" wx:for="{{timeline}}" wx:key="id">
+      <view class="timeline-period">
+        <view class="timeline-period-name">{{item.period}}</view>
+        <view class="timeline-period-years">{{item.years}}</view>
+      </view>
+      <view class="timeline-event" wx:for="{{item.events}}" wx:for-item="event" wx:key="year">
+        <view class="timeline-year">{{event.year}}</view>
+        <view class="timeline-text">{{event.text}}</view>
+      </view>
+    </view>
+  </view>
+</view>

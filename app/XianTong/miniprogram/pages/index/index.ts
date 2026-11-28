@@ -46,6 +46,15 @@ Page({
     // 不再硬编码：此前 /images/banner1.jpg 等文件根本不存在，首页三张轮播图全是空白块
     banners: [] as (Banner & { image: string })[],
     notices: [] as Notice[],
+    // 医院简介按清晰海报重新识别；无需登录，也不依赖首页内容接口
+    hospitalIntro: {
+      summary: '赵氏口腔于1976年由创始人赵宪同创办，专注口腔五十余年，历经三代人传承，现发展为两城五店。秉承“厚德载物、善行利他”的经营理念，致力于做一个老百姓放心看牙、看得起牙的口腔门诊；坚持以医疗质量为本、顾客满意度为根的服务理念，做老百姓信赖的百年口腔品牌。我们拥有一支经验丰富、技术过硬的医疗团队，配备现代化牙科诊疗设备与国际化标准诊疗流程，为患者口腔提供全方位的、安全的、高品质的健康管理和全生命周期的预防、诊疗服务。',
+      highlights: [
+        { id: 'professional', icon: '🦷', name: '专业诊疗' },
+        { id: 'comfortable', icon: '💙', name: '舒适看牙' },
+        { id: 'service', icon: '🤝', name: '贴心服务' }
+      ]
+    },
     // 图标用 emoji 而非图片路径：images/ 目录下没有任何图标文件，
     // 写图片路径等于渲染一个裂图；emoji 无需额外资源即可显示
     quickActions: [
@@ -532,6 +541,11 @@ Page({
     } else {
       wx.navigateTo({ url: path })
     }
+  },
+
+  // 医院简介点击：进入完整介绍页
+  goToHospitalIntro() {
+    wx.navigateTo({ url: '/pages/hospital-intro/hospital-intro' })
   },
 
   // 轮播图点击：一张轮播图对应一个活动，统一进活动详情页

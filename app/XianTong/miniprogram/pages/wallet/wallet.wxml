@@ -75,9 +75,12 @@
   <!-- 充值记录 -->
   <view wx:if="{{activeTab === 'recharge'}}">
     <view class="card record-item" wx:for="{{rechargeRecords}}" wx:key="id">
-      <view class="flex-between mb-10">
+      <view class="recharge-header mb-10">
         <view class="font-bold">+¥{{item.amount + item.giftedAmount}}</view>
-        <view class="badge badge-success">{{item.status === 'success' ? '成功' : item.status}}</view>
+        <view class="badge record-status {{item.status === 'success' ? 'badge-success' : (item.status === 'pending' ? 'badge-warning' : 'badge-danger')}}">
+          {{item.status === 'success' ? '成功' : (item.status === 'pending' ? '待支付' : (item.status === 'failed' ? '失败' : item.status))}}
+        </view>
+        <view class="recharge-header-placeholder"></view>
       </view>
       <view class="text-muted font-small">充值¥{{item.amount}} 送¥{{item.giftedAmount}}</view>
       <view class="text-muted font-small mt-10">{{item.createdAt}}</view>

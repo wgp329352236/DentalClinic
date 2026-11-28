@@ -13,6 +13,8 @@ Page({
     nickname: '',
     realName: '',
     phone: '',
+    // 服务端真实绑定的手机号；微信授权手机号仅作展示兜底，不能当作已落库
+    serverPhone: '',
     gender: null as number | null, // 1=男 2=女；未选择时不提交，避免误判资料已完善
     age: '' as number | string,
     // 头像只存本地：本地头像 > 微信登录头像 > 服务端历史头像 > 默认图
@@ -34,9 +36,10 @@ Page({
         const d = result.data
         const app = getApp<IAppOption>()
 
-        // 手机号优先取微信登录时拿到的手机号（只读），其次用后端资料里的 phone
+        // 服务端已绑定手机号才是积分校验依据；微信授权手机号只用于展示兜底
         const wechatPhone = app?.globalData?.wechatPhone || ''
-        const phone = wechatPhone || d.phone || ''
+        const serverPhone = d.phone || ''
+        const phone = serverPhone || wechatPhone
 
         // 昵称优先服务端值，其次微信登录昵称，最后才用手机号后 4 位兜底
         const wechatNickname = app?.globalData?.wechatNickname || ''
@@ -46,6 +49,7 @@ Page({
           nickname,
           realName: d.realName || '',
           phone,
+          serverPhone,
           gender: d.gender ?? null,
           age: d.age ?? '',
           avatar: app.getAvatarUrl(d.avatar || ''),
@@ -121,7 +125,7 @@ Page({
       if (phone) {
         const app = getApp<IAppOption>()
         app?.setWechatPhone(phone)
-        this.setData({ phone })
+        this.setData({ phone, serverPhone: phone })
         wx.showToast({ title: '手机号已更新', icon: 'success' })
       }
     } catch (error: any) {
@@ -148,33 +152,52 @@ Page({
 
   /**
    * 保存后回读校验（仅开发版/体验版执行）：
-   * 重新拉取服务端资料，比对本次提交的昵称是否真正落库。
-   * 头像只存本地、不上传服务器，故不参与回读比对。
-   * 用于验证「授权 → 上报 → 落库」闭环，不一致只打日志告警，不影响已成功的保存结果。
+   * 比对本次提交的昵称是否真正落库；头像只存本地，不参与比对。
    */
-  async verifyProfileSaved(submitted: UpdateProfileParams) {
-    try {
-      const { data } = await getUserProfile()
-      if (submitted.nickname && data.nickname !== submitted.nickname) {
-        console.error(
-          `[ProfileEdit] 资料回读不一致：昵称 提交=${submitted.nickname} 服务端=${data.nickname ?? 'null'}`
-        )
-      } else {
-        console.log('[ProfileEdit] 资料回读一致：', { nickname: data.nickname })
-      }
-    } catch (error) {
-      // 回读失败只说明校验没做成，不能反推保存失败
-      console.warn('[ProfileEdit] 资料回读校验失败：', error)
+  verifyProfileSaved(submitted: UpdateProfileParams, data: any) {
+    if (submitted.nickname && data.nickname !== submitted.nickname) {
+      console.error(
+        `[ProfileEdit] 资料回读不一致：昵称 提交=${submitted.nickname} 服务端=${data.nickname ?? 'null'}`
+      )
+      return
     }
+    console.log('[ProfileEdit] 资料回读一致：', { nickname: data.nickname })
+  },
+
+  /** 按积分接口口径列出仍未完善的字段，避免只收到笼统的 400 提示。 */
+  getMissingProfileFields(profile: any): string[] {
+    const missing: string[] = []
+    if (!profile?.realName?.trim()) missing.push('真实姓名')
+    if (!profile?.phone?.trim()) missing.push('手机号')
+    if (profile?.gender == null) missing.push('性别')
+    if (profile?.age == null) missing.push('年龄')
+    return missing
   },
 
   // 提交保存
   async onSave() {
     if (this.data.submitting) return
 
-    // 手机号取自微信登录，只读、不上传；这里仅校验昵称/姓名/年龄
+    // 积分接口按这 4 项判断资料是否完善，提前校验，避免保存成功后再收到笼统 400
+    if (!this.data.realName.trim()) {
+      wx.showToast({ title: '请填写真实姓名', icon: 'none' })
+      return
+    }
+    if (!this.data.serverPhone) {
+      wx.showToast({ title: '请先点击“重新授权”绑定手机号', icon: 'none' })
+      return
+    }
+    if (this.data.gender === null) {
+      wx.showToast({ title: '请选择性别', icon: 'none' })
+      return
+    }
+    if (this.data.age === '') {
+      wx.showToast({ title: '请填写年龄', icon: 'none' })
+      return
+    }
+
     const age = this.data.age
-    if (age !== '' && (Number(age) < 0 || Number(age) > 150)) {
+    if (Number(age) < 0 || Number(age) > 150) {
       wx.showToast({ title: '年龄需在 0-150 之间', icon: 'none' })
       return
     }
@@ -184,20 +207,36 @@ Page({
       // 头像只存本地，提交时不再携带 avatar
       const payload: UpdateProfileParams = {
         nickname: this.data.nickname.trim() || undefined,
-        realName: this.data.realName.trim() || undefined,
-        age: age === '' ? undefined : Number(age)
+        realName: this.data.realName.trim(),
+        age: Number(age),
+        gender: this.data.gender
       }
-      if (this.data.gender !== null) payload.gender = this.data.gender
 
       // request.ts 已把 code !== 0 统一 reject，这里只需处理成功路径
       await updateUserProfile(payload)
 
-      // 非线上版做一次回读校验：确认昵称已真正落库（线上版跳过，避免多余请求）
+      // 回读最新资料：既做开发校验，也用于判断能否领取积分
+      const latestResult = await getUserProfile()
+      const latest = latestResult.data
+      if (!latest) throw new Error('保存成功，但无法回读资料，请稍后重试')
+
       if (wx.getAccountInfoSync().miniProgram.envVersion !== 'release') {
-        await this.verifyProfileSaved(payload)
+        this.verifyProfileSaved(payload, latest)
       }
 
-      // 资料保存已成功；积分领取失败（条件不全/网络异常）不能回滚或阻断保存结果。
+      const missing = this.getMissingProfileFields(latest)
+      if (missing.length > 0) {
+        console.warn('[ProfileEdit] 资料仍不完整，跳过积分领取:', missing)
+        wx.showToast({
+          title: `资料已保存，仍缺${missing.join('、')}`,
+          icon: 'none',
+          duration: 2500
+        })
+        setTimeout(() => wx.navigateBack(), 2500)
+        return
+      }
+
+      // 资料保存已成功；积分领取失败（网络异常等）不能回滚或阻断保存结果。
       let pointsEarned = 0
       try {
         const reward = await claimProfileCompleteReward()

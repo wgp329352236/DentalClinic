@@ -70,6 +70,22 @@
     </swiper>
   </view>
 
+  <!-- 医院简介 -->
+  <view class="card hospital-intro" bindtap="goToHospitalIntro">
+    <view class="hospital-intro-header">
+      <view class="section-title hospital-intro-title">医院简介</view>
+      <view class="hospital-intro-badge">守护口腔健康</view>
+    </view>
+    <view class="hospital-intro-summary">{{hospitalIntro.summary}}</view>
+    <view class="hospital-intro-highlights">
+      <view class="hospital-intro-highlight" wx:for="{{hospitalIntro.highlights}}" wx:key="id">
+        <view class="hospital-intro-highlight-icon">{{item.icon}}</view>
+        <view class="hospital-intro-highlight-name">{{item.name}}</view>
+      </view>
+    </view>
+    <view class="hospital-intro-more">查看完整介绍 <text class="hospital-intro-arrow">›</text></view>
+  </view>
+
   <!-- 快捷操作 -->
   <view class="card">
     <view class="section-title">快捷服务</view>

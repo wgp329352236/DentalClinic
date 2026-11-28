@@ -94,6 +94,108 @@
   margin-bottom: 20rpx;
 }
 
+/* 医院简介 */
+.hospital-intro {
+  position: relative;
+  overflow: hidden;
+  border: 1rpx solid #d6e4ff;
+  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 72%);
+}
+
+.hospital-intro::after {
+  content: '';
+  position: absolute;
+  top: -70rpx;
+  right: -50rpx;
+  width: 190rpx;
+  height: 190rpx;
+  border-radius: 50%;
+  background: rgba(24, 144, 255, 0.08);
+}
+
+.hospital-intro-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hospital-intro-title {
+  margin-bottom: 0;
+  color: #096dd9;
+}
+
+.hospital-intro-badge {
+  padding: 5rpx 16rpx;
+  border-radius: 999rpx;
+  color: #1890ff;
+  background: #e6f4ff;
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+
+.hospital-intro-summary {
+  position: relative;
+  z-index: 1;
+  display: -webkit-box;
+  margin-top: 18rpx;
+  overflow: hidden;
+  color: #595959;
+  font-size: 26rpx;
+  line-height: 1.75;
+  text-align: justify;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.hospital-intro-highlights {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #e6f4ff;
+}
+
+.hospital-intro-highlight {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 12rpx 8rpx;
+  border-radius: 12rpx;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.hospital-intro-highlight-icon {
+  margin-right: 8rpx;
+  font-size: 28rpx;
+  line-height: 1;
+}
+
+.hospital-intro-highlight-name {
+  color: #3c3c3c;
+  font-size: 22rpx;
+  white-space: nowrap;
+}
+
+.hospital-intro-more {
+  position: relative;
+  z-index: 1;
+  margin-top: 16rpx;
+  color: #1890ff;
+  font-size: 24rpx;
+  text-align: right;
+}
+
+.hospital-intro-arrow {
+  margin-left: 6rpx;
+  font-size: 30rpx;
+}
+
 /* 快捷操作 */
 .quick-actions {
   display: flex;
