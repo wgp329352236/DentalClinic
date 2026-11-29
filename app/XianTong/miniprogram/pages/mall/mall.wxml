@@ -1,9 +1,12 @@
 <!--pages/mall/mall.wxml-->
-<view class="container">
+<view class="container mall-page">
   <!-- 积分余额头 -->
   <view class="balance-header">
-    <view class="balance-label">我的积分</view>
-    <view class="balance-value">{{pointsBalance}}</view>
+    <view class="balance-copy">
+      <view class="balance-label">可用积分</view>
+      <view class="balance-value">{{pointsBalance}}</view>
+    </view>
+    <view class="balance-icon">⭐</view>
   </view>
 
   <!-- Tab 切换 -->

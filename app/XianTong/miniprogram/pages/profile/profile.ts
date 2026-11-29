@@ -1,14 +1,20 @@
 // pages/profile/profile.ts
 import { exportProfile, deleteAccount, getUserProfile, getCoupons, getUnreadCount } from '../../utils/api'
 import { checkLogin } from '../../utils/auth'
-import type { UserInfo, Coupon } from '../../types'
+import type { UserInfo } from '../../types'
+import { toCouponView } from '../../utils/coupon'
+import type { CouponView } from '../../utils/coupon'
 
 Page({
   data: {
     userInfo: null as UserInfo | null,
-    coupons: [] as Coupon[],
+    coupons: [] as CouponView[],
+    unusedCouponCount: 0,
+    hiddenCouponCount: 0,
+    couponsLoaded: false,
     unreadCount: 0,
-    loading: false,
+    unreadText: '',
+    loading: true,
     progressPercent: 0, // 会员升级进度条宽度
     discountText: '' // 折扣文案，如「9.5 折」；无折扣时为空串，wxml 据此隐藏该行
   },
@@ -28,9 +34,29 @@ Page({
     // 未登录时不再调 checkLogin()：它会 reLaunch 到首页，而 onShow 可能因 reLaunch 再次触发，
     // 形成跳转循环；此处静默返回即可，登录态由 onLoad 的 checkLogin 负责
     if (!app?.globalData?.token) return
+    this.hydrateFromCache()
     this.loadUserInfo()
     this.loadCoupons()
     this.loadUnreadCount()
+  },
+
+  /**
+   * 先用全局缓存即时渲染首屏，避免接口返回前只显示功能入口、随后整页向下跳动。
+   * 无缓存时保留加载骨架屏，接口返回后原位替换。
+   */
+  hydrateFromCache() {
+    const app = getApp<IAppOption>()
+    const cached = app.globalData.userInfo
+    if (!cached) {
+      this.setData({ loading: true })
+      return
+    }
+    this.setData({
+      userInfo: { ...cached, avatar: app.getAvatarUrl(cached.avatar) },
+      progressPercent: this.calcProgress(cached),
+      discountText: this.formatDiscount(cached.memberLevel.discount),
+      loading: false
+    })
   },
 
   /**
@@ -91,13 +117,17 @@ Page({
         this.setData({
           userInfo,
           progressPercent: this.calcProgress(userInfo),
-          discountText: this.formatDiscount(userInfo.memberLevel.discount)
+          discountText: this.formatDiscount(userInfo.memberLevel.discount),
+          loading: false
         })
         app.setUserInfo(userInfo)
+      } else {
+        this.setData({ loading: false })
       }
     } catch (error) {
       // 未登录/过期等认证错误由 request.ts 统一处理（跳回首页），这里兜底避免未捕获异常
       console.warn('[Profile] 加载用户信息失败:', error)
+      this.setData({ loading: false })
     }
   },
 
@@ -106,21 +136,20 @@ Page({
     try {
       const result = await getCoupons()
       if (result.code === 0 && Array.isArray(result.data)) {
-        const coupons: Coupon[] = result.data.map((c: any) => ({
-          id: c.id,
-          couponCode: c.couponCode,
-          name: c.templateName,
-          amount: c.faceValue,
-          minAmount: c.minConsumption,
-          scope: c.couponType,
-          validFrom: c.validFrom,
-          validTo: c.validTo,
-          status: c.status
-        }))
-        this.setData({ coupons })
+        const allCoupons = result.data.map((c: any) => toCouponView(c))
+        const unusedCoupons = allCoupons.filter((coupon) => coupon.status === 'unused')
+        const previewCoupons = unusedCoupons.slice(0, 3)
+        // 最多预览 3 张；超出部分明确提示，避免“总数”和“可见卡片数”看起来不一致。
+        this.setData({
+          coupons: previewCoupons,
+          unusedCouponCount: unusedCoupons.length,
+          hiddenCouponCount: Math.max(0, unusedCoupons.length - previewCoupons.length)
+        })
       }
     } catch (error) {
       console.warn('[Profile] 加载优惠券失败:', error)
+    } finally {
+      this.setData({ couponsLoaded: true })
     }
   },
 
@@ -129,7 +158,11 @@ Page({
     try {
       const result = await getUnreadCount()
       if (result.code === 0 && result.data) {
-        this.setData({ unreadCount: result.data.count })
+        const count = Number(result.data.count) || 0
+        this.setData({
+          unreadCount: count,
+          unreadText: count > 99 ? '99+' : String(count)
+        })
       }
     } catch (error) {
       console.warn('[Profile] 加载未读消息数失败:', error)
@@ -159,6 +192,19 @@ Page({
   // 积分商城
   goToMall() {
     wx.navigateTo({ url: '/pages/mall/mall' })
+  },
+
+  // 充值
+  goToRecharge() {
+    wx.navigateTo({ url: '/pages/recharge/recharge' })
+  },
+
+  // 资料加载失败后重试
+  retryLoadProfile() {
+    this.setData({ loading: true })
+    this.loadUserInfo()
+    this.loadCoupons()
+    this.loadUnreadCount()
   },
 
   // 登出

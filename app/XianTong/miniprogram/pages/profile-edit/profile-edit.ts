@@ -111,7 +111,7 @@ Page({
   },
 
   /**
-   * 重新授权手机号：open-type="getPhoneNumber" 回调，把 code 交后端换取并落库。
+   * 手机号授权：open-type="getPhoneNumber" 回调，把 code 交后端换取并落库。
    * 成功后同步全局态 wechatPhone 与本页展示；失败/取消给出轻提示，不影响其他资料编辑。
    */
   async onReauthorizePhone(e: any) {
@@ -129,7 +129,7 @@ Page({
         wx.showToast({ title: '手机号已更新', icon: 'success' })
       }
     } catch (error: any) {
-      console.error('[ProfileEdit] 重新授权手机号失败:', error)
+      console.error('[ProfileEdit] 手机号授权失败:', error)
       wx.showToast({ title: error?.message || '授权失败，请重试', icon: 'none' })
     }
   },
@@ -184,7 +184,7 @@ Page({
       return
     }
     if (!this.data.serverPhone) {
-      wx.showToast({ title: '请先点击“重新授权”绑定手机号', icon: 'none' })
+      wx.showToast({ title: '请先点击手机号完成授权绑定', icon: 'none' })
       return
     }
     if (this.data.gender === null) {

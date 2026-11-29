@@ -1,9 +1,74 @@
 /* pages/messages/messages.scss */
 
-.container {
-  box-sizing: border-box;
+.messages-page {
   min-height: 100vh;
+  padding-bottom: 32rpx;
+  box-sizing: border-box;
   background: #f5f5f5;
+}
+
+.message-summary {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+  padding: 24rpx;
+  color: #fff;
+  background: linear-gradient(135deg, #1677ff, #0958d9);
+  border-radius: 18rpx;
+  box-shadow: 0 10rpx 24rpx rgba(22, 119, 255, 0.18);
+}
+
+.summary-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 76rpx;
+  height: 76rpx;
+  margin-right: 18rpx;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 38rpx;
+  line-height: 1;
+}
+
+.summary-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.summary-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.summary-desc {
+  margin-top: 4rpx;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 23rpx;
+  line-height: 1.4;
+}
+
+.summary-unread {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: 16rpx;
+}
+
+.summary-unread-value {
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.summary-unread-label {
+  margin-top: 4rpx;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 20rpx;
+  line-height: 1.2;
 }
 
 .tabs {
@@ -11,49 +76,108 @@
   align-items: center;
   box-sizing: border-box;
   width: 100%;
-  height: 88rpx;
+  margin-bottom: 12rpx;
+  padding: 7rpx;
   background: #fff;
   border-radius: 16rpx;
-  margin-bottom: 20rpx;
-  padding: 0 8rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
 }
 
 .tab {
-  flex: 1;
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
-  height: 64rpx;
-  font-size: 26rpx;
+  height: 62rpx;
   color: #666;
-  border-radius: 32rpx;
+  border-radius: 11rpx;
+  font-size: 23rpx;
+  line-height: 1;
+  transition: all 0.2s;
 }
 
 .tab.active {
-  background: #1890ff;
   color: #fff;
-  font-weight: bold;
+  background: #1677ff;
+  font-weight: 600;
+}
+
+.message-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 66rpx;
+  margin-bottom: 12rpx;
+  padding: 0 6rpx;
+}
+
+.message-stats {
+  min-width: 0;
+  color: #8c8c8c;
+  font-size: 22rpx;
+  line-height: 1.4;
 }
 
 .mark-all {
-  color: #1890ff;
-  font-size: 26rpx;
+  flex-shrink: 0;
+  margin-left: 16rpx;
   padding: 8rpx 20rpx;
-  border: 2rpx solid #1890ff;
-  border-radius: 28rpx;
+  color: #1677ff;
+  background: #fff;
+  border: 1rpx solid #b7d9ff;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  line-height: 1.3;
 }
 
-.msg-item {
-  /* 未读消息左侧加蓝条，扫一眼就能区分 */
-  border-left: 6rpx solid #1890ff;
+.mark-all-disabled {
+  color: #bfbfbf;
+  border-color: #ebedf0;
 }
 
-.msg-item.read {
-  border-left-color: transparent;
-  opacity: 0.75;
+.message-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
 }
 
-.msg-title {
+.message-item {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 16rpx;
+  box-shadow: 0 3rpx 14rpx rgba(0, 0, 0, 0.04);
+}
+
+.message-item:active {
+  background: #f8fbff;
+}
+
+.message-accent {
+  flex-shrink: 0;
+  width: 6rpx;
+  background: #1677ff;
+}
+
+.message-item.read .message-accent {
+  background: transparent;
+}
+
+.message-main {
+  flex: 1;
+  min-width: 0;
+  padding: 20rpx 22rpx;
+}
+
+.message-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.message-title-wrap {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -61,32 +185,169 @@
 }
 
 .unread-dot {
-  display: block;
-  width: 14rpx;
-  height: 14rpx;
-  margin-right: 10rpx;
+  flex-shrink: 0;
+  width: 12rpx;
+  height: 12rpx;
+  margin-right: 9rpx;
   border-radius: 50%;
   background: #ff4d4f;
-  flex-shrink: 0;
 }
 
-.msg-item .badge {
-  flex-shrink: 0;
+.message-title {
+  min-width: 0;
+  overflow: hidden;
+  color: #262626;
+  font-size: 27rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.badge-default {
-  background: #f0f0f0;
+.message-item.read .message-title {
+  color: #595959;
+  font-weight: 500;
+}
+
+.message-type {
+  flex-shrink: 0;
+  padding: 3rpx 10rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  line-height: 1.4;
+}
+
+.type-system {
+  color: #1677ff;
+  background: #eaf4ff;
+}
+
+.type-consumption {
+  color: #d46b08;
+  background: #fff7e6;
+}
+
+.type-activity {
+  color: #08979c;
+  background: #e6fffb;
+}
+
+.message-content {
+  display: -webkit-box;
+  margin-top: 10rpx;
+  overflow: hidden;
   color: #666;
+  font-size: 24rpx;
+  line-height: 1.55;
+  word-break: break-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
-.msg-content {
-  font-size: 26rpx;
-  color: #555;
-  line-height: 1.5;
-  word-break: break-all;
+.message-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+  padding-top: 10rpx;
+  border-top: 1rpx solid #f2f2f2;
+}
+
+.message-date {
+  color: #aaa;
+  font-size: 21rpx;
+  line-height: 1.4;
+}
+
+.message-read-state {
+  color: #1677ff;
+  font-size: 20rpx;
+  line-height: 1.4;
+}
+
+.message-item.read .message-read-state {
+  color: #bfbfbf;
+}
+
+.message-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.message-skeleton {
+  padding: 20rpx 22rpx;
+  background: #fff;
+  border-radius: 16rpx;
+}
+
+.skeleton-block {
+  background: linear-gradient(90deg, #f1f3f5, #e8ebee, #f1f3f5);
+  border-radius: 8rpx;
+}
+
+.skeleton-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.skeleton-title {
+  width: 52%;
+  height: 22rpx;
+}
+
+.skeleton-badge {
+  width: 82rpx;
+  height: 22rpx;
+}
+
+.skeleton-line {
+  width: 78%;
+  height: 18rpx;
+  margin-top: 14rpx;
+}
+
+.skeleton-line-long {
+  width: 94%;
+}
+
+.skeleton-date {
+  width: 42%;
+  height: 16rpx;
+  margin-top: 18rpx;
+}
+
+.messages-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 110rpx 0 80rpx;
+}
+
+.empty-icon {
+  margin-bottom: 16rpx;
+  font-size: 82rpx;
+  line-height: 1;
+}
+
+.empty-title {
+  color: #666;
+  font-size: 28rpx;
+  line-height: 1.4;
+}
+
+.empty-desc {
+  margin-top: 8rpx;
+  color: #aaa;
+  font-size: 22rpx;
+  line-height: 1.4;
 }
 
 .load-more {
+  padding: 26rpx 0 8rpx;
+  color: #aaa;
+  font-size: 22rpx;
+  line-height: 1.4;
   text-align: center;
-  padding: 24rpx 0;
 }

@@ -24,12 +24,18 @@
       <input class="form-input" value="{{realName}}" placeholder="用于就诊登记" maxlength="20" bindinput="onRealNameInput" />
     </view>
 
-    <!-- 手机号：取自微信授权，只读；点「重新授权」可补绑或更换 -->
+    <!-- 手机号：复用输入框排版保证右对齐，透明授权层负责点击授权 -->
     <view class="form-row">
       <view class="form-label">手机号</view>
-      <view class="form-value phone-cell">
-        <text class="form-phone">{{phone || '未授权手机号'}}</text>
-        <button class="reauth-phone-btn" open-type="getPhoneNumber" bindgetphonenumber="onReauthorizePhone" size="mini">重新授权</button>
+      <view class="form-value phone-row-value">
+        <input class="form-input form-phone-input" value="{{phone}}" placeholder="未授权手机号" disabled />
+        <button
+          class="phone-auth-btn"
+          hover-class="none"
+          aria-label="点击授权手机号"
+          open-type="getPhoneNumber"
+          bindgetphonenumber="onReauthorizePhone"
+        ></button>
       </view>
     </view>
 
@@ -53,7 +59,7 @@
     </view>
   </view>
 
-  <view class="tip text-muted">真实姓名、手机号、性别和年龄为必填项，完善后保存可领取首次完善资料积分。手机号需点右侧「重新授权」完成微信授权绑定。</view>
+  <view class="tip text-muted">真实姓名、手机号、性别和年龄为必填项，完善后保存可领取首次完善资料积分。点击手机号即可完成微信授权绑定。</view>
 
   <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSave">
     {{submitting ? '保存中...' : '保存'}}

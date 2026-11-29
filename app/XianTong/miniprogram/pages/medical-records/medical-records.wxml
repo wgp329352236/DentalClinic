@@ -1,7 +1,20 @@
 <!--pages/medical-records/medical-records.wxml-->
-<view class="container">
+<view class="container records-page">
+  <view class="records-summary">
+    <view class="summary-icon">📋</view>
+    <view class="summary-copy">
+      <view class="summary-title">就诊记录</view>
+      <view class="summary-desc">查看历次就诊信息与费用明细</view>
+    </view>
+    <view class="summary-count">
+      <text class="summary-count-value">{{total}}</text>
+      <text class="summary-count-label">条记录</text>
+    </view>
+  </view>
+
   <!-- 搜索：后端支持按诊断/科室等关键字过滤 -->
-  <view class="search-bar">
+  <view class="search-card">
+    <text class="search-icon">⌕</text>
     <input
       class="search-input"
       value="{{keyword}}"
@@ -13,30 +26,53 @@
     <view class="search-btn" bindtap="onSearch">搜索</view>
   </view>
 
-  <view wx:if="{{loading && records.length === 0}}" class="loading">加载中...</view>
-
-  <view wx:else>
-    <view class="card record-item" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecordTap">
-      <view class="flex-between mb-10">
-        <view class="font-bold">{{item.appointmentDate}}</view>
-        <view class="text-primary font-bold">¥{{item.consumptionAmount}}</view>
+  <view wx:if="{{loading && records.length === 0}}" class="record-skeleton-list">
+    <view class="record-skeleton" wx:for="{{[1, 2, 3]}}" wx:key="*this">
+      <view class="skeleton-block skeleton-date"></view>
+      <view class="skeleton-copy">
+        <view class="skeleton-block skeleton-title"></view>
+        <view class="skeleton-block skeleton-line"></view>
+        <view class="skeleton-block skeleton-line skeleton-line-short"></view>
       </view>
-      <view class="text-muted font-small mb-10">
-        {{item.clinicName}}{{item.departmentName ? ' · ' + item.departmentName : ''}}
-      </view>
-      <view class="text-muted font-small mb-10">
-        {{item.doctorName}}{{item.doctorTitle ? '（' + item.doctorTitle + '）' : ''}}
-      </view>
-      <view class="diagnosis" wx:if="{{item.diagnosis}}">诊断：{{item.diagnosis}}</view>
-    </view>
-
-    <view wx:if="{{records.length === 0}}" class="empty-state">
-      <view>暂无就诊记录</view>
-      <view class="text-muted font-small mt-10">完成就诊后记录会自动出现在这里</view>
-    </view>
-
-    <view wx:if="{{records.length > 0}}" class="load-more text-muted font-small">
-      {{hasMore ? (loading ? '加载中...' : '上拉加载更多') : '已加载全部 ' + total + ' 条'}}
     </view>
   </view>
+
+  <block wx:else>
+    <view class="record-list" wx:if="{{records.length > 0}}">
+      <view
+        class="record-card"
+        wx:for="{{records}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onRecordTap"
+      >
+        <view class="record-main">
+          <view class="record-heading">
+            <view class="record-date">{{item.appointmentDate}}</view>
+            <view class="record-amount">¥{{item.consumptionAmount}}</view>
+          </view>
+          <view class="record-clinic">{{item.clinicName}}</view>
+          <view class="record-meta-row">
+            <text class="record-department">{{item.departmentName || '口腔诊疗'}}</text>
+            <text class="record-doctor">{{item.doctorName}}{{item.doctorTitle ? '（' + item.doctorTitle + '）' : ''}}</text>
+          </view>
+          <view class="diagnosis-line" wx:if="{{item.diagnosis}}">
+            <text class="diagnosis-label">诊断</text>
+            <text class="diagnosis-text">{{item.diagnosis}}</text>
+          </view>
+        </view>
+        <text class="record-arrow">›</text>
+      </view>
+    </view>
+
+    <view wx:if="{{records.length === 0}}" class="empty-state records-empty">
+      <view class="empty-icon">📋</view>
+      <view class="empty-title">暂无就诊记录</view>
+      <view class="empty-desc">完成就诊后，记录会自动出现在这里</view>
+    </view>
+
+    <view wx:if="{{records.length > 0}}" class="load-more">
+      {{hasMore ? (loading ? '正在加载更多...' : '上拉加载更多') : '已加载全部 ' + total + ' 条'}}
+    </view>
+  </block>
 </view>

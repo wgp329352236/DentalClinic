@@ -1,7 +1,8 @@
 // pages/coupon/coupon.ts
 import { claimPromoCoupons, getCoupons } from '../../utils/api'
 import { checkLogin } from '../../utils/auth'
-import type { Coupon } from '../../types'
+import { toCouponView } from '../../utils/coupon'
+import type { CouponView } from '../../utils/coupon'
 
 const TABS = [
   { key: 'unused', text: '未使用' },
@@ -13,8 +14,9 @@ Page({
   data: {
     tabs: TABS,
     activeTab: 'unused',
-    coupons: [] as (Coupon & { statusText: string; statusCls: string })[],
-    loading: false
+    coupons: [] as CouponView[],
+    loading: false,
+    loaded: false
   },
 
   onLoad() {
@@ -80,30 +82,13 @@ Page({
     try {
       const result = await getCoupons(this.data.activeTab)
       if (result.code === 0 && Array.isArray(result.data)) {
-        const coupons = result.data.map((c: any) => {
-          const status = (c.status as Coupon['status']) || 'unused'
-          // 状态由顶部 Tab 表达，卡片内不再重复展示“可使用/已使用/已过期”标识
-          const meta = { text: '', cls: '' }
-          return {
-            id: c.id,
-            couponCode: c.couponCode,
-            name: c.templateName || c.name,
-            amount: c.faceValue || c.amount || 0,
-            minAmount: c.minConsumption || c.minAmount || 0,
-            scope: c.couponType || c.scope || '',
-            validFrom: c.validFrom,
-            validTo: c.validTo,
-            status,
-            statusText: meta.text,
-            statusCls: meta.cls
-          }
-        })
+        const coupons = result.data.map((c: any) => toCouponView(c))
         this.setData({ coupons })
       }
     } catch (error) {
       console.warn('[Coupon] 加载优惠券失败:', error)
     } finally {
-      this.setData({ loading: false })
+      this.setData({ loading: false, loaded: true })
     }
   }
 })

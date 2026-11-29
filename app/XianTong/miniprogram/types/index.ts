@@ -162,8 +162,9 @@ export interface Appointment {
 export interface Wallet {
   balance: number
   giftedBalance: number
-  monthlySpent: number
-  totalSpent: number
+  totalBalance: number
+  monthlySpent: number | null
+  totalSpent: number | null
 }
 
 export interface RechargeRecord {

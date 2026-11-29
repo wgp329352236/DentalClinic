@@ -1,61 +1,296 @@
 /* pages/medical-record-detail/medical-record-detail.scss */
 
-.section-title {
-  font-size: 30rpx;
-  font-weight: bold;
+.detail-page {
+  min-height: 100vh;
+  padding-bottom: 40rpx;
+  box-sizing: border-box;
+  background: #f5f5f5;
+}
+
+.record-hero {
   margin-bottom: 16rpx;
+  padding: 24rpx;
+  color: #fff;
+  background: linear-gradient(135deg, #1677ff, #0958d9);
+  border-radius: 18rpx;
+  box-shadow: 0 10rpx 24rpx rgba(22, 119, 255, 0.18);
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+}
+
+.hero-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 72rpx;
+  height: 72rpx;
+  margin-right: 16rpx;
+  border-radius: 18rpx;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 36rpx;
+  line-height: 1;
+}
+
+.hero-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.hero-diagnosis {
+  margin-top: 3rpx;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 22rpx;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-total {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  font-size: 36rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hero-divider {
+  height: 1rpx;
+  margin: 18rpx 0;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hero-meta {
+  display: flex;
+  gap: 20rpx;
+}
+
+.hero-meta-item {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.hero-meta-label {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 20rpx;
+  line-height: 1.4;
+}
+
+.hero-meta-value {
+  margin-top: 3rpx;
+  color: #fff;
+  font-size: 22rpx;
+  line-height: 1.45;
+}
+
+.section-card {
+  margin-bottom: 16rpx;
+  padding: 22rpx 24rpx;
+  background: #fff;
+  border-radius: 16rpx;
+  box-shadow: 0 3rpx 14rpx rgba(0, 0, 0, 0.04);
+}
+
+.section-title {
+  margin-bottom: 14rpx;
+  color: #262626;
+  font-size: 29rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.info-grid {
+  display: flex;
+  flex-direction: column;
 }
 
 .info-row {
   display: flex;
+  align-items: flex-start;
   padding: 12rpx 0;
-}
-
-.info-row.column {
-  flex-direction: column;
+  border-top: 1rpx solid #f2f2f2;
 }
 
 .info-label {
-  width: 160rpx;
   flex-shrink: 0;
-  color: #999;
-  font-size: 26rpx;
-}
-
-.info-row.column .info-label {
-  width: auto;
-  margin-bottom: 6rpx;
+  width: 150rpx;
+  color: #8c8c8c;
+  font-size: 23rpx;
+  line-height: 1.5;
 }
 
 .info-value {
   flex: 1;
-  font-size: 26rpx;
+  min-width: 0;
+  color: #333;
+  font-size: 23rpx;
+  line-height: 1.5;
   text-align: right;
+  word-break: break-all;
 }
 
-.info-value.block {
-  text-align: left;
-  background: #fafafa;
-  border-radius: 8rpx;
-  padding: 12rpx 16rpx;
-  margin-bottom: 12rpx;
+.content-block + .content-block {
+  margin-top: 12rpx;
+}
+
+.content-label {
+  margin-bottom: 7rpx;
+  color: #8c8c8c;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.content-text {
+  padding: 14rpx 16rpx;
+  color: #333;
+  background: #f7f9fc;
+  border-radius: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.fee-list {
+  border-top: 1rpx solid #f2f2f2;
 }
 
 .fee-item {
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #f5f5f5;
+  border-bottom: 1rpx solid #f2f2f2;
 }
 
-.fee-item:last-of-type {
-  border-bottom: none;
-}
-
-.actions {
+.fee-heading {
   display: flex;
-  gap: 20rpx;
-  padding: 10rpx 0 30rpx;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
 }
 
-.actions button {
+.fee-name {
   flex: 1;
+  min-width: 0;
+  color: #333;
+  font-size: 25rpx;
+  line-height: 1.45;
+}
+
+.fee-amount {
+  flex-shrink: 0;
+  color: #262626;
+  font-size: 25rpx;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.fee-detail {
+  margin-top: 7rpx;
+  color: #999;
+  font-size: 21rpx;
+  line-height: 1.45;
+}
+
+.fee-empty {
+  padding: 22rpx 0;
+  color: #aaa;
+  font-size: 23rpx;
+  text-align: center;
+}
+
+.fee-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4rpx;
+  padding-top: 18rpx;
+}
+
+.fee-total-label {
+  color: #333;
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.fee-total-value {
+  color: #1677ff;
+  font-size: 36rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.action-section {
+  padding-top: 8rpx;
+}
+
+.rebook-btn {
+  width: 100%;
+  height: 88rpx;
+  color: #fff;
+  background: linear-gradient(135deg, #1677ff, #0958d9);
+  border: none;
+  border-radius: 44rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+  line-height: 88rpx;
+  box-shadow: 0 8rpx 20rpx rgba(22, 119, 255, 0.2);
+}
+
+.rebook-btn::after {
+  border: none;
+}
+
+.detail-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.skeleton-block {
+  background: linear-gradient(90deg, #f1f3f5, #e8ebee, #f1f3f5);
+  border-radius: 16rpx;
+}
+
+.skeleton-hero {
+  height: 280rpx;
+}
+
+.skeleton-card {
+  height: 220rpx;
+}
+
+.detail-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 180rpx 0 80rpx;
+}
+
+.empty-icon {
+  margin-bottom: 16rpx;
+  font-size: 82rpx;
+  line-height: 1;
+}
+
+.empty-title {
+  color: #666;
+  font-size: 28rpx;
+  line-height: 1.4;
+}
+
+.empty-desc {
+  margin-top: 8rpx;
+  color: #aaa;
+  font-size: 22rpx;
+  line-height: 1.4;
 }

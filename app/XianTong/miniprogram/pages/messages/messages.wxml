@@ -1,5 +1,17 @@
 <!--pages/messages/messages.wxml-->
-<view class="container">
+<view class="container messages-page">
+  <view class="message-summary">
+    <view class="summary-icon">💬</view>
+    <view class="summary-copy">
+      <view class="summary-title">消息中心</view>
+      <view class="summary-desc">就诊提醒、消费通知与会员活动</view>
+    </view>
+    <view class="summary-unread">
+      <text class="summary-unread-value">{{unreadCount}}</text>
+      <text class="summary-unread-label">条未读</text>
+    </view>
+  </view>
+
   <!-- 分类标签：4 个标签可直接平铺，不用 scroll-view（enable-flex 会把子项拉伸到整页高度） -->
   <view class="tabs">
     <view
@@ -11,38 +23,58 @@
     >{{item.label}}</view>
   </view>
 
-  <view class="flex-between mb-20">
-    <text class="text-muted font-small">共 {{total}} 条 · 未读 {{unreadCount}} 条</text>
-    <view class="mark-all" bindtap="onMarkAllRead">全部已读</view>
+  <view class="message-toolbar">
+    <text class="message-stats">共 {{total}} 条 · 未读 {{unreadCount}} 条</text>
+    <view class="mark-all {{unreadCount === 0 ? 'mark-all-disabled' : ''}}" bindtap="onMarkAllRead">全部已读</view>
   </view>
 
-  <view wx:if="{{loading && messages.length === 0}}" class="loading">加载中...</view>
-
-  <view wx:else>
-    <view
-      class="card msg-item {{item.isRead ? 'read' : ''}}"
-      wx:for="{{messages}}"
-      wx:key="id"
-      data-id="{{item.id}}"
-      bindtap="onMessageTap"
-    >
-      <view class="flex-between mb-10">
-        <view class="msg-title">
-          <view class="unread-dot" wx:if="{{!item.isRead}}"></view>
-          <text class="font-bold">{{item.title}}</text>
-        </view>
-        <text class="badge badge-default">{{item.typeText}}</text>
+  <view wx:if="{{loading && messages.length === 0}}" class="message-skeleton-list">
+    <view class="message-skeleton" wx:for="{{[1, 2, 3]}}" wx:key="*this">
+      <view class="skeleton-title-row">
+        <view class="skeleton-block skeleton-title"></view>
+        <view class="skeleton-block skeleton-badge"></view>
       </view>
-      <view class="msg-content">{{item.content}}</view>
-      <view class="text-muted font-small mt-10">{{item.createdAt}}</view>
-    </view>
-
-    <view wx:if="{{messages.length === 0}}" class="empty-state">
-      <view>暂无消息</view>
-    </view>
-
-    <view wx:if="{{messages.length > 0}}" class="load-more text-muted font-small">
-      {{hasMore ? (loading ? '加载中...' : '上拉加载更多') : '已加载全部'}}
+      <view class="skeleton-block skeleton-line"></view>
+      <view class="skeleton-block skeleton-line skeleton-line-long"></view>
+      <view class="skeleton-block skeleton-date"></view>
     </view>
   </view>
+
+  <block wx:else>
+    <view class="message-list" wx:if="{{messages.length > 0}}">
+      <view
+        class="message-item {{item.isRead ? 'read' : 'unread'}}"
+        wx:for="{{messages}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onMessageTap"
+      >
+        <view class="message-accent"></view>
+        <view class="message-main">
+          <view class="message-heading">
+            <view class="message-title-wrap">
+              <view class="unread-dot" wx:if="{{!item.isRead}}"></view>
+              <text class="message-title">{{item.title}}</text>
+            </view>
+            <text class="message-type type-{{item.msgType}}">{{item.typeText}}</text>
+          </view>
+          <view class="message-content">{{item.content}}</view>
+          <view class="message-footer">
+            <text class="message-date">{{item.createdAt}}</text>
+            <text class="message-read-state">{{item.isRead ? '已读' : '未读'}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{messages.length === 0}}" class="empty-state messages-empty">
+      <view class="empty-icon">💬</view>
+      <view class="empty-title">暂无消息</view>
+      <view class="empty-desc">新的服务通知会显示在这里</view>
+    </view>
+
+    <view wx:if="{{messages.length > 0}}" class="load-more">
+      {{hasMore ? (loading ? '正在加载更多...' : '上拉加载更多') : '已加载全部消息'}}
+    </view>
+  </block>
 </view>

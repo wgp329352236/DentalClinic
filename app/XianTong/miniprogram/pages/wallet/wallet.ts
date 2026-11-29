@@ -16,6 +16,13 @@ import type { ConsumptionRecord, UnpaidConsumption, WxPayParams } from '../../ut
 const POLL_MAX_ATTEMPTS = 6
 const POLL_INTERVAL_MS = 1500
 
+/** 兼容 iOS：带空格的日期字符串转成可排序时间戳 */
+const toTimestamp = (value: string): number => {
+  const normalized = value.includes('T') ? value : value.replace(/-/g, '/')
+  const timestamp = new Date(normalized).getTime()
+  return Number.isFinite(timestamp) ? timestamp : 0
+}
+
 Page({
   data: {
     wallet: null as Wallet | null,
@@ -26,6 +33,9 @@ Page({
     activeTab: 'recharge', // unpaid | recharge | consumption
     loading: false,
     loadedOnce: false,
+    loadError: false,
+    loadErrorMessage: '钱包信息加载失败，请稍后重试',
+    skeletonRows: [1, 2, 3],
     payingId: 0
   },
 
@@ -47,7 +57,7 @@ Page({
   // 并行加载钱包详情、消费统计、消费记录和待支付尾款
   async loadWallet() {
     if (this.data.loading) return
-    this.setData({ loading: true })
+    this.setData({ loading: true, loadError: false })
 
     try {
       const [walletResult, statsResult, recordsResult, unpaidResult] = await Promise.all([
@@ -66,7 +76,13 @@ Page({
         })
       ])
 
-      if (walletResult.code !== 0 || !walletResult.data) return
+      if (walletResult.code !== 0 || !walletResult.data) {
+        this.setData({
+          loadError: true,
+          loadErrorMessage: walletResult.message || '钱包信息加载失败，请稍后重试'
+        })
+        return
+      }
 
       const detail = walletResult.data
       const stats = statsResult?.code === 0 ? statsResult.data : null
@@ -93,19 +109,18 @@ Page({
           createdAt: r.createdAt
         }))
         .sort((left: RechargeRecord, right: RechargeRecord) => {
-          const leftTime = new Date(left.createdAt).getTime()
-          const rightTime = new Date(right.createdAt).getTime()
-          const leftValue = Number.isFinite(leftTime) ? leftTime : 0
-          const rightValue = Number.isFinite(rightTime) ? rightTime : 0
-          return rightValue - leftValue || right.id - left.id
+          return toTimestamp(right.createdAt) - toTimestamp(left.createdAt) || right.id - left.id
         })
+
+      const totalBalance = detail.totalBalance ?? (detail.balance + detail.bonusBalance)
 
       this.setData({
         wallet: {
           balance: detail.balance,
           giftedBalance: detail.bonusBalance,
-          monthlySpent: stats?.monthAmount ?? this.data.wallet?.monthlySpent ?? 0,
-          totalSpent: stats?.totalAmount ?? this.data.wallet?.totalSpent ?? 0
+          totalBalance,
+          monthlySpent: stats?.monthAmount ?? this.data.wallet?.monthlySpent ?? null,
+          totalSpent: stats?.totalAmount ?? this.data.wallet?.totalSpent ?? null
         },
         rechargeRecords,
         consumptionRecords: recordsResult?.code === 0 && recordsResult.data
@@ -114,11 +129,13 @@ Page({
         unpaidConsumptions: unpaid,
         unpaidTotal,
         activeTab,
-        loadedOnce: true
+        loadedOnce: true,
+        loadError: false
       })
     } catch (error: any) {
       // 未登录/过期等认证错误由 request.ts 统一处理（跳回首页），这里兜底避免未捕获异常
       console.warn('[Wallet] 加载钱包失败:', error?.errMsg || error?.message || error)
+      this.setData({ loadError: true, loadErrorMessage: '钱包信息加载失败，请稍后重试' })
     } finally {
       this.setData({ loading: false })
     }

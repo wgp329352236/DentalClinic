@@ -1,55 +1,219 @@
 /* pages/recharge/recharge.scss */
 
-.section-title {
+.recharge-page {
+  min-height: 100vh;
+  padding-bottom: 40rpx;
+  box-sizing: border-box;
+  background: #f5f5f5;
+}
+
+.recharge-hero {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+  padding: 22rpx 24rpx;
+  color: #fff;
+  background: linear-gradient(135deg, #1677ff, #0958d9);
+  border-radius: 18rpx;
+  box-shadow: 0 10rpx 24rpx rgba(22, 119, 255, 0.18);
+}
+
+.recharge-hero-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 72rpx;
+  height: 72rpx;
+  margin-right: 16rpx;
+  border-radius: 18rpx;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 36rpx;
+  line-height: 1;
+}
+
+.recharge-hero-copy {
+  min-width: 0;
+}
+
+.recharge-hero-title {
   font-size: 30rpx;
-  font-weight: bold;
-  margin-bottom: 20rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.recharge-hero-desc {
+  margin-top: 3rpx;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.recharge-card {
+  margin-bottom: 16rpx;
+  padding: 22rpx 24rpx;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.section-title {
+  color: #262626;
+  font-size: 29rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.section-desc {
+  color: #999;
+  font-size: 21rpx;
+  line-height: 1.4;
 }
 
 .plan-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20rpx;
+  gap: 14rpx;
 }
 
 .plan-item {
-  padding: 30rpx;
-  background: #f5f5f5;
-  border-radius: 16rpx;
+  position: relative;
+  padding: 24rpx 16rpx;
+  box-sizing: border-box;
   text-align: center;
-  border: 3rpx solid transparent;
+  background: #f8fafc;
+  border: 2rpx solid #edf1f6;
+  border-radius: 16rpx;
 }
 
 .plan-item.selected {
-  background: #e6f7ff;
-  border-color: #1890ff;
+  background: #edf6ff;
+  border-color: #1677ff;
+  box-shadow: 0 4rpx 14rpx rgba(22, 119, 255, 0.12);
+}
+
+.plan-check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38rpx;
+  height: 38rpx;
+  color: #fff;
+  background: #1677ff;
+  border-radius: 0 14rpx 0 14rpx;
+  font-size: 22rpx;
+  line-height: 1;
 }
 
 .plan-amount {
+  color: #1677ff;
   font-size: 40rpx;
-  font-weight: bold;
-  color: #1890ff;
-  margin-bottom: 8rpx;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .plan-gift {
-  font-size: 28rpx;
+  margin-top: 8rpx;
   color: #ff4d4f;
-  margin-bottom: 8rpx;
+  font-size: 25rpx;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .plan-ratio {
-  font-size: 24rpx;
+  margin-top: 4rpx;
   color: #52c41a;
+  font-size: 21rpx;
+  line-height: 1.4;
+}
+
+.custom-input-wrap {
+  display: flex;
+  align-items: center;
+  height: 80rpx;
+  padding: 0 18rpx;
+  box-sizing: border-box;
+  background: #f7f9fc;
+  border: 1rpx solid #edf1f7;
+  border-radius: 14rpx;
+}
+
+.custom-symbol {
+  flex-shrink: 0;
+  margin-right: 8rpx;
+  color: #1677ff;
+  font-size: 30rpx;
+  font-weight: 600;
 }
 
 .custom-input {
-  padding: 20rpx;
-  border: 2rpx solid #d9d9d9;
-  border-radius: 8rpx;
-  font-size: 28rpx;
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  color: #333;
+  font-size: 30rpx;
 }
 
-.recharge-note {
-  line-height: 1.8;
+.recharge-note-card {
+  padding: 20rpx 22rpx;
+  color: #6b7a90;
+  background: #edf6ff;
+  border-radius: 16rpx;
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+.note-title {
+  margin-bottom: 4rpx;
+  color: #315f9a;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.note-line {
+  position: relative;
+  padding-left: 18rpx;
+}
+
+.note-line::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 2rpx;
+  width: 6rpx;
+  height: 6rpx;
+  border-radius: 50%;
+  background: #78aeea;
+}
+
+.recharge-action {
+  margin-top: 24rpx;
+}
+
+.recharge-submit {
+  width: 100%;
+  height: 88rpx;
+  color: #fff;
+  background: linear-gradient(135deg, #1677ff, #0958d9);
+  border: none;
+  border-radius: 44rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+  line-height: 88rpx;
+  box-shadow: 0 8rpx 20rpx rgba(22, 119, 255, 0.2);
+}
+
+.recharge-submit::after {
+  border: none;
+}
+
+.recharge-submit[disabled] {
+  opacity: 0.6;
 }

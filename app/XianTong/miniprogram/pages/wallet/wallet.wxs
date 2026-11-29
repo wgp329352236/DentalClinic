@@ -1,0 +1,29 @@
+function format(value) {
+  var amount = parseFloat(value)
+  if (isNaN(amount)) return '--'
+
+  var negative = amount < 0
+  var fixed = Math.abs(amount).toFixed(2)
+  var parts = fixed.split('.')
+  var integer = parts[0]
+  var grouped = ''
+  var i = 0
+
+  for (; i < integer.length; i++) {
+    if (i > 0 && (integer.length - i) % 3 === 0) grouped = grouped + ','
+    grouped = grouped + integer.charAt(i)
+  }
+
+  return (negative ? '-' : '') + grouped + '.' + parts[1]
+}
+
+function datetime(value) {
+  var text = ('' + (value || '')).replace('T', ' ')
+  if (!text) return ''
+  return text.substring(5, 16)
+}
+
+module.exports = {
+  format: format,
+  datetime: datetime
+}

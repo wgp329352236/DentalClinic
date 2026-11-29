@@ -1,6 +1,13 @@
 <!--pages/coupon/coupon.wxml-->
-<view class="container">
-  <!-- 状态切换 Tab -->
+<view class="container coupon-page">
+  <view class="coupon-summary">
+    <view class="coupon-summary-icon">🎫</view>
+    <view class="coupon-summary-copy">
+      <view class="coupon-summary-title">我的优惠券</view>
+      <view class="coupon-summary-desc">查看优惠券额度、适用范围和有效期</view>
+    </view>
+  </view>
+
   <view class="tabs">
     <view
       class="tab-item {{activeTab === item.key ? 'tab-active' : ''}}"
@@ -8,43 +15,43 @@
       wx:key="key"
       data-tab="{{item.key}}"
       bindtap="onTabChange"
-    >
-      {{item.text}}
-    </view>
+    >{{item.text}}</view>
   </view>
 
-  <!-- 优惠券列表 -->
-  <view class="coupon-list" wx:if="{{coupons.length > 0}}">
+  <view wx:if="{{loading && coupons.length === 0}}" class="loading-state">正在加载优惠券...</view>
+
+  <view class="coupon-list" wx:elif="{{coupons.length > 0}}">
     <view
-      class="coupon-card {{item.status === 'unused' ? '' : 'coupon-disabled'}} {{item.status === 'used' ? 'coupon-used' : (item.status === 'expired' ? 'coupon-expired' : '')}}"
+      class="coupon-card {{item.status === 'unused' ? '' : 'coupon-disabled'}}"
       wx:for="{{coupons}}"
       wx:key="id"
     >
-      <view class="coupon-left">
-        <view class="coupon-amount">¥{{item.amount}}</view>
-        <view class="coupon-threshold">满{{item.minAmount}}元可用</view>
+      <view class="coupon-main">
+        <view class="coupon-value">
+          <view class="coupon-amount"><text class="coupon-currency">¥</text>{{item.amountText}}</view>
+          <view class="coupon-threshold">{{item.thresholdText}}</view>
+        </view>
+        <view class="coupon-info">
+          <view class="coupon-name">{{item.name}}</view>
+          <view class="coupon-scope">{{item.scopeText}}</view>
+          <view class="coupon-date">{{item.validToText}}</view>
+        </view>
       </view>
-      <view class="coupon-divider"></view>
-      <view class="coupon-right {{item.status === 'unused' ? 'has-action' : ''}}">
-        <view class="coupon-name">{{item.name}}</view>
-        <view class="coupon-scope">适用：{{item.scope}}</view>
-        <view class="coupon-date">有效期至 {{item.validTo}}</view>
-      </view>
-      <view wx:if="{{item.statusText}}" class="coupon-status badge {{item.statusCls}}">{{item.statusText}}</view>
-      <view
-        wx:if="{{item.status === 'unused'}}"
-        class="coupon-use-btn"
-        data-code="{{item.couponCode}}"
-        bindtap="useCoupon"
-      >
-        <text class="coupon-use-btn-text">去使用</text>
+      <view class="coupon-footer">
+        <text class="coupon-status coupon-{{item.status}}">{{item.statusText}}</text>
+        <view
+          wx:if="{{item.status === 'unused'}}"
+          class="coupon-use-btn"
+          data-code="{{item.couponCode}}"
+          bindtap="useCoupon"
+        >去使用</view>
       </view>
     </view>
   </view>
 
-  <!-- 空状态 -->
-  <view class="empty-state" wx:else>
+  <view class="empty-state" wx:elif="{{loaded}}">
     <view class="empty-icon">🎫</view>
     <view class="empty-text">暂无{{activeTab === 'unused' ? '可用' : (activeTab === 'used' ? '已使用' : '已过期')}}优惠券</view>
+    <view class="empty-desc">优惠券到账后会显示在这里</view>
   </view>
 </view>

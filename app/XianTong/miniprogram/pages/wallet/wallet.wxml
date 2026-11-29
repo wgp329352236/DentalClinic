@@ -1,68 +1,113 @@
 <!--pages/wallet/wallet.wxml-->
+<wxs module="money" src="./wallet.wxs"></wxs>
+
 <view class="container">
   <!-- 钱包卡片 -->
   <view class="card wallet-card">
-    <view class="wallet-balance">
-      <view class="balance-label">账户余额</view>
-      <view class="balance-amount" wx:if="{{wallet}}">¥{{wallet.balance}}</view>
-      <view class="balance-amount" wx:else>--</view>
+    <view class="wallet-header">
+      <view class="wallet-main">
+        <view class="balance-label">可用余额</view>
+        <view class="balance-amount" wx:if="{{wallet}}">
+          <text class="balance-symbol">¥</text>{{money.format(wallet.totalBalance)}}
+        </view>
+        <view class="balance-skeleton" wx:elif="{{loading}}"></view>
+        <view class="balance-amount balance-placeholder" wx:else>--</view>
+        <view class="balance-breakdown" wx:if="{{wallet}}">
+          <text>本金 ¥{{money.format(wallet.balance)}}</text>
+          <text class="balance-dot">·</text>
+          <text>赠送 ¥{{money.format(wallet.giftedBalance)}}</text>
+        </view>
+        <view class="balance-breakdown balance-breakdown-muted" wx:else>本金与赠送金额加载中</view>
+      </view>
+      <button
+        class="wallet-recharge-btn"
+        hover-class="wallet-recharge-btn-hover"
+        bindtap="goToRecharge"
+      >立即充值</button>
     </view>
-    <view class="wallet-detail">
-      <view class="detail-item">
-        <view class="detail-value" wx:if="{{wallet}}">¥{{wallet.giftedBalance}}</view>
-        <view class="detail-value" wx:else>--</view>
-        <view class="detail-label">赠送金额</view>
-      </view>
-      <view class="detail-item">
-        <view class="detail-value" wx:if="{{wallet}}">¥{{wallet.monthlySpent}}</view>
-        <view class="detail-value" wx:else>--</view>
-        <view class="detail-label">本月消费</view>
-      </view>
-      <view class="detail-item">
-        <view class="detail-value" wx:if="{{wallet}}">¥{{wallet.totalSpent}}</view>
-        <view class="detail-value" wx:else>--</view>
-        <view class="detail-label">累计消费</view>
-      </view>
-    </view>
-    <button class="btn-primary mt-20" bindtap="goToRecharge">立即充值</button>
   </view>
 
-  <!-- 待支付尾款提醒 -->
-  <view wx:if="{{unpaidConsumptions.length > 0}}" class="pending-banner" bindtap="showUnpaidTab">
-    <view>
-      <view class="pending-label">待支付尾款 · {{unpaidConsumptions.length}}笔</view>
-      <view class="pending-amount"><text class="pending-symbol">¥</text>{{unpaidTotal}}</view>
+  <!-- 消费概览 -->
+  <view class="card spend-summary">
+    <view class="spend-item">
+      <view class="spend-label">本月消费</view>
+      <view class="spend-value" wx:if="{{wallet}}">
+        <text class="spend-symbol">¥</text>{{money.format(wallet.monthlySpent)}}
+      </view>
+      <view class="spend-skeleton" wx:elif="{{loading}}"></view>
+      <view class="spend-value spend-placeholder" wx:else>--</view>
+    </view>
+    <view class="spend-divider"></view>
+    <view class="spend-item">
+      <view class="spend-label">累计消费</view>
+      <view class="spend-value" wx:if="{{wallet}}">
+        <text class="spend-symbol">¥</text>{{money.format(wallet.totalSpent)}}
+      </view>
+      <view class="spend-skeleton" wx:elif="{{loading}}"></view>
+      <view class="spend-value spend-placeholder" wx:else>--</view>
+    </view>
+  </view>
+
+  <!-- 待支付尾款提醒：固定展示，避免页签切换时布局跳动 -->
+  <view
+    wx:if="{{loadedOnce && unpaidConsumptions.length > 0}}"
+    class="pending-banner"
+    hover-class="pending-banner-hover"
+    bindtap="showUnpaidTab"
+  >
+    <view class="pending-main">
+      <view class="pending-label">
+        <view class="pending-dot"></view>
+        <text>待支付尾款</text>
+        <text class="pending-count">{{unpaidConsumptions.length}}笔</text>
+      </view>
+      <view class="pending-amount"><text class="pending-symbol">¥</text>{{money.format(unpaidTotal)}}</view>
     </view>
     <view class="pending-action">
-      <text class="pending-action-text">去支付</text>
-      <view class="pending-arrow"></view>
+      <text class="pending-action-text">{{activeTab === 'unpaid' ? '当前待支付' : '查看并支付'}}</text>
+      <view wx:if="{{activeTab !== 'unpaid'}}" class="pending-arrow"></view>
     </view>
   </view>
 
   <!-- 标签切换 -->
   <view class="tabs">
-    <view class="tab {{activeTab === 'unpaid' ? 'active' : ''}}" data-tab="unpaid" bindtap="onTabChange">
+    <view class="tab {{loadedOnce && activeTab === 'unpaid' ? 'active' : ''}}" data-tab="unpaid" bindtap="onTabChange">
       待支付<text wx:if="{{unpaidConsumptions.length > 0}}" class="tab-count">{{unpaidConsumptions.length}}</text>
     </view>
-    <view class="tab-divider"></view>
-    <view class="tab {{activeTab === 'recharge' ? 'active' : ''}}" data-tab="recharge" bindtap="onTabChange">充值记录</view>
-    <view class="tab-divider"></view>
-    <view class="tab {{activeTab === 'consumption' ? 'active' : ''}}" data-tab="consumption" bindtap="onTabChange">消费记录</view>
+    <view class="tab {{loadedOnce && activeTab === 'recharge' ? 'active' : ''}}" data-tab="recharge" bindtap="onTabChange">充值记录</view>
+    <view class="tab {{loadedOnce && activeTab === 'consumption' ? 'active' : ''}}" data-tab="consumption" bindtap="onTabChange">消费记录</view>
   </view>
 
-  <!-- 待支付尾款 -->
-  <view wx:if="{{activeTab === 'unpaid'}}">
-    <view class="card record-item unpaid-item" wx:for="{{unpaidConsumptions}}" wx:key="id">
-      <view class="flex-between mb-10">
-        <view>
-          <view class="unpaid-price">待付 ¥{{item.wechatPaid}}</view>
-          <view class="text-muted font-small mt-10">消费金额 ¥{{item.amount}}</view>
+  <!-- 首屏加载失败 -->
+  <view wx:if="{{loadError && !loadedOnce}}" class="records-panel result-panel">
+    <view class="result-icon">!</view>
+    <view class="result-title">{{loadErrorMessage}}</view>
+    <view class="retry-btn" bindtap="loadWallet">重新加载</view>
+  </view>
+
+  <!-- 首屏加载骨架 -->
+  <view wx:elif="{{loading && !loadedOnce}}" class="records-panel skeleton-panel">
+    <view class="skeleton-record" wx:for="{{skeletonRows}}" wx:key="*this">
+      <view class="skeleton-line skeleton-line-amount"></view>
+      <view class="skeleton-line skeleton-line-text"></view>
+      <view class="skeleton-line skeleton-line-date"></view>
+    </view>
+  </view>
+
+  <block wx:else>
+    <!-- 待支付尾款 -->
+    <view wx:if="{{activeTab === 'unpaid'}}" class="records-panel">
+      <view class="record-row unpaid-record" wx:for="{{unpaidConsumptions}}" wx:key="id">
+        <view class="record-topline">
+          <view class="record-caption">待付尾款</view>
+          <view class="record-total">消费总额 ¥{{money.format(item.amount)}}</view>
         </view>
-      </view>
-      <view class="unpaid-description">{{item.description || '诊疗消费尾款'}}</view>
-      <view class="flex-between unpaid-footer">
-        <view class="text-muted font-small">{{item.createdAt}}</view>
-        <view class="unpaid-action">
+        <view class="record-amount record-amount-warning">
+          <text class="record-amount-symbol">¥</text>{{money.format(item.wechatPaid)}}
+        </view>
+        <view class="record-description">{{item.description || '诊疗消费尾款'}}</view>
+        <view class="record-footer">
+          <text class="record-date">{{money.datetime(item.createdAt)}}</text>
           <view
             class="pay-tail-btn {{payingId !== 0 ? 'pay-tail-btn-disabled' : ''}}"
             data-id="{{item.id}}"
@@ -72,36 +117,42 @@
           </view>
         </view>
       </view>
+      <view wx:if="{{loadedOnce && unpaidConsumptions.length === 0}}" class="empty-state">暂无待支付尾款</view>
     </view>
-    <view wx:if="{{unpaidConsumptions.length === 0}}" class="empty-state">暂无待支付尾款</view>
-  </view>
 
-  <!-- 充值记录 -->
-  <view wx:if="{{activeTab === 'recharge'}}">
-    <view class="card record-item recharge-item" wx:for="{{rechargeRecords}}" wx:key="id">
-      <view class="font-bold mb-10">+¥{{item.amount + item.giftedAmount}}</view>
-      <view class="badge record-status {{item.status === 'success' ? 'badge-success' : (item.status === 'pending' ? 'badge-warning' : 'badge-danger')}}">
-        {{item.status === 'success' ? '成功' : (item.status === 'pending' ? '待支付' : (item.status === 'failed' ? '失败' : item.status))}}
-      </view>
-      <view class="text-muted font-small recharge-text">充值¥{{item.amount}} 送¥{{item.giftedAmount}}</view>
-      <view class="text-muted font-small mt-10 recharge-text">{{item.createdAt}}</view>
-    </view>
-    <view wx:if="{{rechargeRecords.length === 0}}" class="empty-state">暂无充值记录</view>
-  </view>
-
-  <!-- 消费记录 -->
-  <view wx:if="{{activeTab === 'consumption'}}">
-    <view class="card record-item" wx:for="{{consumptionRecords}}" wx:key="id">
-      <view class="flex-between mb-10">
-        <view class="font-bold text-danger">-¥{{item.amount}}</view>
-        <view class="record-clinic">
-          <text wx:if="{{item.paymentStatus === 'pending'}}" class="badge badge-warning mr-10">尾款待支付</text>
-          <text>{{item.clinicName}}</text>
+    <!-- 充值记录 -->
+    <view wx:if="{{activeTab === 'recharge'}}" class="records-panel">
+      <view class="record-row" wx:for="{{rechargeRecords}}" wx:key="id">
+        <view class="record-heading">
+          <view class="record-amount record-amount-success">
+            <text class="record-amount-symbol">+¥</text>{{money.format(item.amount + item.giftedAmount)}}
+          </view>
+          <view class="badge record-status {{item.status === 'success' ? 'badge-success' : (item.status === 'pending' ? 'badge-warning' : 'badge-danger')}}">
+            {{item.status === 'success' ? '成功' : (item.status === 'pending' ? '待支付' : (item.status === 'failed' ? '失败' : item.status))}}
+          </view>
         </view>
+        <view class="record-description">充值 ¥{{money.format(item.amount)}}，赠送 ¥{{money.format(item.giftedAmount)}}</view>
+        <view class="record-date">{{money.datetime(item.createdAt)}}</view>
       </view>
-      <view class="text-muted font-small">{{item.description}}</view>
-      <view class="text-muted font-small mt-10">{{item.createdAt}}</view>
+      <view wx:if="{{loadedOnce && rechargeRecords.length === 0}}" class="empty-state">暂无充值记录</view>
     </view>
-    <view wx:if="{{consumptionRecords.length === 0}}" class="empty-state">暂无消费记录</view>
-  </view>
+
+    <!-- 消费记录 -->
+    <view wx:if="{{activeTab === 'consumption'}}" class="records-panel">
+      <view class="record-row" wx:for="{{consumptionRecords}}" wx:key="id">
+        <view class="record-heading">
+          <view class="record-amount record-amount-danger">
+            <text class="record-amount-symbol">-¥</text>{{money.format(item.amount)}}
+          </view>
+          <view class="record-clinic">
+            <view wx:if="{{item.paymentStatus === 'pending'}}" class="badge badge-warning record-status">尾款待支付</view>
+            <text class="clinic-name">{{item.clinicName}}</text>
+          </view>
+        </view>
+        <view class="record-description">{{item.description}}</view>
+        <view class="record-date">{{money.datetime(item.createdAt)}}</view>
+      </view>
+      <view wx:if="{{loadedOnce && consumptionRecords.length === 0}}" class="empty-state">暂无消费记录</view>
+    </view>
+  </block>
 </view>

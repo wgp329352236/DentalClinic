@@ -1,78 +1,507 @@
 /* pages/profile/profile.scss */
 
+.profile-page {
+  padding-bottom: 24rpx;
+}
+
+/* 身份信息卡 */
 .profile-card {
-  /* 下方间距由 menu-card 的 margin-top 统一提供 */
-  margin-bottom: 0;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 16rpx;
+  color: #fff;
+  background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
+  box-shadow: 0 10rpx 26rpx rgba(22, 119, 255, 0.22);
+}
+
+/* 右上角装饰光斑，弱化纯色卡片的厚重感 */
+.profile-card::after {
+  content: '';
+  position: absolute;
+  top: -110rpx;
+  right: -80rpx;
+  width: 300rpx;
+  height: 300rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.profile-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .avatar-large {
-  width: 120rpx;
-  height: 120rpx;
+  width: 112rpx;
+  height: 112rpx;
+  flex-shrink: 0;
+  border: 4rpx solid rgba(255, 255, 255, 0.55);
   border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
 }
 
-.ml-20 {
+.profile-copy {
+  flex: 1;
+  min-width: 0;
   margin-left: 20rpx;
 }
 
-.edit-btn {
-  padding: 12rpx 24rpx;
-  border: 2rpx solid #1890ff;
-  color: #1890ff;
-  border-radius: 8rpx;
-  font-size: 24rpx;
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44rpx;
 }
 
-.member-progress {
-  padding-top: 20rpx;
-  border-top: 1rpx solid #f0f0f0;
+.profile-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 34rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 8rpx;
+}
+
+.profile-level {
+  flex-shrink: 0;
+  max-width: 220rpx;
+  padding: 3rpx 12rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(255, 255, 255, 0.36);
+  border-radius: 999rpx;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 22rpx;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-phone {
+  min-width: 0;
+  padding-left: 10rpx;
+  overflow: hidden;
+  border-left: 1rpx solid rgba(255, 255, 255, 0.24);
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 22rpx;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  height: 44rpx;
+  margin-left: 16rpx;
+  padding: 0 18rpx;
+  box-sizing: border-box;
+  border: 1rpx solid rgba(255, 255, 255, 0.5);
+  border-radius: 22rpx;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 22rpx;
+  line-height: 42rpx;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 资产概览 */
+.asset-card {
+  margin-bottom: 16rpx;
+  padding: 18rpx 8rpx;
+}
+
+.asset-grid {
+  display: flex;
+  align-items: stretch;
+}
+
+.asset-item {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10rpx;
+  text-align: center;
+}
+
+.asset-item + .asset-item {
+  border-left: 1rpx solid #f0f0f0;
+}
+
+.asset-label {
+  color: #999;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.asset-value {
+  margin-top: 6rpx;
+  overflow: hidden;
+  color: #333;
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-primary {
+  color: #1890ff;
+}
+
+/* 区块标题与常用服务 */
+.service-section {
+  margin-bottom: 16rpx;
+}
+
+.section-heading {
+  margin: 2rpx 4rpx 14rpx;
+  color: #262626;
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.section-heading-inline {
+  margin: 0;
+}
+
+.service-card {
+  margin-bottom: 0;
+  padding: 18rpx 8rpx;
+}
+
+.service-grid {
+  display: flex;
+  align-items: stretch;
+}
+
+.service-item {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 4rpx 0;
+}
+
+.service-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 20rpx;
+  font-size: 36rpx;
+  line-height: 1;
+}
+
+.service-icon-blue {
+  background: #e6f4ff;
+}
+
+.service-icon-green {
+  background: #f6ffed;
+}
+
+.service-icon-purple {
+  background: #f9f0ff;
+}
+
+.service-icon-orange {
+  background: #fff7e6;
+}
+
+.service-name {
+  max-width: 100%;
+  margin-top: 10rpx;
+  overflow: hidden;
+  color: #555;
+  font-size: 24rpx;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.service-badge {
+  position: absolute;
+  top: -10rpx;
+  right: -12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32rpx;
+  height: 32rpx;
+  padding: 0 8rpx;
+  box-sizing: border-box;
+  border: 2rpx solid #fff;
+  border-radius: 999rpx;
+  color: #fff;
+  background: #ff4d4f;
+  font-size: 18rpx;
+  line-height: 1;
+}
+
+/* 会员权益 */
+.member-card {
+  margin-bottom: 16rpx;
+  padding: 22rpx 24rpx;
+}
+
+.member-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.discount-chip {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 5rpx 14rpx;
+  border-radius: 999rpx;
+  color: #d46b08;
+  background: #fff7e6;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.member-upgrade {
+  margin-top: 16rpx;
+  padding: 16rpx;
+  border-radius: 12rpx;
+  background: #f7fbff;
+}
+
+.member-upgrade-text {
+  color: #666;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.member-upgrade-amount {
+  color: #1890ff;
+  font-weight: 600;
 }
 
 .progress-bar {
-  height: 12rpx;
-  background: #f0f0f0;
-  border-radius: 6rpx;
+  height: 10rpx;
+  margin-top: 12rpx;
   overflow: hidden;
+  border-radius: 5rpx;
+  background: #e6f4ff;
 }
 
 .progress-fill {
   height: 100%;
+  border-radius: 5rpx;
   background: linear-gradient(90deg, #1890ff, #52c41a);
-  border-radius: 6rpx;
+}
+
+.benefit-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 16rpx;
+}
+
+.benefit-tag {
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  color: #1890ff;
+  background: #e6f4ff;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+/* 优惠券预览 */
+.coupon-card {
+  margin-bottom: 16rpx;
 }
 
 .section-title {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+  color: #262626;
   font-size: 30rpx;
-  font-weight: bold;
-  margin-bottom: 20rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.coupon-title-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.coupon-count {
+  flex-shrink: 0;
+  margin-left: 10rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  color: #1890ff;
+  background: #e6f4ff;
+  font-size: 20rpx;
+  font-weight: normal;
+  line-height: 1.5;
 }
 
 .section-more {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  color: #1890ff;
   font-size: 24rpx;
   font-weight: normal;
+}
+
+.coupon-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12rpx;
+  padding: 18rpx 16rpx;
+  border: 1rpx solid #eef4fb;
+  border-radius: 14rpx;
+  background: #f8fbff;
+}
+
+.coupon-item:last-child {
+  margin-bottom: 0;
+}
+
+.coupon-item:active {
+  background: #f2f8ff;
+}
+
+.coupon-empty {
+  padding: 28rpx 0;
+  color: #999;
+  font-size: 24rpx;
+  line-height: 1.5;
+  text-align: center;
+  background: #f7f9fc;
+  border-radius: 14rpx;
+}
+
+.coupon-amount {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 112rpx;
+  height: 88rpx;
+  margin-right: 18rpx;
+  border-radius: 12rpx;
+  color: #ff4d4f;
+  background: #fff1f0;
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.coupon-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.coupon-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
+}
+
+.coupon-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #333;
+  font-size: 27rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-state {
+  flex-shrink: 0;
+  padding: 3rpx 10rpx;
+  border-radius: 999rpx;
+  color: #389e0d;
+  background: #f6ffed;
+  font-size: 20rpx;
+  line-height: 1.4;
+}
+
+.coupon-desc,
+.coupon-date {
+  margin-top: 2rpx;
+  overflow: hidden;
+  color: #8c8c8c;
+  font-size: 22rpx;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-date {
+  color: #aaa;
+}
+
+.coupon-arrow {
+  flex-shrink: 0;
+  margin-left: 10rpx;
+  color: #bfbfbf;
+  font-size: 34rpx;
+  line-height: 1;
+}
+
+.coupon-more {
+  padding-top: 18rpx;
   color: #1890ff;
+  font-size: 24rpx;
+  line-height: 1.4;
+  text-align: center;
 }
 
-.menu-card {
-  margin-top: 16rpx;
+/* 账户与安全 */
+.secondary-card {
   margin-bottom: 16rpx;
-  padding-top: 16rpx;
-  padding-bottom: 16rpx;
+  padding-top: 20rpx;
+  padding-bottom: 8rpx;
 }
 
-.menu-card:first-child {
-  margin-top: 0;
+.card-heading {
+  margin-bottom: 6rpx;
+  color: #262626;
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .menu-item {
   display: flex;
   align-items: center;
-  padding: 16rpx 0;
+  padding: 18rpx 0;
   border-bottom: 1rpx solid #f0f0f0;
-  position: relative;
 }
 
 .menu-item:last-child {
@@ -80,65 +509,75 @@
 }
 
 .menu-icon {
-  font-size: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  flex-shrink: 0;
   margin-right: 16rpx;
+  border-radius: 16rpx;
+  font-size: 32rpx;
+  line-height: 1;
+}
+
+.menu-icon-neutral {
+  background: #f5f5f5;
+}
+
+.menu-icon-danger {
+  background: #fff1f0;
+}
+
+.menu-copy {
+  flex: 1;
+  min-width: 0;
 }
 
 .menu-label {
-  flex: 1;
+  color: #333;
   font-size: 28rpx;
+  line-height: 1.4;
 }
 
-.menu-badge {
-  background: #ff4d4f;
-  color: #fff;
-  font-size: 20rpx;
-  padding: 4rpx 12rpx;
-  border-radius: 20rpx;
-  margin-right: 10rpx;
-}
-
-.menu-arrow {
-  font-size: 40rpx;
-  color: #999;
-}
-
-.coupon-list {
-  /* 无额外样式 */
-}
-
-.coupon-item {
-  display: flex;
-  align-items: center;
-  padding: 20rpx;
-  background: #fafafa;
-  border-radius: 12rpx;
-  margin-bottom: 12rpx;
-  border-left: 6rpx solid #1890ff;
-}
-
-.coupon-amount {
-  font-size: 40rpx;
-  font-weight: bold;
-  color: #ff4d4f;
-  margin-right: 16rpx;
-}
-
-.coupon-info {
-  flex: 1;
-}
-
-.coupon-name {
-  font-size: 28rpx;
-  margin-bottom: 4rpx;
-}
-
-.coupon-date {
+.menu-desc {
   margin-top: 4rpx;
+  overflow: hidden;
+  color: #999;
+  font-size: 22rpx;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.coupon-status {
-  margin-left: 10rpx;
+.menu-action {
+  flex-shrink: 0;
+  margin-left: 12rpx;
+  padding: 5rpx 14rpx;
+  border-radius: 999rpx;
+  color: #1890ff;
+  background: #e6f4ff;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.menu-action-danger,
+.menu-danger {
+  color: #ff4d4f;
+}
+
+.menu-action-danger {
+  background: #fff1f0;
+}
+
+/* 退出登录 */
+.logout-section {
+  padding: 6rpx 4rpx 24rpx;
+}
+
+.logout-btn {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .btn-danger {
@@ -146,26 +585,103 @@
   border-color: #ff4d4f;
 }
 
-.balance-row {
-  display: flex;
-  padding-top: 20rpx;
-  border-top: 1rpx solid #f0f0f0;
+/* 无缓存时的首屏骨架 */
+.skeleton-block {
+  background: #f0f2f5;
 }
 
-.balance-item {
+.skeleton-profile-card {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+
+.skeleton-profile-card::after {
+  display: none;
+}
+
+.skeleton-avatar {
+  width: 112rpx;
+  height: 112rpx;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.skeleton-profile-copy {
   flex: 1;
+  margin-left: 20rpx;
 }
 
-.benefit-tags {
+.skeleton-line {
+  border-radius: 8rpx;
+}
+
+.skeleton-line-lg {
+  width: 56%;
+  height: 34rpx;
+}
+
+.skeleton-line-sm {
+  width: 38%;
+  height: 24rpx;
+  margin-top: 14rpx;
+}
+
+.skeleton-asset {
+  flex: 1;
+  height: 48rpx;
+  margin: 0 12rpx;
+  border-radius: 8rpx;
+}
+
+.skeleton-heading-line {
+  width: 140rpx;
+  height: 30rpx;
+  margin: 2rpx 4rpx 14rpx;
+  border-radius: 8rpx;
+}
+
+.skeleton-service-card {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
+  align-items: center;
+  margin-bottom: 0;
+  padding: 18rpx 8rpx;
 }
 
-.benefit-tag {
-  font-size: 22rpx;
+.skeleton-service {
+  flex: 1;
+  height: 104rpx;
+  margin: 0 16rpx;
+  border-radius: 18rpx;
+}
+
+/* 资料加载失败 */
+.profile-error {
+  margin-top: 80rpx;
+  padding-top: 48rpx;
+  padding-bottom: 48rpx;
+  text-align: center;
+}
+
+.profile-error-title {
+  color: #333;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.profile-error-desc {
+  margin-top: 8rpx;
+  color: #999;
+  font-size: 24rpx;
+}
+
+.retry-btn {
+  width: 240rpx;
+  margin-top: 24rpx;
+  border: 1rpx solid #1890ff;
+  border-radius: 999rpx;
   color: #1890ff;
-  background: #e6f4ff;
-  border-radius: 20rpx;
-  padding: 6rpx 18rpx;
+  background: #fff;
+  font-size: 24rpx;
 }
