@@ -83,6 +83,8 @@
 }
 
 .coupon-card {
+  display: flex;
+  align-items: stretch;
   overflow: hidden;
   background: #fff;
   border-radius: 18rpx;
@@ -95,6 +97,8 @@
 
 .coupon-main {
   display: flex;
+  flex: 1;
+  min-width: 0;
   min-height: 168rpx;
 }
 
@@ -180,13 +184,17 @@
   color: #bfbfbf;
 }
 
-.coupon-footer {
+.coupon-side {
   display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  min-height: 72rpx;
-  padding: 0 24rpx;
-  border-top: 1rpx dashed #ececec;
+  justify-content: center;
+  width: 158rpx;
+  padding: 20rpx 15rpx;
+  box-sizing: border-box;
+  border-left: 1rpx dashed #ececec;
+  gap: 12rpx;
 }
 
 .coupon-status {

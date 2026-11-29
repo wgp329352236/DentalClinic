@@ -198,22 +198,26 @@
 }
 
 .recharge-submit {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 88rpx;
+  padding: 0;
   color: #fff;
   background: linear-gradient(135deg, #1677ff, #0958d9);
-  border: none;
   border-radius: 44rpx;
-  font-size: 29rpx;
-  font-weight: 600;
-  line-height: 88rpx;
   box-shadow: 0 8rpx 20rpx rgba(22, 119, 255, 0.2);
 }
 
-.recharge-submit::after {
-  border: none;
+.recharge-submit-text {
+  font-size: 29rpx;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
 }
 
-.recharge-submit[disabled] {
+.recharge-submit-disabled {
   opacity: 0.6;
 }

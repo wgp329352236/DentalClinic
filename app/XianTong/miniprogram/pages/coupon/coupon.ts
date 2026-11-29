@@ -82,7 +82,11 @@ Page({
     try {
       const result = await getCoupons(this.data.activeTab)
       if (result.code === 0 && Array.isArray(result.data)) {
-        const coupons = result.data.map((c: any) => toCouponView(c))
+        const coupons = result.data.map((c: any) => {
+          const coupon = toCouponView(c)
+          // 当前列表已按“未使用”筛选，卡片内无需重复展示同一状态。
+          return coupon.status === 'unused' ? { ...coupon, statusText: '' } : coupon
+        })
         this.setData({ coupons })
       }
     } catch (error) {

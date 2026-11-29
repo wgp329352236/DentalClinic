@@ -31,18 +31,23 @@
   font-size: 28rpx;
 }
 
-/* 手机号展示：完全复用输入框排版，覆盖禁用态默认字重和颜色 */
-.form-phone-input {
-  width: 100%;
+/* 手机号文本复用 input 占据同一内容区，右边缘与昵称、真实姓名完全一致 */
+.form-phone-text {
   min-width: 0;
-  padding: 0;
+  overflow: hidden;
   color: #333 !important;
   font-size: 28rpx;
   font-weight: normal !important;
+  font-style: normal;
   line-height: 1.6;
+  letter-spacing: 0;
   text-align: right;
-  opacity: 1;
-  -webkit-text-fill-color: #333 !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-phone-text.placeholder {
+  color: #999;
 }
 
 .avatar-preview {
@@ -119,7 +124,9 @@
 /* 透明授权按钮覆盖手机号区域，视觉文本不受 button 默认样式影响 */
 .phone-row-value {
   position: relative;
+  width: 100%;
   min-width: 0;
+  justify-content: flex-end;
 }
 
 .phone-auth-btn {

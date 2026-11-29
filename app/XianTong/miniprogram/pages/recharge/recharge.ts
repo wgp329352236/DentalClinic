@@ -59,6 +59,9 @@ Page({
 
   // 确认充值
   async handleRecharge() {
+    // view 没有原生 disabled 语义，这里显式防重复提交
+    if (this.data.loading) return
+
     // 订阅消息授权引导：充值后会触发充值成功/消费成功/等级变动等通知
     requestSubscribeMessage([
       "recharge_success",

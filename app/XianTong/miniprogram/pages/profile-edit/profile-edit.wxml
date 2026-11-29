@@ -24,11 +24,11 @@
       <input class="form-input" value="{{realName}}" placeholder="用于就诊登记" maxlength="20" bindinput="onRealNameInput" />
     </view>
 
-    <!-- 手机号：复用输入框排版保证右对齐，透明授权层负责点击授权 -->
+    <!-- 手机号：普通文本与昵称/真实姓名保持同一排版，透明授权层负责点击授权 -->
     <view class="form-row">
       <view class="form-label">手机号</view>
       <view class="form-value phone-row-value">
-        <input class="form-input form-phone-input" value="{{phone}}" placeholder="未授权手机号" disabled />
+        <view class="form-input form-phone-text {{phone ? '' : 'placeholder'}}">{{phone || '未授权手机号'}}</view>
         <button
           class="phone-auth-btn"
           hover-class="none"

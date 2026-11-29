@@ -37,8 +37,8 @@
           <view class="coupon-date">{{item.validToText}}</view>
         </view>
       </view>
-      <view class="coupon-footer">
-        <text class="coupon-status coupon-{{item.status}}">{{item.statusText}}</text>
+      <view class="coupon-side">
+        <text wx:if="{{item.statusText}}" class="coupon-status coupon-{{item.status}}">{{item.statusText}}</text>
         <view
           wx:if="{{item.status === 'unused'}}"
           class="coupon-use-btn"

@@ -32,7 +32,7 @@
     <view class="message-skeleton" wx:for="{{[1, 2, 3]}}" wx:key="*this">
       <view class="skeleton-title-row">
         <view class="skeleton-block skeleton-title"></view>
-        <view class="skeleton-block skeleton-badge"></view>
+        <view wx:if="{{activeTab === ''}}" class="skeleton-block skeleton-badge"></view>
       </view>
       <view class="skeleton-block skeleton-line"></view>
       <view class="skeleton-block skeleton-line skeleton-line-long"></view>
@@ -56,7 +56,10 @@
               <view class="unread-dot" wx:if="{{!item.isRead}}"></view>
               <text class="message-title">{{item.title}}</text>
             </view>
-            <text class="message-type type-{{item.msgType}}">{{item.typeText}}</text>
+            <text
+              wx:if="{{activeTab === ''}}"
+              class="message-type type-{{item.msgType}}"
+            >{{item.typeText}}</text>
           </view>
           <view class="message-content">{{item.content}}</view>
           <view class="message-footer">

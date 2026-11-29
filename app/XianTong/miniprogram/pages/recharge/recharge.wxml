@@ -54,8 +54,10 @@
   </view>
 
   <view class="recharge-action">
-    <button class="recharge-submit" bindtap="handleRecharge" disabled="{{loading}}">
-      {{loading ? '处理中...' : (selectedPlan ? '充值 ¥' + selectedPlan.amount + ' 送 ¥' + selectedPlan.giftedAmount : (customAmount ? '充值 ¥' + customAmount : '确认充值'))}}
-    </button>
+    <view class="recharge-submit {{loading ? 'recharge-submit-disabled' : ''}}" bindtap="handleRecharge">
+      <text class="recharge-submit-text">
+        {{loading ? '处理中...' : (selectedPlan ? '充值 ¥' + selectedPlan.amount + ' 送 ¥' + selectedPlan.giftedAmount : (customAmount ? '充值 ¥' + customAmount : '确认充值'))}}
+      </text>
+    </view>
   </view>
 </view>
