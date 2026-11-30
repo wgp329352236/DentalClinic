@@ -66,10 +66,24 @@ fun Application.userReferralRoutes(referralService: ReferralService) {
                     page = "pages/index/index"
                 )
                 val data = if (qrImage != null) {
+                    // getwxacodeunlimit 当前实际返回 JPEG；不能把二进制统一声明成 PNG，
+                    // 否则部分小程序基础库/预览环境会判定图片格式不合法而无法渲染。
+                    val mimeType = when {
+                        qrImage.size >= 3 &&
+                            qrImage[0] == 0xFF.toByte() &&
+                            qrImage[1] == 0xD8.toByte() &&
+                            qrImage[2] == 0xFF.toByte() -> "image/jpeg"
+                        qrImage.size >= 8 &&
+                            qrImage[0] == 0x89.toByte() &&
+                            qrImage[1] == 0x50.toByte() &&
+                            qrImage[2] == 0x4E.toByte() &&
+                            qrImage[3] == 0x47.toByte() -> "image/png"
+                        else -> "image/jpeg"
+                    }
                     ReferralQrCodeResponse(
                         available = true,
                         payload = payload,
-                        qrcodeImageBase64 = "data:image/png;base64," +
+                        qrcodeImageBase64 = "data:$mimeType;base64," +
                             java.util.Base64.getEncoder().encodeToString(qrImage)
                     )
                 } else {

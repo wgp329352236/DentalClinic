@@ -1,95 +1,226 @@
 // pages/points/points.ts
 import { getPointsSummary, getPointsRecords, checkin } from '../../utils/api'
 import { checkLogin } from '../../utils/auth'
-import type { PointsInfo, PointsRecord } from '../../types'
+
+interface PointsRecordView {
+  id: number
+  type: 'earn' | 'spend'
+  source: string
+  sourceName: string
+  sourceIcon: string
+  points: number
+  relatedInfo?: string
+  expireAt?: string
+  createdAt: string
+  createdAtText: string
+  expireText?: string
+}
+
+const RECORD_PAGE_SIZE = 20
+
+const SOURCE_META: Record<string, { name: string; icon: string }> = {
+  consumption: { name: '消费积分', icon: '🛒' },
+  recharge: { name: '充值积分', icon: '💰' },
+  referral_registration: { name: '推荐奖励', icon: '👥' },
+  referral_manual_reward: { name: '推荐奖励', icon: '👥' },
+  checkin: { name: '每日签到', icon: '📅' },
+  profile_complete: { name: '完善资料', icon: '📝' },
+  points_exchange: { name: '积分兑换', icon: '🎁' },
+  points_deduct: { name: '积分抵扣', icon: '🧾' },
+  admin_adjust: { name: '系统调整', icon: '⚙️' },
+  points_expired: { name: '积分过期', icon: '⏳' }
+}
+
+function todayKey() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+function formatDateTime(value?: string) {
+  if (!value) return ''
+  const normalized = value.replace(/-/g, '.').replace('T', ' ')
+  return normalized.length > 16 ? normalized.slice(0, 16) : normalized
+}
+
+function formatExpireDate(value?: string) {
+  if (!value) return ''
+  return value.replace(/-/g, '.').slice(0, 10)
+}
+
+function mapRecord(raw: any, today: string): PointsRecordView {
+  const source = String(raw.sourceType || '')
+  const meta = SOURCE_META[source] || {
+    name: source && /[\u4e00-\u9fa5]/.test(source) ? source : '积分变动',
+    icon: raw.changeAmount >= 0 ? '✨' : '🎁'
+  }
+  const type: 'earn' | 'spend' = raw.changeAmount >= 0 ? 'earn' : 'spend'
+  return {
+    id: Number(raw.id),
+    type,
+    source,
+    sourceName: meta.name,
+    sourceIcon: meta.icon,
+    points: Math.abs(Number(raw.changeAmount) || 0),
+    relatedInfo: raw.description || '',
+    expireAt: raw.expiresAt || '',
+    createdAt: raw.createdAt || '',
+    createdAtText: formatDateTime(raw.createdAt),
+    expireText: type === 'earn' && raw.expiresAt
+      ? `有效期至 ${formatExpireDate(raw.expiresAt)}`
+      : ''
+  }
+}
+
+function hasCheckedInToday(rows: any[], today: string) {
+  return rows.some(row =>
+    row.sourceType === 'checkin' &&
+    typeof row.createdAt === 'string' &&
+    row.createdAt.startsWith(today)
+  )
+}
 
 Page({
   data: {
-    pointsInfo: null as PointsInfo | null,
-    // 积分有效期分布：[{ expireMonth: "2027-09", points: 100 }]，按过期月份升序
+    pointsInfo: null as { balance: number; monthlyEarned: number; monthlySpent: number } | null,
     expiryGroups: [] as { expireMonth: string; points: number }[],
-    pointsRecords: [] as PointsRecord[],
+    pointsRecords: [] as PointsRecordView[],
+    totalRecords: 0,
+    recordsPage: 0,
+    hasMoreRecords: false,
     loading: false,
-    checkedIn: false
+    loadingMoreRecords: false,
+    loadedOnce: false,
+    loadError: false,
+    checkedIn: false,
+    checkinLoading: false,
+    rulesExpanded: false
   },
 
   onLoad() {
     if (!checkLogin()) return
-    this.loadPoints()
-    this.loadPointsRecords()
-    this.checkCheckinStatus()
+    this.loadPointsPage()
   },
 
-  // 加载积分汇总（GET /points/summary：余额 + 本月获得/消耗 + 有效期分布）
-  async loadPoints() {
+  onShow() {
+    if (!this.data.loadedOnce || !getApp<IAppOption>().globalData.token) return
+    this.loadPointsPage()
+  },
+
+  onPullDownRefresh() {
+    this.loadPointsPage().finally(() => wx.stopPullDownRefresh())
+  },
+
+  onReachBottom() {
+    if (this.data.hasMoreRecords) this.loadMoreRecords()
+  },
+
+  async loadPointsPage() {
+    this.setData({ loading: true, loadError: false })
     try {
-      const result = await getPointsSummary()
-      if (result.code === 0 && result.data) {
-        this.setData({
-          pointsInfo: {
-            balance: result.data.totalBalance,
-            monthlyEarned: result.data.monthlyEarned,
-            monthlySpent: result.data.monthlySpent
-          },
-          expiryGroups: result.data.expiryGroups || []
-        })
+      const [summaryResult, recordsResult] = await Promise.all([
+        getPointsSummary(),
+        getPointsRecords(1, RECORD_PAGE_SIZE)
+      ])
+
+      if (summaryResult.code !== 0 || !summaryResult.data) {
+        throw new Error(summaryResult.message || '积分汇总加载失败')
       }
-    } catch (error) {
-      // 未登录/过期等认证错误由 request.ts 统一处理（跳回首页），这里兜底避免未捕获异常
-      console.warn('[Points] 加载积分汇总失败:', error)
+      if (recordsResult.code !== 0 || !recordsResult.data) {
+        throw new Error(recordsResult.message || '积分明细加载失败')
+      }
+
+      const rows = recordsResult.data.list || []
+      const pointsRecords = rows.map((row: any) => mapRecord(row, todayKey()))
+      const totalRecords = Number(recordsResult.data.total) || pointsRecords.length
+
+      this.setData({
+        pointsInfo: {
+          balance: Number(summaryResult.data.totalBalance) || 0,
+          monthlyEarned: Number(summaryResult.data.monthlyEarned) || 0,
+          monthlySpent: Number(summaryResult.data.monthlySpent) || 0
+        },
+        expiryGroups: summaryResult.data.expiryGroups || [],
+        pointsRecords,
+        totalRecords,
+        recordsPage: 1,
+        hasMoreRecords: pointsRecords.length < totalRecords,
+        checkedIn: hasCheckedInToday(rows, todayKey()),
+        loadedOnce: true
+      })
+    } catch (error: any) {
+      console.error('[Points] 加载积分页面失败:', error)
+      this.setData({ loadError: true })
+      wx.showToast({ title: error?.message || '积分数据加载失败', icon: 'none' })
+    } finally {
+      this.setData({ loading: false })
     }
   },
 
-  // 加载积分明细（GET /points/records，映射后端字段）
-  async loadPointsRecords() {
+  async loadMoreRecords() {
+    if (this.data.loadingMoreRecords || !this.data.hasMoreRecords) return
+    const nextPage = this.data.recordsPage + 1
+    this.setData({ loadingMoreRecords: true })
     try {
-      const result = await getPointsRecords()
-      if (result.code === 0 && result.data) {
-        const records: PointsRecord[] = (result.data.list || []).map((r: any) => ({
-          id: r.id,
-          type: r.changeAmount >= 0 ? 'earn' : 'spend',
-          source: r.sourceType,
-          points: Math.abs(r.changeAmount),
-          relatedInfo: r.description,
-          expireAt: r.expiresAt,
-          createdAt: r.createdAt
-        }))
-        this.setData({ pointsRecords: records })
+      const result = await getPointsRecords(nextPage, RECORD_PAGE_SIZE)
+      if (result.code !== 0 || !result.data) {
+        throw new Error(result.message || '积分明细加载失败')
       }
-    } catch (error) {
-      console.warn('[Points] 加载积分记录失败:', error)
+      const nextRecords = (result.data.list || []).map((row: any) => mapRecord(row, todayKey()))
+      const merged = [...this.data.pointsRecords, ...nextRecords]
+        .filter((record, index, list) => list.findIndex(item => item.id === record.id) === index)
+      const totalRecords = Number(result.data.total) || merged.length
+      this.setData({
+        pointsRecords: merged,
+        totalRecords,
+        recordsPage: nextPage,
+        hasMoreRecords: merged.length < totalRecords
+      })
+    } catch (error: any) {
+      console.error('[Points] 加载更多积分明细失败:', error)
+      wx.showToast({ title: error?.message || '加载更多失败', icon: 'none' })
+    } finally {
+      this.setData({ loadingMoreRecords: false })
     }
   },
 
-  // 检查今日是否已签到
-  checkCheckinStatus() {
-    const lastCheckin = wx.getStorageSync('lastCheckinDate')
-    const today = new Date().toISOString().split('T')[0]
-    this.setData({ checkedIn: lastCheckin === today })
-  },
-
-  // 签到
   async handleCheckin() {
-    if (this.data.checkedIn) {
+    if (this.data.checkedIn || this.data.checkinLoading) {
       wx.showToast({ title: '今日已签到', icon: 'none' })
       return
     }
 
-    this.setData({ loading: true })
+    this.setData({ checkinLoading: true })
     try {
       const result = await checkin()
-      if (result.code === 0) {
+      if (result.code === 0 && result.data) {
         wx.showToast({ title: `签到成功 +${result.data.pointsEarned}积分`, icon: 'success' })
-        wx.setStorageSync('lastCheckinDate', new Date().toISOString().split('T')[0])
         this.setData({ checkedIn: true })
-        this.loadPoints()
-        this.loadPointsRecords()
+        await this.loadPointsPage()
       }
-    } catch (error) {
-      console.error('签到失败:', error)
-      wx.showToast({ title: '签到失败', icon: 'none' })
+    } catch (error: any) {
+      const message = error?.message || '签到失败'
+      if (message.includes('已签到')) this.setData({ checkedIn: true })
+      wx.showToast({ title: message, icon: 'none' })
     } finally {
-      this.setData({ loading: false })
+      this.setData({ checkinLoading: false })
     }
+  },
+
+  toggleRules() {
+    this.setData({ rulesExpanded: !this.data.rulesExpanded })
+  },
+
+  goToMall() {
+    wx.navigateTo({ url: '/pages/mall/mall' })
+  },
+
+  goToReferral() {
+    wx.navigateTo({ url: '/pages/referral/referral' })
+  },
+
+  retryLoad() {
+    this.loadPointsPage()
   }
 })

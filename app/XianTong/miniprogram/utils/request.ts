@@ -25,7 +25,7 @@ const BASE_URL = `${API_ORIGIN}/api/v1`
 // ==================== 模拟数据开关 ====================
 // true: 使用模拟数据（离线开发/演示）
 // false: 连接真实后端 API
-const USE_MOCK = true
+const USE_MOCK = false
 
 interface RequestOptions {
   url: string
