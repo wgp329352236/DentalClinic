@@ -1,38 +1,56 @@
 <!--pages/appointment/appointment.wxml-->
 <view class="container">
-  <!-- 步骤指示器 -->
-  <view class="steps">
-    <view class="step {{step >= 1 ? 'active' : ''}}">1</view>
-    <view class="step-line"></view>
-    <view class="step {{step >= 2 ? 'active' : ''}}">2</view>
-    <view class="step-line"></view>
-    <view class="step {{step >= 3 ? 'active' : ''}}">3</view>
-    <view class="step-line"></view>
-    <view class="step {{step >= 4 ? 'active' : ''}}">4</view>
-    <view class="step-line"></view>
-    <view class="step {{step >= 5 ? 'active' : ''}}">5</view>
+  <!-- 流程头部：当前步骤、标题与完整进度 -->
+  <view class="flow-header">
+    <view class="flow-topline">
+      <view class="flow-kicker">预约挂号 · {{step}} / 5</view>
+      <view wx:if="{{step > 1}}" class="flow-back" bindtap="goBack">‹ 上一步</view>
+      <view wx:else class="flow-back flow-appointment-link" bindtap="goToMyAppointments">我的预约 ›</view>
+    </view>
+    <view class="flow-title">{{stepTitle}}</view>
+    <view class="flow-hint">{{stepHint}}</view>
+    <view class="steps">
+      <view class="step-unit" wx:for="{{stepItems}}" wx:key="value">
+        <view wx:if="{{item.showLine}}" class="step-track {{step > item.value ? 'active' : ''}}"></view>
+        <view class="step-dot {{step >= item.value ? 'active' : ''}} {{step === item.value ? 'current' : ''}}">
+          {{step > item.value ? '✓' : item.value}}
+        </view>
+        <view class="step-name {{step >= item.value ? 'active' : ''}}">{{item.label}}</view>
+      </view>
+    </view>
   </view>
 
-  <view class="step-title">{{getStepTitle()}}</view>
-
   <!-- 步骤1：选择门诊 -->
-  <view wx:if="{{step === 1}}" class="card">
-    <view class="list-item" wx:for="{{clinics}}" wx:key="id" data-id="{{item.id}}" bindtap="onSelectClinic">
-      <view class="clinic-option">
+  <view wx:if="{{step === 1}}" class="card appointment-clinic-card clinic-card">
+    <view class="clinic-list">
+      <view
+        class="clinic-item"
+        wx:for="{{clinics}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onSelectClinic"
+        aria-role="button"
+        aria-label="选择门诊 {{item.name}}"
+      >
         <view class="clinic-image-wrap">
           <image wx:if="{{item.image}}" class="clinic-image" src="{{item.image}}" mode="aspectFill"></image>
           <view wx:else class="clinic-image-placeholder">门店</view>
         </view>
-        <view class="clinic-option-info">
-          <view class="list-item-title">{{item.name}}</view>
-          <view class="list-item-desc">{{item.address}}</view>
-          <view class="list-item-desc">营业日：{{item.businessDayText}}</view>
-          <view class="list-item-desc">营业时间：{{item.businessHours}}</view>
-          <view class="clinic-option-meta">
-            <text
-              class="clinic-open-status {{item.openStatusText === '今日休息' || item.openStatusText === '今日已结束' ? 'is-closed' : ''}}"
-            >{{item.openStatusText}}</text>
-            <text class="list-item-extra" wx:if="{{item.distanceText}}">{{item.distanceText}}</text>
+        <view class="clinic-body">
+          <view class="clinic-content">
+            <view class="clinic-name font-bold">{{item.name}}</view>
+            <view class="clinic-address text-muted font-small">{{item.address}}</view>
+            <view class="clinic-hours text-muted font-small">
+              营业日：{{item.businessDayText}} · {{item.businessHours}}
+            </view>
+          </view>
+          <view class="clinic-meta">
+            <view class="clinic-distance text-primary" wx:if="{{item.distanceText}}">
+              {{item.distanceText}}
+            </view>
+            <view
+              class="clinic-status {{item.openStatusText === '今日休息' || item.openStatusText === '今日已结束' ? 'is-closed' : ''}}"
+            >{{item.openStatusText}}</view>
           </view>
         </view>
       </view>
@@ -40,126 +58,300 @@
   </view>
 
   <!-- 步骤2：选择科室 -->
-  <view wx:if="{{step === 2}}" class="card">
-    <view class="list-item" wx:for="{{departments}}" wx:key="id" data-id="{{item.id}}" bindtap="onSelectDepartment">
-      <view class="list-item-title">{{item.name}}</view>
-      <view class="list-item-desc">{{item.description}}</view>
+  <view wx:if="{{step === 2}}" class="step-body">
+    <view class="context-bar">
+      <view class="context-icon">🏥</view>
+      <view class="context-copy">
+        <view class="context-label">当前门诊</view>
+        <view class="context-value">{{selectedClinicName}}</view>
+      </view>
+      <view class="context-change" bindtap="goBack">更换</view>
+    </view>
+
+    <view class="section-heading">
+      <view>
+        <view class="section-heading-title">选择就诊科室</view>
+        <view class="section-heading-desc">按本次主要就诊需求选择，后续可补充说明</view>
+      </view>
+      <view wx:if="{{departments.length > 0}}" class="section-count">{{departments.length}} 个</view>
+    </view>
+
+    <view wx:if="{{departmentsLoading}}" class="card loading-card">
+      <view class="skeleton-row" wx:for="{{[1, 2, 3]}}" wx:key="*this">
+        <view class="skeleton-index"></view>
+        <view class="skeleton-copy">
+          <view class="skeleton-line skeleton-line-title"></view>
+          <view class="skeleton-line"></view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:elif="{{departments.length > 0}}" class="card selection-list-card">
+      <view
+        class="department-item"
+        wx:for="{{departments}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onSelectDepartment"
+        aria-role="button"
+        aria-label="选择科室 {{item.name}}"
+      >
+        <view class="department-index">{{index + 1}}</view>
+        <view class="department-copy">
+          <view class="department-name">{{item.name}}</view>
+          <view class="department-desc">{{item.description}}</view>
+        </view>
+        <view class="selection-arrow">›</view>
+      </view>
+    </view>
+
+    <view wx:else class="card empty-card">
+      <view class="empty-icon">🗂️</view>
+      <view class="empty-title">该门诊暂未开放科室</view>
+      <view class="empty-desc">请返回上一步选择其他门诊</view>
     </view>
   </view>
 
   <!-- 步骤3：选择医生 -->
-  <view wx:if="{{step === 3}}" class="card">
-    <view class="doctor-item" wx:for="{{doctors}}" wx:key="id" data-id="{{item.id}}" bindtap="onSelectDoctor">
-      <image class="doctor-avatar" src="{{item.avatar}}" mode="aspectFill"></image>
-      <view class="doctor-info">
-        <view class="doctor-name">{{item.name}} <text class="doctor-title">{{item.title}}</text></view>
-        <view class="doctor-specialty text-muted font-small">{{item.specialties}}</view>
-        <view class="doctor-intro text-muted font-small">{{item.introduction}}</view>
+  <view wx:if="{{step === 3}}" class="step-body">
+    <view class="context-bar">
+      <view class="context-icon">🦷</view>
+      <view class="context-copy">
+        <view class="context-label">{{selectedClinicName}}</view>
+        <view class="context-value">就诊科室：{{selectedDepartmentName}}</view>
+      </view>
+      <view class="context-change" bindtap="goBack">更换</view>
+    </view>
+
+    <view class="section-heading">
+      <view>
+        <view class="section-heading-title">选择医生</view>
+        <view class="section-heading-desc">医生排班以下一步实际可约时段为准</view>
+      </view>
+      <view wx:if="{{doctors.length > 0}}" class="section-count">{{doctors.length}} 位</view>
+    </view>
+
+    <view wx:if="{{doctorsLoading}}" class="doctor-skeleton-list">
+      <view class="card doctor-skeleton" wx:for="{{[1, 2, 3]}}" wx:key="*this">
+        <view class="skeleton-avatar"></view>
+        <view class="skeleton-copy">
+          <view class="skeleton-line skeleton-line-title"></view>
+          <view class="skeleton-line"></view>
+          <view class="skeleton-line skeleton-line-short"></view>
+        </view>
       </view>
     </view>
-    <view wx:if="{{doctors.length === 0}}" class="empty-state">暂无医生</view>
+
+    <view wx:elif="{{doctors.length > 0}}" class="doctor-list">
+      <view
+        class="card doctor-card"
+        wx:for="{{doctors}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onSelectDoctor"
+        aria-role="button"
+        aria-label="选择医生 {{item.name}}，{{item.title}}"
+      >
+        <view class="doctor-avatar-wrap">
+          <image wx:if="{{item.avatar}}" class="doctor-avatar" src="{{item.avatar}}" mode="aspectFill"></image>
+          <view wx:else class="doctor-avatar doctor-avatar-fallback">{{item.initial}}</view>
+          <view class="doctor-online-dot"></view>
+        </view>
+        <view class="doctor-info">
+          <view class="doctor-heading">
+            <view class="doctor-name">{{item.name}}</view>
+            <view class="doctor-title">{{item.title}}</view>
+          </view>
+          <view class="doctor-specialty" wx:if="{{item.specialtyText}}">{{item.specialtyText}}</view>
+          <view class="doctor-intro">{{item.introduction}}</view>
+        </view>
+        <view class="doctor-choose">选择 ›</view>
+      </view>
+    </view>
+
+    <view wx:else class="card empty-card">
+      <view class="empty-icon">👨‍⚕️</view>
+      <view class="empty-title">暂无可预约医生</view>
+      <view class="empty-desc">该科室当前没有医生排班，请更换科室或门诊</view>
+    </view>
   </view>
 
-  <!-- 步骤4：选择时段 -->
-  <view wx:if="{{step === 4}}" class="card">
+  <!-- 步骤4：选择日期与时段 -->
+  <view wx:if="{{step === 4}}" class="step-body">
+    <view class="card booking-context-card">
+      <view class="booking-context-mark">🦷</view>
+      <view class="booking-context-copy">
+        <view class="booking-context-title">{{selectedDoctorName}}</view>
+        <view class="booking-context-line">{{selectedClinicName}} · {{selectedDepartmentName}}</view>
+      </view>
+      <view class="booking-context-doctor" wx:if="{{selectedDoctorTitle}}">{{selectedDoctorTitle}}</view>
+    </view>
+
     <view wx:if="{{isReschedule}}" class="reschedule-summary">
       <view class="reschedule-title">正在改约原预约</view>
       <view class="reschedule-line">{{selectedClinicName}} · {{selectedDepartmentName}} · {{selectedDoctorName}}</view>
       <view class="reschedule-line">原时间：{{originalAppointmentText}}</view>
       <view class="reschedule-hint">门店、科室和医生保持不变，请选择新的日期与时段</view>
     </view>
-    <view wx:if="{{loading}}" class="loading">加载中...</view>
-    <view wx:else>
-      <view class="time-slot-group" wx:for="{{timeSlots}}" wx:key="index">
-        <view class="time-slot-date">{{item.date}}</view>
-        <view class="time-slot-list">
+
+    <view wx:if="{{loading}}" class="card loading-card time-loading-card">
+      <view class="time-loading-spinner"></view>
+      <view class="time-loading-title">正在查询医生排班</view>
+      <view class="time-loading-desc">正在汇总未来 7 天可约时段...</view>
+    </view>
+
+    <view wx:else class="card time-picker-card">
+      <view class="time-card-head">
+        <view>
+          <view class="time-card-title">选择就诊日期</view>
+          <view class="time-card-desc">未来 7 天 · 按医生实际排班展示</view>
+        </view>
+        <view class="date-summary-badge {{availableDateCount === 0 ? 'is-empty' : ''}}">
+          {{availableDateCount > 0 ? availableDateCount + ' 天可约' : '本周无号'}}
+        </view>
+      </view>
+
+      <view class="date-list">
           <view
-            class="time-slot {{item.available ? '' : 'disabled'}}"
-            data-index="{{index}}"
-            bindtap="onSelectSlot"
+            class="date-item {{selectedDate === item.date ? 'selected' : ''}} {{item.hasAvailable ? 'has-slots' : 'is-full'}}"
+            wx:for="{{calendarDates}}"
+            wx:key="date"
+            data-date="{{item.date}}"
+            bindtap="onSelectDate"
+            aria-role="button"
+            aria-label="预约日期 {{item.monthText}}{{item.dayText}}，{{item.ariaText}}"
           >
-            {{item.startTime}}-{{item.endTime}}
-            <view class="time-slot-status" wx:if="{{item.available}}">可预约</view>
-            <view class="time-slot-full" wx:else>已满</view>
+            <view class="date-week">{{item.weekText}}</view>
+            <view class="date-day">{{item.dayText}}</view>
+            <view class="date-month">{{item.monthText}}</view>
+            <view class="date-count">{{item.availableText}}</view>
+          </view>
+      </view>
+
+      <view class="date-divider"></view>
+      <view class="slots-heading">
+        <view class="slots-heading-title">{{selectedDateTitle}}</view>
+        <view class="slots-heading-count {{selectedDateAvailableCount === 0 ? 'is-full' : ''}}">
+          {{selectedDateAvailableCount > 0 ? '可选 ' + selectedDateAvailableCount + ' 个时段' : '当日已约满'}}
+        </view>
+      </view>
+
+      <view wx:if="{{periodGroups.length > 0}}" class="period-list">
+        <view class="period-group" wx:for="{{periodGroups}}" wx:key="key" wx:for-item="group">
+          <view class="period-title">
+            <text class="period-icon">{{group.icon}}</text>
+            <text>{{group.name}}</text>
+            <text class="period-count {{group.slots.length === 0 ? 'is-full' : ''}}">
+              {{group.slots.length > 0 ? '可约 ' + group.slots.length + ' 个' : '已满 ' + group.fullCount + ' 个'}}
+            </text>
+          </view>
+          <view wx:if="{{group.slots.length > 0}}" class="slot-grid">
+            <view
+              class="time-slot {{slot.available ? 'available' : 'disabled'}}"
+              wx:for="{{group.slots}}"
+              wx:key="id"
+              wx:for-item="slot"
+              data-id="{{slot.id}}"
+              bindtap="onSelectSlot"
+              aria-role="button"
+              aria-label="预约 {{slot.startTime}} 至 {{slot.endTime}}，{{slot.available ? slot.remainingText : '已满'}}"
+            >
+              <view class="slot-time">{{slot.startTime}}</view>
+              <view class="slot-end">至 {{slot.endTime}}</view>
+              <view class="slot-state {{slot.available ? 'is-available' : ''}}">
+                {{slot.available ? slot.remainingText : '已满'}}
+              </view>
+            </view>
+          </view>
+          <view wx:else class="period-full">
+            <view class="period-full-line"></view>
+            <text>该时段已约满</text>
+            <view class="period-full-line"></view>
           </view>
         </view>
+      </view>
+
+      <view wx:else class="time-empty">
+        <view class="time-empty-icon">🌿</view>
+        <view class="time-empty-title">当日暂无可约时段</view>
+        <view class="time-empty-desc">可切换上方其他日期，或返回上一步更换医生</view>
       </view>
     </view>
   </view>
 
   <!-- 步骤5：确认预约/改约 -->
-  <view wx:if="{{step === 5}}" class="card">
-    <view class="confirm-item">
-      <text class="confirm-label">门诊：</text>
-      <text>{{selectedClinicName}}</text>
-    </view>
-    <view class="confirm-item">
-      <text class="confirm-label">科室：</text>
-      <text>{{selectedDepartmentName}}</text>
-    </view>
-    <view class="confirm-item">
-      <text class="confirm-label">医生：</text>
-      <text>{{selectedDoctorName}}</text>
-    </view>
-    <view class="confirm-item">
-      <text class="confirm-label">时间：</text>
-      <text>{{selectedSlot.date}} {{selectedSlot.timeRange}}</text>
-    </view>
-    <view wx:if="{{isReschedule}}" class="confirm-item confirm-original">
-      <text class="confirm-label">原预约：</text>
-      <text>{{originalAppointmentText}}</text>
+  <view wx:if="{{step === 5}}" class="step-body confirm-body">
+    <view class="confirm-hero">
+      <view class="confirm-hero-icon">✓</view>
+      <view class="confirm-hero-copy">
+        <view class="confirm-hero-title">信息已选好，请确认</view>
+        <view class="confirm-hero-desc">提交后将等待门店确认，请留意预约状态</view>
+      </view>
     </view>
 
-    <view class="coupon-section">
-      <view class="coupon-heading">
-        <text class="coupon-title">优惠券</text>
-        <text wx:if="{{couponsLoading}}" class="coupon-loading">加载中...</text>
-      </view>
-      <view
-        class="coupon-option coupon-none {{selectedCouponCode === '' ? 'selected' : ''}}"
-        bindtap="onSelectNoCoupon"
-      >
-        <view>
-          <view class="coupon-name">不使用优惠券</view>
-          <view class="coupon-desc" wx:if="{{isReschedule && originalCouponCode}}">原预约优惠券将被释放</view>
-        </view>
-        <view class="coupon-radio">{{selectedCouponCode === '' ? '✓' : ''}}</view>
-      </view>
-      <view
-        class="coupon-option {{selectedCouponCode === item.couponCode ? 'selected' : ''}}"
-        wx:for="{{availableCoupons}}"
-        wx:key="couponCode"
-        data-code="{{item.couponCode}}"
-        bindtap="onSelectCoupon"
-      >
-        <view class="coupon-main">
-          <view class="coupon-name">
-            {{item.name}}
-            <text wx:if="{{item.isOriginal}}" class="coupon-tag">原预约</text>
-          </view>
-          <view class="coupon-desc">
-            {{item.minAmount > 0 ? '满' + item.minAmount + '元可用' : '无门槛'}}
-            <text wx:if="{{item.validTo}}"> · 有效期至 {{item.validTo}}</text>
+    <view class="card appointment-summary-card">
+      <view class="summary-doctor-row">
+        <view class="summary-doctor">
+          <image wx:if="{{selectedDoctorAvatar}}" class="summary-avatar" src="{{selectedDoctorAvatar}}" mode="aspectFill"></image>
+          <view wx:else class="summary-avatar summary-avatar-fallback">{{selectedDoctorInitial}}</view>
+          <view class="summary-doctor-copy">
+            <view class="summary-doctor-name">{{selectedDoctorName}}</view>
+            <view class="summary-doctor-meta" wx:if="{{selectedDoctorTitle || selectedDoctorSpecialty}}">
+              {{selectedDoctorTitle}}<text wx:if="{{selectedDoctorTitle && selectedDoctorSpecialty}}"> · </text>{{selectedDoctorSpecialty}}
+            </view>
           </view>
         </view>
-        <view class="coupon-value">
-          <text class="coupon-currency">¥</text>{{item.amount}}
+        <view class="summary-time-block">
+          <view class="summary-date">{{selectedSlot.dateLabel}}</view>
+          <view class="summary-time">{{selectedSlot.timeRange}}</view>
         </view>
-        <view class="coupon-radio">{{selectedCouponCode === item.couponCode ? '✓' : ''}}</view>
       </view>
-      <view wx:if="{{!couponsLoading && availableCoupons.length === 0 && !originalCouponCode}}" class="coupon-empty">
-        暂无可用优惠券
+
+      <view class="summary-divider"></view>
+      <view class="info-row">
+        <view class="info-label">门诊</view>
+        <view class="info-value">{{selectedClinicName}}</view>
+      </view>
+      <view class="info-row info-row-sub" wx:if="{{selectedClinicAddress}}">
+        <view class="info-label"></view>
+        <view class="info-value info-sub-value">{{selectedClinicAddress}}</view>
+      </view>
+      <view class="info-row">
+        <view class="info-label">科室</view>
+        <view class="info-value">{{selectedDepartmentName}}</view>
+      </view>
+      <view class="info-row" wx:if="{{isReschedule}}">
+        <view class="info-label">原预约</view>
+        <view class="info-value info-value-muted">{{originalAppointmentText}}</view>
       </view>
     </view>
 
-    <view class="divider"></view>
-    <button class="btn-primary" bindtap="submitAppointment" disabled="{{loading}}">
-      {{loading ? '提交中...' : (isReschedule ? '确认改约' : '确认预约')}}
-    </button>
-  </view>
+    <view class="card notice-card">
+      <view class="notice-heading">
+        <view class="notice-icon">i</view>
+        <view class="notice-title">预约须知</view>
+      </view>
+      <view class="notice-list">
+        <view class="notice-item">
+          <view class="notice-number">1</view>
+          <view>建议提前 10 分钟到店，并在前台扫码签到</view>
+        </view>
+        <view class="notice-item">
+          <view class="notice-number">2</view>
+          <view>如需取消或调整时间，请尽量提前 2 小时操作</view>
+        </view>
+        <view class="notice-item">
+          <view class="notice-number">3</view>
+          <view>最终预约结果以门店确认通知为准</view>
+        </view>
+      </view>
+    </view>
 
-  <!-- 返回按钮 -->
-  <view wx:if="{{step > 1 && step < 5 && !isReschedule}}" class="back-btn" bindtap="goBack">
-    上一步
+    <view class="submit-panel">
+      <button class="btn-primary submit-button" bindtap="submitAppointment" disabled="{{loading}}">
+        {{loading ? '提交中...' : (isReschedule ? '确认改约' : '确认预约')}}
+      </button>
+      <view class="submit-note">{{isReschedule ? '改约提交后，原预约时间将同步更新' : '提交后可在「我的预约」查看进度'}}</view>
+    </view>
   </view>
 </view>

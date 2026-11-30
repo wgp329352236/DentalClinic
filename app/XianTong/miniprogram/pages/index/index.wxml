@@ -32,6 +32,7 @@
       </view>
       <button
         class="guest-login-btn"
+        size="mini"
         loading="{{loading}}"
         disabled="{{loading}}"
         open-type="getPhoneNumber"
@@ -121,7 +122,7 @@
   </view>
 
   <!-- 门店列表 -->
-  <view class="card">
+  <view class="card clinic-card">
     <view class="section-title">附近门诊</view>
     <view class="clinic-list">
       <view class="clinic-item" wx:for="{{clinics}}" wx:key="id" data-id="{{item.id}}" bindtap="onClinicTap">
@@ -130,20 +131,20 @@
           <view wx:else class="clinic-image-placeholder">门店</view>
         </view>
         <view class="clinic-body">
-          <view class="clinic-top">
+          <view class="clinic-content">
             <view class="clinic-name font-bold">{{item.name}}</view>
-            <view class="clinic-meta">
-              <view class="clinic-distance text-primary" wx:if="{{item.distanceText}}">
-                {{item.distanceText}}
-              </view>
-              <view
-                class="clinic-status {{item.openStatusText === '今日休息' || item.openStatusText === '今日已结束' ? 'is-closed' : ''}}"
-              >{{item.openStatusText}}</view>
+            <view class="clinic-address text-muted font-small">{{item.address}}</view>
+            <view class="clinic-hours text-muted font-small">
+              营业日：{{item.businessDayText}} · {{item.businessHours}}
             </view>
           </view>
-          <view class="clinic-address text-muted font-small">{{item.address}}</view>
-          <view class="clinic-hours text-muted font-small">
-            营业日：{{item.businessDayText}} · {{item.businessHours}}
+          <view class="clinic-meta">
+            <view class="clinic-distance text-primary" wx:if="{{item.distanceText}}">
+              {{item.distanceText}}
+            </view>
+            <view
+              class="clinic-status {{item.openStatusText === '今日休息' || item.openStatusText === '今日已结束' ? 'is-closed' : ''}}"
+            >{{item.openStatusText}}</view>
           </view>
         </view>
       </view>

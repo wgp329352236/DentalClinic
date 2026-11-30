@@ -1,63 +1,422 @@
 /* pages/appointments/appointments.scss */
 
+.appointments-page {
+  padding-bottom: 36rpx;
+}
+
+/* ---------- 状态切换 ---------- */
 .tabs {
   display: flex;
+  gap: 6rpx;
+  padding: 6rpx;
+  margin-bottom: 24rpx;
+  border: 1rpx solid #eef2f7;
+  border-radius: 22rpx;
   background: #fff;
-  border-radius: 16rpx;
-  margin-bottom: 20rpx;
-  overflow: hidden;
+  box-shadow: 0 4rpx 16rpx rgba(15, 35, 60, 0.045);
 }
 
 .tab {
+  display: flex;
   flex: 1;
-  text-align: center;
-  padding: 24rpx 0;
-  font-size: 28rpx;
-  color: #666;
-  border-bottom: 4rpx solid transparent;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  height: 76rpx;
+  border-radius: 17rpx;
+  color: #737373;
+  font-size: 27rpx;
+  line-height: 1;
 }
 
 .tab.active {
-  color: #1890ff;
-  border-bottom-color: #1890ff;
-  font-weight: bold;
+  color: #1677ff;
+  background: #eaf4ff;
+  font-weight: 600;
 }
 
-.appointment-item {
-  /* 无额外样式 */
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34rpx;
+  height: 34rpx;
+  box-sizing: border-box;
+  padding: 0 7rpx;
+  border-radius: 999rpx;
+  color: #8c8c8c;
+  background: #f2f4f7;
+  font-size: 19rpx;
+  font-weight: 500;
+  line-height: 1;
 }
 
-.btn-sm {
-  padding: 12rpx 32rpx;
-  font-size: 24rpx;
+.tab.active .tab-count {
+  color: #fff;
+  background: #1677ff;
 }
 
-.cancel-request-tip {
-  margin-bottom: 18rpx;
-  border-radius: 10rpx;
-  padding: 14rpx 18rpx;
-  font-size: 24rpx;
+/* ---------- 列表标题 ---------- */
+.list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20rpx;
+  margin: 0 6rpx 18rpx;
+}
+
+.list-title {
+  color: #262626;
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.list-description {
+  margin-top: 4rpx;
+  color: #999;
+  font-size: 21rpx;
   line-height: 1.45;
 }
 
-.cancel-request-tip.pending {
+.book-link {
+  flex-shrink: 0;
+  padding: 7rpx 14rpx;
+  border-radius: 999rpx;
+  color: #1677ff;
+  background: #eaf4ff;
+  font-size: 21rpx;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* ---------- 预约卡片 ---------- */
+.appointment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.appointment-card {
+  position: relative;
+  overflow: hidden;
+  padding: 22rpx 22rpx 18rpx;
+  border: 1rpx solid #edf1f6;
+  border-radius: 20rpx;
+  background: #fff;
+  box-shadow: 0 4rpx 16rpx rgba(15, 35, 60, 0.045);
+}
+
+.appointment-card.is-upcoming {
+  border-left: 5rpx solid #1677ff;
+}
+
+.appointment-card.is-history {
+  border-left: 5rpx solid #d9d9d9;
+}
+
+.appointment-main {
+  display: flex;
+  align-items: stretch;
+  gap: 20rpx;
+}
+
+.date-block {
+  display: flex;
+  width: 104rpx;
+  flex: 0 0 104rpx;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12rpx 6rpx;
+  border-radius: 16rpx;
+  background: #f4f8ff;
+}
+
+.date-block.is-today {
+  color: #fff;
+  background: linear-gradient(160deg, #4096ff 0%, #1677ff 100%);
+  box-shadow: 0 6rpx 14rpx rgba(22, 119, 255, 0.2);
+}
+
+.date-month {
+  color: #8c8c8c;
+  font-size: 18rpx;
+  line-height: 1.35;
+}
+
+.date-day {
+  margin-top: 2rpx;
+  color: #262626;
+  font-size: 35rpx;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.date-week {
+  margin-top: 3rpx;
+  color: #1677ff;
+  font-size: 19rpx;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.date-block.is-today .date-month,
+.date-block.is-today .date-week {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.date-block.is-today .date-day {
+  color: #fff;
+}
+
+.appointment-copy {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1rpx;
+}
+
+.appointment-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14rpx;
+}
+
+.clinic-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #262626;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appointment-status {
+  flex-shrink: 0;
+  padding: 3rpx 11rpx;
+  border-radius: 999rpx;
+  font-size: 19rpx;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.appointment-status.badge-primary {
+  color: #0958d9;
+  background: #e6f4ff;
+}
+
+.appointment-status.badge-warning {
+  color: #ad6800;
   background: #fff7e6;
-  color: #d46b08;
+}
+
+.appointment-status.badge-success {
+  color: #237804;
+  background: #f6ffed;
+}
+
+.appointment-status.badge-default {
+  color: #737373;
+  background: #f5f5f5;
+}
+
+.appointment-status.badge-danger {
+  color: #a8071a;
+  background: #fff1f0;
+}
+
+.department-line {
+  margin-top: 7rpx;
+  overflow: hidden;
+  color: #737373;
+  font-size: 22rpx;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appointment-time {
+  display: flex;
+  align-items: center;
+  gap: 7rpx;
+  margin-top: 8rpx;
+  color: #1677ff;
+  font-size: 22rpx;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.time-icon {
+  flex-shrink: 0;
+  font-size: 25rpx;
+  line-height: 1;
+}
+
+/* ---------- 取消申请提示 ---------- */
+.cancel-request-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8rpx;
+  margin-top: 16rpx;
+  padding: 12rpx 14rpx;
+  border-radius: 12rpx;
+  font-size: 21rpx;
+  line-height: 1.5;
+}
+
+.cancel-tip-icon {
+  flex-shrink: 0;
+  font-size: 21rpx;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.cancel-request-tip.pending {
+  color: #ad6800;
+  background: #fffbe6;
 }
 
 .cancel-request-tip.rejected {
-  background: #fff1f0;
   color: #cf1322;
+  background: #fff1f0;
 }
 
-/* 扫码签到：实心绿色，与左侧描边「取消预约」区分主/次操作 */
-.btn-checkin {
-  background: linear-gradient(135deg, #52c41a, #389e0d);
-  color: #fff;
+/* ---------- 操作区 ---------- */
+.appointment-actions {
+  display: flex;
+  gap: 10rpx;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #f2f3f5;
+}
+
+button.action-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 0 !important;
+  min-width: 0 !important;
+  height: 62rpx;
+  margin: 0;
+  padding: 0 8rpx;
+  border-radius: 31rpx;
+  font-size: 23rpx;
+  font-weight: 500;
+  line-height: 62rpx;
+}
+
+button.action-btn::after {
   border: none;
-  border-radius: 44rpx;
 }
 
-.btn-checkin:active {
-  opacity: 0.85;
+.action-secondary {
+  border: 1rpx solid #cfe5ff;
+  color: #1677ff;
+  background: #fff;
+}
+
+.action-primary {
+  border: 1rpx solid #52c41a;
+  color: #fff;
+  background: linear-gradient(135deg, #52c41a, #389e0d);
+  box-shadow: 0 4rpx 12rpx rgba(82, 196, 26, 0.16);
+}
+
+button.action-btn:active {
+  opacity: 0.78;
+}
+
+/* ---------- 骨架屏 ---------- */
+.appointment-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.appointment-skeleton {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 24rpx 22rpx;
+  border: 1rpx solid #edf1f6;
+  border-radius: 20rpx;
+  background: #fff;
+}
+
+.skeleton-date,
+.skeleton-line {
+  border-radius: 10rpx;
+  background: #f0f2f5;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-date {
+  width: 104rpx;
+  height: 122rpx;
+  flex: 0 0 104rpx;
+  border-radius: 16rpx;
+}
+
+.skeleton-copy {
+  flex: 1;
+}
+
+.skeleton-line {
+  width: 72%;
+  height: 20rpx;
+  margin-top: 13rpx;
+}
+
+.skeleton-line-title {
+  width: 46%;
+  height: 27rpx;
+  margin-top: 0;
+}
+
+.skeleton-line-short {
+  width: 38%;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ---------- 空状态 / 失败状态 ---------- */
+.empty-card {
+  padding: 76rpx 34rpx 54rpx;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 58rpx;
+  line-height: 1;
+}
+
+.empty-title {
+  margin-top: 18rpx;
+  color: #262626;
+  font-size: 29rpx;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.empty-desc {
+  max-width: 500rpx;
+  margin: 8rpx auto 0;
+  color: #999;
+  font-size: 22rpx;
+  line-height: 1.55;
+}
+
+button.empty-action {
+  width: 280rpx;
+  margin: 26rpx auto 0;
+  font-size: 25rpx;
+  line-height: 1.5;
 }

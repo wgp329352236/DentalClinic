@@ -1,4 +1,5 @@
 import { API_ORIGIN } from './request'
+import type { Clinic } from '../types'
 
 export const formatTime = (date: Date) => {
   const year = date.getFullYear()
@@ -147,6 +148,73 @@ export function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters / 10) * 10}m`
   const kilometers = meters / 1000
   return `${kilometers < 10 ? kilometers.toFixed(1) : kilometers.toFixed(0)}km`
+}
+
+/**
+ * 把后端门店数据转换为页面统一展示结构。
+ *
+ * 首页和预约页必须使用同一套营业日、距离、状态及图片处理逻辑，
+ * 避免两个入口对同一家门店展示出不同信息。
+ */
+export function mapClinicForDisplay(item: any, location: UserLocation | null): Clinic {
+  const latitude = item.latitude == null ? null : Number(item.latitude)
+  const longitude = item.longitude == null ? null : Number(item.longitude)
+  const businessDays = item.businessDays || '1,2,3,4,5,6,7'
+
+  const clinicLocation: UserLocation | null =
+    isValidCoordinate(latitude, longitude)
+      ? { latitude: latitude as number, longitude: longitude as number }
+      : null
+
+  // 后端距离可能是负数、NaN 或单位异常，先收敛为合法的非负有限数。
+  const rawFallback = item.distance == null ? undefined : Number(item.distance)
+  const fallbackDistance =
+    rawFallback != null && Number.isFinite(rawFallback) && rawFallback >= 0
+      ? rawFallback
+      : undefined
+
+  const computedDistance =
+    location && clinicLocation
+      ? getDistanceMeters(location, clinicLocation)
+      : undefined
+  const distance =
+    computedDistance != null &&
+    Number.isFinite(computedDistance) &&
+    computedDistance >= 0
+      ? computedDistance
+      : fallbackDistance
+
+  return {
+    id: item.id,
+    name: item.name,
+    address: item.address,
+    phone: item.phone || '',
+    businessHours:
+      item.businessHours ||
+      (item.openTime && item.closeTime ? `${item.openTime}-${item.closeTime}` : ''),
+    businessDays,
+    latitude: clinicLocation ? clinicLocation.latitude : null,
+    longitude: clinicLocation ? clinicLocation.longitude : null,
+    distance,
+    distanceText: distance == null ? '' : formatDistance(distance),
+    businessDayText: formatBusinessDays(businessDays),
+    openStatusText: getBusinessStatus(
+      businessDays,
+      item.openTime,
+      item.closeTime
+    ),
+    image: resolveFileUrl(item.image || item.coverImage || '')
+  }
+}
+
+/** 门店统一按距离升序排列；坐标缺失时保留服务端原顺序。 */
+export function sortClinicsByDistance(clinics: Clinic[]): Clinic[] {
+  return clinics.slice().sort((left, right) => {
+    const leftDistance = left.distance == null ? Number.POSITIVE_INFINITY : left.distance
+    const rightDistance = right.distance == null ? Number.POSITIVE_INFINITY : right.distance
+    if (leftDistance === rightDistance) return 0
+    return leftDistance - rightDistance
+  })
 }
 
 

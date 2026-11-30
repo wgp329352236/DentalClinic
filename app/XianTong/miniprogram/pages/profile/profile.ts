@@ -179,6 +179,11 @@ Page({
     wx.navigateTo({ url: '/pages/medical-records/medical-records' })
   },
 
+  // 查看待就诊与历史预约
+  goToAppointments() {
+    wx.navigateTo({ url: '/pages/appointments/appointments' })
+  },
+
   // 查看消息中心
   goToMessages() {
     wx.navigateTo({ url: '/pages/messages/messages' })

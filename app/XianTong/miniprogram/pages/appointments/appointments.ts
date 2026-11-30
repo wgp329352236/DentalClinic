@@ -2,6 +2,8 @@
 import { getMyAppointments, cancelAppointment, checkinAppointment } from '../../utils/api'
 import type { Appointment } from '../../types'
 
+const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
 /**
  * 本地时区今天的日期（yyyy-MM-dd）。
  * 后端只允许就诊当天签到，按钮的显隐用它预判，最终以后端校验为准（防绕过/时区边界）。
@@ -11,6 +13,23 @@ function getToday(): string {
   const month = `${now.getMonth() + 1}`.padStart(2, '0')
   const day = `${now.getDate()}`.padStart(2, '0')
   return `${now.getFullYear()}-${month}-${day}`
+}
+
+function formatDateMeta(dateStr: string, todayStr: string) {
+  const today = new Date(`${todayStr}T00:00:00`)
+  const date = new Date(`${dateStr}T00:00:00`)
+  const offset = Math.round((date.getTime() - today.getTime()) / 86400000)
+  const weekText = offset === 0
+    ? '今天'
+    : offset === 1
+      ? '明天'
+      : WEEKDAY_NAMES[date.getDay()]
+  return {
+    dateMonth: `${date.getMonth() + 1}月`,
+    dateDay: String(date.getDate()).padStart(2, '0'),
+    dateWeek: weekText,
+    dateLabel: `${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAY_NAMES[date.getDay()]}`
+  }
 }
 
 const statusMap: Record<string, string> = {
@@ -34,82 +53,125 @@ const statusClassMap: Record<string, string> = {
 interface AppointmentListItem extends Appointment {
   statusText: string
   statusClass: string
-  /** 合并展示用的完整就诊时间 */
-  appointmentTime: string
+  dateMonth: string
+  dateDay: string
+  dateWeek: string
+  dateLabel: string
+  timeRange: string
   /** pending/confirmed 且就诊日期为今天：展示扫码签到按钮 */
   canCheckin: boolean
   /** 已提交、等待门店处理的取消申请 */
   hasPendingCancelRequest: boolean
   /** 取消申请结果提示；无申请或已通过时不展示 */
   cancelRequestText: string
+  isUpcoming: boolean
 }
+
+type AppointmentTab = 'upcoming' | 'history'
 
 Page({
   data: {
     appointments: [] as AppointmentListItem[],
+    visibleAppointments: [] as AppointmentListItem[],
     loading: false,
+    loadError: false,
     /** 扫码 + 签到请求进行中，防止重复调起/重复提交 */
     checkingIn: false,
-    activeTab: 'upcoming' // upcoming | history
+    activeTab: 'upcoming' as AppointmentTab,
+    upcomingCount: 0,
+    historyCount: 0,
+    listTitle: '即将到来的预约',
+    listDescription: '请按预约时间提前到店'
   },
 
-  onLoad() {
+  onShow() {
     this.loadAppointments()
   },
 
+  onPullDownRefresh() {
+    this.loadAppointments().finally(() => {
+      wx.stopPullDownRefresh()
+    })
+  },
+
   async loadAppointments() {
-    this.setData({ loading: true })
+    this.setData({ loading: true, loadError: false })
     try {
       // GET /appointments/my，后端直接返回数组；兼容分页对象
       const result = await getMyAppointments()
+      if (result.code !== 0) {
+        throw new Error(result.message || '加载预约失败')
+      }
       const rawList = Array.isArray(result.data)
         ? result.data
         : (result.data as any)?.list || []
-      if (result.code === 0) {
-        const today = getToday()
-        const appointments: AppointmentListItem[] = rawList.map((appt: any) => {
-          const appointmentDate: string = appt.appointmentDate || ''
-          const status: string = appt.status
-          const cancelRequestStatus: Appointment['cancelRequestStatus'] = appt.cancelRequestStatus || null
-          const hasPendingCancelRequest = cancelRequestStatus === 'pending'
-          const cancelRequestText = hasPendingCancelRequest
-            ? '取消申请审核中，门店确认后预约将取消'
-            : cancelRequestStatus === 'rejected'
-              ? '取消申请未通过，预约仍然有效'
-              : ''
-          return {
-            id: appt.id,
-            clinicId: appt.clinicId || 0,
-            clinicName: appt.clinicName,
-            doctorId: appt.doctorId || 0,
-            doctorName: appt.doctorName,
-            departmentId: appt.departmentId || 0,
-            departmentName: appt.departmentName || '',
-            appointmentDate,
-            startTime: appt.startTime || '',
-            endTime: appt.endTime || null,
-            appointmentTime: appt.appointmentTime || `${appointmentDate} ${appt.startTime || ''}`.trim(),
-            status,
-            remark: appt.remark,
-            cancelRequestStatus,
-            cancelRequestReason: appt.cancelRequestReason,
-            cancelRequestedAt: appt.cancelRequestedAt,
-            createdAt: appt.createdAt,
-            // 只有「待确认/已确认 + 就诊当天」可扫码签到；arrived/completed 等状态后端会拒
-            canCheckin:
-              (status === 'pending' || status === 'confirmed') &&
-              appointmentDate === today &&
-              !hasPendingCancelRequest,
-            hasPendingCancelRequest,
-            cancelRequestText,
-            statusText: statusMap[status] || status,
-            statusClass: statusClassMap[status] || 'badge-default'
-          }
-        })
-        this.setData({ appointments })
-      }
+      const today = getToday()
+      const appointments: AppointmentListItem[] = rawList.map((appt: any) => {
+        const appointmentDate: string = appt.appointmentDate || ''
+        const status: string = appt.status
+        const cancelRequestStatus: Appointment['cancelRequestStatus'] = appt.cancelRequestStatus || null
+        const hasPendingCancelRequest = cancelRequestStatus === 'pending'
+        const cancelRequestText = hasPendingCancelRequest
+          ? '取消申请审核中，门店确认后预约将取消'
+          : cancelRequestStatus === 'rejected'
+            ? '取消申请未通过，预约仍然有效'
+            : ''
+        const dateMeta = formatDateMeta(appointmentDate, today)
+        const isUpcoming = status === 'pending' || status === 'confirmed' || status === 'arrived'
+        return {
+          id: appt.id,
+          clinicId: appt.clinicId || 0,
+          clinicName: appt.clinicName || '',
+          doctorId: appt.doctorId || 0,
+          doctorName: appt.doctorName || '',
+          departmentId: appt.departmentId || 0,
+          departmentName: appt.departmentName || '',
+          appointmentDate,
+          startTime: appt.startTime || '',
+          endTime: appt.endTime || null,
+          appointmentTime: appt.appointmentTime || `${appointmentDate} ${appt.startTime || ''}`.trim(),
+          status,
+          remark: appt.remark,
+          cancelRequestStatus,
+          cancelRequestReason: appt.cancelRequestReason,
+          cancelRequestedAt: appt.cancelRequestedAt,
+          createdAt: appt.createdAt,
+          ...dateMeta,
+          timeRange: appt.endTime ? `${appt.startTime}-${appt.endTime}` : (appt.startTime || ''),
+          // 只有「待确认/已确认 + 就诊当天」可扫码签到；arrived/completed 等状态后端会拒
+          canCheckin:
+            (status === 'pending' || status === 'confirmed') &&
+            appointmentDate === today &&
+            !hasPendingCancelRequest,
+          hasPendingCancelRequest,
+          cancelRequestText,
+          statusText: statusMap[status] || status,
+          statusClass: statusClassMap[status] || 'badge-default',
+          isUpcoming
+        }
+      })
+
+      const upcomingAppointments = appointments
+        .filter(item => item.isUpcoming)
+        .sort((left, right) =>
+          `${left.appointmentDate} ${left.startTime}`.localeCompare(`${right.appointmentDate} ${right.startTime}`)
+        )
+      const historyAppointments = appointments
+        .filter(item => !item.isUpcoming)
+        .sort((left, right) =>
+          `${right.appointmentDate} ${right.startTime}`.localeCompare(`${left.appointmentDate} ${left.startTime}`)
+        )
+      const activeTab = this.data.activeTab
+      this.setData({
+        appointments,
+        upcomingCount: upcomingAppointments.length,
+        historyCount: historyAppointments.length,
+        visibleAppointments: activeTab === 'upcoming' ? upcomingAppointments : historyAppointments
+      })
     } catch (error) {
       console.error('加载预约失败:', error)
+      this.setData({ loadError: true })
+      wx.showToast({ title: '加载预约失败，请稍后重试', icon: 'none' })
     } finally {
       this.setData({ loading: false })
     }
@@ -117,8 +179,20 @@ Page({
 
   // 切换标签
   onTabChange(e: any) {
-    const tab = e.currentTarget.dataset.tab
-    this.setData({ activeTab: tab })
+    const tab: AppointmentTab = e.currentTarget.dataset.tab === 'history' ? 'history' : 'upcoming'
+    const visibleAppointments = this.data.appointments
+      .filter(item => tab === 'upcoming' ? item.isUpcoming : !item.isUpcoming)
+      .sort((left, right) => {
+        const leftKey = `${left.appointmentDate} ${left.startTime}`
+        const rightKey = `${right.appointmentDate} ${right.startTime}`
+        return tab === 'upcoming' ? leftKey.localeCompare(rightKey) : rightKey.localeCompare(leftKey)
+      })
+    this.setData({
+      activeTab: tab,
+      visibleAppointments,
+      listTitle: tab === 'upcoming' ? '即将到来的预约' : '历史预约',
+      listDescription: tab === 'upcoming' ? '请按预约时间提前到店' : '已完成、已取消或爽约的记录'
+    })
   },
 
   // 取消预约
@@ -167,11 +241,12 @@ Page({
     })
   },
 
-  // 获取可取消的预约
-  getCancellableAppointments() {
-    return this.data.appointments.filter(appt =>
-      (appt.status === 'pending' || appt.status === 'confirmed') && !appt.hasPendingCancelRequest
-    )
+  goToAppointment() {
+    wx.switchTab({ url: '/pages/appointment/appointment' })
+  },
+
+  retryLoad() {
+    this.loadAppointments()
   },
 
   /**

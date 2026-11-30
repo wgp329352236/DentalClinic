@@ -2,7 +2,6 @@
 import {
   createAppointment,
   getClinics,
-  getCoupons,
   getDepartments,
   getDoctorSlots,
   getDoctors,
@@ -10,29 +9,39 @@ import {
   rescheduleAppointment
 } from '../../utils/api'
 import {
-  formatBusinessDays,
-  formatDistance,
-  getBusinessStatus,
   getCurrentLocation,
-  getDistanceMeters,
-  isValidCoordinate,
+  mapClinicForDisplay,
   requestSubscribeMessage,
-  resolveFileUrl
+  sortClinicsByDistance
 } from '../../utils/util'
-import type { Clinic, Coupon, Department, Doctor, TimeSlot } from '../../types'
+import type { Clinic, Department, Doctor, TimeSlot } from '../../types'
 
 interface SelectableSlot extends TimeSlot {
+  id: string
   timeRange: string
+  dateLabel: string
+  remaining: number
+  remainingText: string
 }
 
-interface CouponOption {
-  couponCode: string
+interface CalendarDate {
+  date: string
+  weekText: string
+  dayText: string
+  monthText: string
+  dateLabel: string
+  availableCount: number
+  availableText: string
+  ariaText: string
+  hasAvailable: boolean
+}
+
+interface TimePeriodGroup {
+  key: string
   name: string
-  amount: number
-  minAmount: number
-  scope: string
-  validTo: string
-  isOriginal?: boolean
+  icon: string
+  slots: SelectableSlot[]
+  fullCount: number
 }
 
 /** 使用本地时区格式化日期，避免 toISOString() 在 UTC+8 把凌晨日期减一天。 */
@@ -43,12 +52,53 @@ function formatLocalDate(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
+const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
+/** 生成日期卡片的展示字段，统一使用本地日期，避免跨时区时“今天”错位。 */
+function getCalendarDateMeta(dateStr: string, todayStr: string): CalendarDate {
+  const date = new Date(`${dateStr}T00:00:00`)
+  const today = new Date(`${todayStr}T00:00:00`)
+  const dayOffset = Math.round((date.getTime() - today.getTime()) / 86400000)
+  const weekText = dayOffset === 0 ? '今天' : dayOffset === 1 ? '明天' : WEEKDAY_NAMES[date.getDay()]
+  return {
+    date: dateStr,
+    weekText,
+    dayText: String(date.getDate()),
+    monthText: `${date.getMonth() + 1}月`,
+    dateLabel: `${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAY_NAMES[date.getDay()]}`,
+    availableCount: 0,
+    availableText: '已约满',
+    ariaText: '已约满',
+    hasAvailable: false
+  }
+}
+
+function getPeriodKey(startTime: string): string {
+  const hour = Number(startTime.split(':')[0] || 0)
+  if (hour < 12) return 'morning'
+  if (hour < 18) return 'afternoon'
+  return 'evening'
+}
+
+const PERIOD_META: Record<string, { name: string; icon: string }> = {
+  morning: { name: '上午', icon: '☀️' },
+  afternoon: { name: '下午', icon: '🌤️' },
+  evening: { name: '晚间', icon: '🌙' }
+}
+
 Page({
   data: {
     clinics: [] as Clinic[],
     departments: [] as Department[],
     doctors: [] as Doctor[],
-    timeSlots: [] as TimeSlot[],
+    timeSlots: [] as SelectableSlot[],
+    calendarDates: [] as CalendarDate[],
+    currentSlots: [] as SelectableSlot[],
+    periodGroups: [] as TimePeriodGroup[],
+    selectedDate: '',
+    selectedDateTitle: '',
+    selectedDateAvailableCount: 0,
+    availableDateCount: 0,
 
     // 当前选择
     selectedClinicId: null as number | null,
@@ -58,26 +108,37 @@ Page({
 
     // 步骤：1-选门诊 2-选科室 3-选医生 4-选时段 5-确认
     step: 1,
+    stepTitle: '选择门诊',
+    stepHint: '选择就近门诊，开启您的就诊安排',
+
+    // 顶部步骤条：页面跳转后保留完整流程上下文
+    stepItems: [
+      { value: 1, label: '门诊', showLine: true },
+      { value: 2, label: '科室', showLine: true },
+      { value: 3, label: '医生', showLine: true },
+      { value: 4, label: '时间', showLine: true },
+      { value: 5, label: '确认', showLine: false }
+    ],
 
     loading: false,
+    departmentsLoading: false,
+    doctorsLoading: false,
 
     // 改约模式：沿用原预约的门店/科室/医生，只允许重新选择日期和时段
     rescheduleAppointmentId: null as number | null,
     isReschedule: false,
     originalAppointmentText: '',
-    originalCouponCode: '',
-
-    // 优惠券选择：空字符串明确表示本次不使用/释放原券
-    availableCoupons: [] as CouponOption[],
-    selectedCouponCode: '',
-    selectedCouponName: '',
-    selectedCouponFaceValue: 0,
-    couponsLoading: false,
 
     // 用于 WXML 显示的选中项信息
     selectedClinicName: '',
+    selectedClinicAddress: '',
+    selectedClinicPhone: '',
     selectedDepartmentName: '',
-    selectedDoctorName: ''
+    selectedDoctorName: '',
+    selectedDoctorAvatar: '',
+    selectedDoctorTitle: '',
+    selectedDoctorSpecialty: '',
+    selectedDoctorInitial: ''
   },
 
   onLoad(options: any) {
@@ -91,6 +152,30 @@ Page({
     }
   },
 
+  getStepMeta(step: number, isReschedule: boolean): { title: string; hint: string } {
+    if (isReschedule && step === 4) {
+      return {
+        title: '选择新时段',
+        hint: '门店、科室与医生保持不变，请选择新的就诊时间'
+      }
+    }
+    const titles: Record<number, string> = {
+      1: '选择门诊',
+      2: '选择科室',
+      3: '选择医生',
+      4: '选择时段',
+      5: isReschedule ? '确认改约' : '确认预约'
+    }
+    const hints: Record<number, string> = {
+      1: '选择就近门诊，开启您的就诊安排',
+      2: '请选择本次需要就诊的科室',
+      3: '选择适合您的医生，查看擅长方向',
+      4: '选择日期与具体时段，确认医生排班',
+      5: '核对预约信息后提交，结果以门店确认为准'
+    }
+    return { title: titles[step] || '', hint: hints[step] || '' }
+  },
+
   /**
    * 消费首页中转过来的门诊 id。
    *
@@ -100,14 +185,6 @@ Page({
    */
   onShow() {
     const app = getApp<IAppOption>()
-    const pendingCouponCode = app?.globalData?.pendingCouponCode
-    if (pendingCouponCode) {
-      app.setPendingCouponCode(null)
-      this.setData({ selectedCouponCode: pendingCouponCode })
-      if (this.data.step === 5) {
-        this.loadAvailableCoupons()
-      }
-    }
     const pendingRescheduleId = app?.globalData?.pendingRescheduleId
     if (pendingRescheduleId) {
       app.setPendingRescheduleId(null)
@@ -146,23 +223,29 @@ Page({
       }
 
       const endText = appointment.endTime ? `-${appointment.endTime}` : ''
+      const clinic = this.data.clinics.find(item => item.id === appointment.clinicId)
+      const stepMeta = this.getStepMeta(4, true)
       this.setData({
         rescheduleAppointmentId: appointmentId,
         isReschedule: true,
         selectedClinicId: appointment.clinicId,
         selectedClinicName: appointment.clinicName || '',
+        selectedClinicAddress: clinic?.address || '',
+        selectedClinicPhone: clinic?.phone || '',
         selectedDepartmentId: appointment.departmentId || null,
         selectedDepartmentName: appointment.departmentName || '',
         selectedDoctorId: appointment.doctorId,
         selectedDoctorName: appointment.doctorName || '',
-        originalCouponCode: appointment.couponCode || '',
-        selectedCouponCode: appointment.couponCode || '',
-        selectedCouponName: appointment.couponName || '',
-        selectedCouponFaceValue: Number(appointment.couponFaceValue || 0),
+        selectedDoctorAvatar: '',
+        selectedDoctorTitle: '',
+        selectedDoctorSpecialty: '',
+        selectedDoctorInitial: String(appointment.doctorName || '').charAt(0),
         selectedSlot: null,
         originalAppointmentText:
           `${appointment.appointmentDate || ''} ${appointment.startTime || ''}${endText}`.trim(),
-        step: 4
+        step: 4,
+        stepTitle: stepMeta.title,
+        stepHint: stepMeta.hint
       })
       await this.loadTimeSlots(appointment.doctorId)
     } catch (error: any) {
@@ -177,46 +260,34 @@ Page({
   // 加载门店列表
   async loadClinics() {
     try {
-      // 与首页一致：每次进入预约页最多获取一次定位，失败时静默降级。
-      const [result, location] = await Promise.all([getClinics(), getCurrentLocation()])
-      if (result.code === 0 && result.data) {
-        const clinics: Clinic[] = result.data.map((item: any) => {
-          const latitude = item.latitude == null ? null : Number(item.latitude)
-          const longitude = item.longitude == null ? null : Number(item.longitude)
-          const businessDays = item.businessDays || '1,2,3,4,5,6,7'
-          const fallbackDistance = item.distance == null ? undefined : Number(item.distance)
-          let distance = Number.isFinite(fallbackDistance) ? fallbackDistance : undefined
-          // 定位与门店坐标都有效时才计算距离：开发者工具默认定位为 (0,0)，
-          // 直接参与计算会得出上万公里的离谱距离
-          if (location && isValidCoordinate(latitude, longitude)) {
-            distance = getDistanceMeters(location, { latitude: latitude!, longitude: longitude! })
-          }
-          return {
-            ...item,
-            businessHours:
-              item.businessHours ||
-              (item.openTime && item.closeTime ? `${item.openTime}-${item.closeTime}` : ''),
-            businessDays,
-            latitude,
-            longitude,
-            distance,
-            distanceText: distance == null ? '' : formatDistance(distance),
-            businessDayText: formatBusinessDays(businessDays),
-            openStatusText: getBusinessStatus(
-              businessDays,
-              item.openTime,
-              item.closeTime
-            ),
-            image: resolveFileUrl(item.image || item.coverImage || '')
-          }
+      const result = await getClinics()
+      if (result.code !== 0 || !result.data) return
+
+      // 与首页一致：先用服务端数据渲染，定位成功后只补充距离，避免阻塞门店展示。
+      this.setData({
+        clinics: sortClinicsByDistance(
+          result.data.map((item: any) => mapClinicForDisplay(item, null))
+        )
+      })
+
+      const selectedClinic = this.data.clinics.find(
+        clinic => clinic.id === this.data.selectedClinicId
+      )
+      if (selectedClinic) {
+        this.setData({
+          selectedClinicName: selectedClinic.name,
+          selectedClinicAddress: selectedClinic.address,
+          selectedClinicPhone: selectedClinic.phone
         })
-        clinics.sort((left, right) => {
-          const leftDistance = left.distance == null ? Number.POSITIVE_INFINITY : left.distance
-          const rightDistance = right.distance == null ? Number.POSITIVE_INFINITY : right.distance
-          return leftDistance - rightDistance
-        })
-        this.setData({ clinics })
       }
+
+      const location = await getCurrentLocation()
+      if (!location) return
+      this.setData({
+        clinics: sortClinicsByDistance(
+          result.data.map((item: any) => mapClinicForDisplay(item, location))
+        )
+      })
     } catch (error) {
       console.error('加载门店失败:', error)
       wx.showToast({ title: '加载门店失败', icon: 'none' })
@@ -227,9 +298,10 @@ Page({
   async loadDepartments(clinicId?: number | null) {
     const targetClinicId = clinicId ?? this.data.selectedClinicId
     if (!targetClinicId) {
-      this.setData({ departments: [], doctors: [] })
+      this.setData({ departments: [], doctors: [], departmentsLoading: false })
       return
     }
+    this.setData({ departments: [], departmentsLoading: true })
     try {
       const result = await getDepartments(targetClinicId)
       if (result.code === 0 && result.data) {
@@ -237,6 +309,9 @@ Page({
       }
     } catch (error) {
       console.error('加载科室失败:', error)
+      wx.showToast({ title: '加载科室失败', icon: 'none' })
+    } finally {
+      this.setData({ departmentsLoading: false })
     }
   },
 
@@ -245,17 +320,32 @@ Page({
     const targetClinicId = clinicId ?? this.data.selectedClinicId
     const targetDepartmentId = departmentId ?? this.data.selectedDepartmentId
     if (!targetClinicId) {
-      this.setData({ doctors: [] })
+      this.setData({ doctors: [], doctorsLoading: false })
       return
     }
+    this.setData({ doctors: [], doctorsLoading: true })
     try {
       const result = await getDoctors(targetClinicId, targetDepartmentId || undefined)
       if (result.code === 0 && result.data) {
-        this.setData({ doctors: result.data })
+        // 后端 specialties 可能是逗号分隔字符串，部分 Mock 数据则是数组；
+        // 这里统一成可读文本，WXML 不依赖具体返回形态。
+        const doctors = result.data.map((doctor: any) => {
+          const specialties = Array.isArray(doctor.specialties)
+            ? doctor.specialties.join(' · ')
+            : String(doctor.specialties || '').split(/[,，、]/).filter(Boolean).join(' · ')
+          return {
+            ...doctor,
+            specialtyText: specialties,
+            initial: String(doctor.name || '').charAt(0)
+          }
+        })
+        this.setData({ doctors })
       }
     } catch (error) {
       console.error('加载医生失败:', error)
       wx.showToast({ title: '加载医生失败', icon: 'none' })
+    } finally {
+      this.setData({ doctorsLoading: false })
     }
   },
 
@@ -263,55 +353,155 @@ Page({
   async loadTimeSlots(doctorId: number) {
     try {
       const today = new Date()
-      const slots: TimeSlot[] = []
-      this.setData({ timeSlots: [] })
-
-      for (let i = 0; i < 7; i++) {
+      const dates = Array.from({ length: 7 }, (_, index) => {
         const date = new Date(today)
-        date.setDate(today.getDate() + i)
-        const dateStr = formatLocalDate(date)
+        date.setDate(today.getDate() + index)
+        return formatLocalDate(date)
+      })
+      this.setData({
+        timeSlots: [],
+        calendarDates: [],
+        currentSlots: [],
+        periodGroups: [],
+        selectedDate: '',
+        selectedDateTitle: '',
+        selectedDateAvailableCount: 0,
+        availableDateCount: 0
+      })
 
-        // 传 clinicId 让后端按该门店的营业日/营业时间过滤时段，
-        // 否则闭店日仍会显示可约时段
-        const result = await getDoctorSlots(
-          doctorId,
-          dateStr,
-          this.data.selectedClinicId || undefined
-        )
-        if (result.code === 0 && Array.isArray(result.data)) {
-          // 后端返回 remaining/maxAppointments，映射为本地 TimeSlot
-          slots.push(...result.data.map((s: any) => ({
-            date: dateStr,
-            startTime: s.startTime,
-            endTime: s.endTime,
-            available: (s.remaining || 0) > 0
-          })))
+      // 7 天时段并行请求，避免按日期串行等待；单日失败不影响其他日期展示。
+      const results = await Promise.all(dates.map(async dateStr => {
+        try {
+          const result = await getDoctorSlots(
+            doctorId,
+            dateStr,
+            this.data.selectedClinicId || undefined
+          )
+          return result.code === 0 && Array.isArray(result.data) ? result.data : []
+        } catch (error) {
+          console.warn(`[Appointment] 加载 ${dateStr} 时段失败:`, error)
+          return []
         }
-      }
+      }))
+
+      const todayStr = formatLocalDate(today)
+      const slots: SelectableSlot[] = dates.flatMap((dateStr, dateIndex) =>
+        (results[dateIndex] || []).map((slot: any) => {
+          const remaining = Math.max(0, Number(slot.remaining ?? slot.maxAppointments ?? 0))
+          const dateMeta = getCalendarDateMeta(dateStr, todayStr)
+          return {
+            id: `${dateStr}-${slot.startTime}`,
+            date: dateStr,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            available: slot.available === true || remaining > 0,
+            timeRange: `${slot.startTime}-${slot.endTime}`,
+            dateLabel: dateMeta.dateLabel,
+            remaining,
+            remainingText: remaining > 1 ? `剩 ${remaining} 个` : remaining === 1 ? '仅剩 1 个' : '已约满'
+          }
+        })
+      ).sort((left, right) => {
+        const dateOrder = left.date.localeCompare(right.date)
+        return dateOrder || left.startTime.localeCompare(right.startTime)
+      })
 
       this.setData({ timeSlots: slots })
+      this.setupCalendarDates(slots)
     } catch (error) {
       console.error('加载时段失败:', error)
       wx.showToast({ title: '加载时段失败', icon: 'none' })
     }
   },
 
+  /** 将时段汇总为日期横滑卡片，并默认选中最近一个还有号的日期。 */
+  setupCalendarDates(slots: SelectableSlot[]) {
+    const today = new Date()
+    const todayStr = formatLocalDate(today)
+    const dates = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(today)
+      date.setDate(today.getDate() + index)
+      return formatLocalDate(date)
+    })
+    const calendarDates = dates.map(dateStr => {
+      const meta = getCalendarDateMeta(dateStr, todayStr)
+      const availableCount = slots.filter(slot => slot.date === dateStr && slot.available).length
+      return {
+        ...meta,
+        availableCount,
+        availableText: availableCount > 0 ? `${availableCount}个` : '无号',
+        ariaText: availableCount > 0 ? `${availableCount} 个可约` : '已约满',
+        hasAvailable: availableCount > 0
+      }
+    })
+    const preferredDate = calendarDates.find(item => item.hasAvailable) || calendarDates[0]
+    this.setData({
+      calendarDates,
+      availableDateCount: calendarDates.filter(item => item.hasAvailable).length
+    })
+    if (preferredDate) {
+      this.applySelectedDate(preferredDate.date)
+    }
+  },
+
+  /** 切换日期后只展示当天的时段，并按上午/下午/晚间分组。 */
+  applySelectedDate(dateStr: string) {
+    const dateOption = this.data.calendarDates.find(item => item.date === dateStr)
+    const currentSlots = this.data.timeSlots.filter(slot => slot.date === dateStr)
+    const keys = ['morning', 'afternoon', 'evening']
+    const periodGroups = keys
+      .map(key => {
+        const periodSlots = currentSlots.filter(slot => getPeriodKey(slot.startTime) === key)
+        return {
+          key,
+          ...PERIOD_META[key],
+          slots: periodSlots.filter(slot => slot.available),
+          fullCount: periodSlots.filter(slot => !slot.available).length
+        }
+      })
+      .filter(group => group.slots.length > 0 || group.fullCount > 0)
+
+    this.setData({
+      selectedDate: dateStr,
+      selectedDateTitle: dateOption?.dateLabel || dateStr,
+      selectedDateAvailableCount: dateOption?.availableCount || 0,
+      currentSlots,
+      periodGroups
+    })
+  },
+
   // 选择门诊
   onSelectClinic(e: any) {
     const clinicId = Number(e.currentTarget.dataset.id)
     const clinic = this.data.clinics.find(c => c.id === clinicId)
+    const stepMeta = this.getStepMeta(2, false)
     this.setData({
       selectedClinicId: clinicId,
       selectedClinicName: clinic?.name || '',
+      selectedClinicAddress: clinic?.address || '',
+      selectedClinicPhone: clinic?.phone || '',
       selectedDepartmentId: null,
       selectedDepartmentName: '',
       selectedDoctorId: null,
       selectedDoctorName: '',
+      selectedDoctorAvatar: '',
+      selectedDoctorTitle: '',
+      selectedDoctorSpecialty: '',
+      selectedDoctorInitial: '',
       selectedSlot: null,
       departments: [],
       doctors: [],
       timeSlots: [],
-      step: 2
+      calendarDates: [],
+      currentSlots: [],
+      periodGroups: [],
+      selectedDate: '',
+      selectedDateTitle: '',
+      selectedDateAvailableCount: 0,
+      availableDateCount: 0,
+      step: 2,
+      stepTitle: stepMeta.title,
+      stepHint: stepMeta.hint
     })
     this.loadDepartments(clinicId)
   },
@@ -320,15 +510,22 @@ Page({
   onSelectDepartment(e: any) {
     const departmentId = Number(e.currentTarget.dataset.id)
     const department = this.data.departments.find(d => d.id === departmentId)
+    const stepMeta = this.getStepMeta(3, false)
     this.setData({
       selectedDepartmentId: departmentId,
       selectedDepartmentName: department?.name || '',
       selectedDoctorId: null,
       selectedDoctorName: '',
+      selectedDoctorAvatar: '',
+      selectedDoctorTitle: '',
+      selectedDoctorSpecialty: '',
+      selectedDoctorInitial: '',
       selectedSlot: null,
       doctors: [],
       timeSlots: [],
-      step: 3
+      step: 3,
+      stepTitle: stepMeta.title,
+      stepHint: stepMeta.hint
     })
     this.loadDoctors(this.data.selectedClinicId, departmentId)
   },
@@ -336,22 +533,35 @@ Page({
   // 选择医生
   async onSelectDoctor(e: any) {
     const doctorId = Number(e.currentTarget.dataset.id)
-    const doctor = this.data.doctors.find(d => d.id === doctorId)
+    const doctor = this.data.doctors.find(d => d.id === doctorId) as any
+    const stepMeta = this.getStepMeta(4, false)
     this.setData({
       selectedDoctorId: doctorId,
       selectedDoctorName: doctor?.name || '',
+      selectedDoctorAvatar: doctor?.avatar || '',
+      selectedDoctorTitle: doctor?.title || '',
+      selectedDoctorSpecialty: doctor?.specialtyText || '',
+      selectedDoctorInitial: String(doctor?.name || '').charAt(0),
       selectedSlot: null,
       step: 4,
+      stepTitle: stepMeta.title,
+      stepHint: stepMeta.hint,
       loading: true
     })
     await this.loadTimeSlots(doctorId)
     this.setData({ loading: false })
   },
 
+  onSelectDate(e: any) {
+    const date = String(e.currentTarget.dataset.date || '')
+    if (!date || date === this.data.selectedDate) return
+    this.applySelectedDate(date)
+  },
+
   // 选择时段
-  async onSelectSlot(e: any) {
-    const index = Number(e.currentTarget.dataset.index)
-    const slot = this.data.timeSlots[index]
+  onSelectSlot(e: any) {
+    const slotId = String(e.currentTarget.dataset.id || '')
+    const slot = this.data.timeSlots.find(item => item.id === slotId)
     if (!slot?.available) return
     // 微信单次最多申请 3 个模板：选时段时先申请两次就诊提醒，
     // 提交页再把剩余两个名额留给“已提交”和“已确认”。
@@ -359,92 +569,12 @@ Page({
       'appointment_remind_evening',
       'appointment_remind_morning'
     ])
+    const stepMeta = this.getStepMeta(5, this.data.isReschedule)
     this.setData({
-      selectedSlot: { ...slot, timeRange: `${slot.startTime}-${slot.endTime}` },
-      step: 5
-    })
-    await this.loadAvailableCoupons()
-  },
-
-  async loadAvailableCoupons() {
-    this.setData({ couponsLoading: true })
-    try {
-      const result = await getCoupons('unused')
-      const coupons: CouponOption[] = result.code === 0 && Array.isArray(result.data)
-        ? result.data.map((coupon: Coupon) => ({
-            couponCode: coupon.couponCode,
-            name: coupon.name,
-            amount: coupon.amount,
-            minAmount: coupon.minAmount,
-            scope: coupon.scope,
-            validTo: coupon.validTo
-          }))
-        : []
-
-      // 改约时原券已被预约占用，不会出现在未使用列表中，需要单独回显供“保留原券”选择。
-      const originalCode = this.data.originalCouponCode
-      if (originalCode && !coupons.some(item => item.couponCode === originalCode)) {
-        coupons.unshift({
-          couponCode: originalCode,
-          name: this.data.selectedCouponCode === originalCode
-            ? (this.data.selectedCouponName || '原预约优惠券')
-            : '原预约优惠券',
-          amount: this.data.selectedCouponCode === originalCode ? this.data.selectedCouponFaceValue : 0,
-          minAmount: 0,
-          scope: '',
-          validTo: '',
-          isOriginal: true
-        })
-      }
-
-      const preferredCode = this.data.selectedCouponCode
-      const selected = preferredCode ? coupons.find(item => item.couponCode === preferredCode) : undefined
-      this.setData({
-        availableCoupons: coupons,
-        selectedCouponCode: selected?.couponCode || '',
-        selectedCouponName: selected?.name || '',
-        selectedCouponFaceValue: selected?.amount || 0
-      })
-    } catch (error) {
-      console.warn('[Appointment] 加载可用优惠券失败:', error)
-      // 改约请求中 null 表示保留原券、空串表示释放原券。加载失败时不能让
-      // 网络异常替用户做“释放原券”的决定，因此仍把原券作为可选项保留。
-      const originalCode = this.data.originalCouponCode
-      this.setData({
-        availableCoupons: originalCode ? [{
-          couponCode: originalCode,
-          name: this.data.selectedCouponName || '原预约优惠券',
-          amount: this.data.selectedCouponFaceValue,
-          minAmount: 0,
-          scope: '',
-          validTo: '',
-          isOriginal: true
-        }] : [],
-        selectedCouponCode: originalCode || this.data.selectedCouponCode,
-        selectedCouponName: originalCode ? (this.data.selectedCouponName || '原预约优惠券') : this.data.selectedCouponName,
-        selectedCouponFaceValue: originalCode ? this.data.selectedCouponFaceValue : 0
-      })
-    } finally {
-      this.setData({ couponsLoading: false })
-    }
-  },
-
-  onSelectCoupon(e: any) {
-    const couponCode = String(e.currentTarget.dataset.code || '')
-    const coupon = this.data.availableCoupons.find(item => item.couponCode === couponCode)
-    if (!coupon) return
-    this.setData({
-      selectedCouponCode: coupon.couponCode,
-      selectedCouponName: coupon.name,
-      selectedCouponFaceValue: coupon.amount
-    })
-  },
-
-  onSelectNoCoupon() {
-    this.setData({
-      selectedCouponCode: '',
-      selectedCouponName: '',
-      selectedCouponFaceValue: 0
+      selectedSlot: slot,
+      step: 5,
+      stepTitle: stepMeta.title,
+      stepHint: stepMeta.hint
     })
   },
 
@@ -461,8 +591,7 @@ Page({
       selectedDoctorId,
       selectedDepartmentId,
       selectedSlot,
-      rescheduleAppointmentId,
-      selectedCouponCode
+      rescheduleAppointmentId
     } = this.data
 
     if (!selectedClinicId || !selectedDoctorId || !selectedDepartmentId || !selectedSlot) {
@@ -476,41 +605,50 @@ Page({
       const result = rescheduleAppointmentId
         ? await rescheduleAppointment(rescheduleAppointmentId, {
             appointmentDate: selectedSlot.date,
-            startTime: selectedSlot.startTime,
-            couponCode: selectedCouponCode || ''
+            startTime: selectedSlot.startTime
           })
         : await createAppointment({
             clinicId: selectedClinicId,
             doctorId: selectedDoctorId,
             departmentId: selectedDepartmentId,
             appointmentDate: selectedSlot.date,
-            startTime: selectedSlot.startTime,
-            couponCode: selectedCouponCode || ''
+            startTime: selectedSlot.startTime
           })
 
       if (result.code === 0) {
         wx.showToast({ title: result.message || (rescheduleAppointmentId ? '改约成功' : '预约成功'), icon: 'success' })
         // tabBar 页面会被复用：提交成功后清理改约上下文和选择，避免下次进入仍停留在确认页。
+        const stepMeta = this.getStepMeta(1, false)
         this.setData({
           step: 1,
+          stepTitle: stepMeta.title,
+          stepHint: stepMeta.hint,
           rescheduleAppointmentId: null,
           isReschedule: false,
           originalAppointmentText: '',
-          originalCouponCode: '',
-          availableCoupons: [],
-          selectedCouponCode: '',
-          selectedCouponName: '',
-          selectedCouponFaceValue: 0,
           selectedClinicId: null,
           selectedDepartmentId: null,
           selectedDoctorId: null,
           selectedSlot: null,
           selectedClinicName: '',
+          selectedClinicAddress: '',
+          selectedClinicPhone: '',
           selectedDepartmentName: '',
           selectedDoctorName: '',
+          selectedDoctorAvatar: '',
+          selectedDoctorTitle: '',
+          selectedDoctorSpecialty: '',
+          selectedDoctorInitial: '',
           departments: [],
           doctors: [],
-          timeSlots: []
+          timeSlots: [],
+          calendarDates: [],
+          currentSlots: [],
+          periodGroups: [],
+          selectedDate: '',
+          selectedDateTitle: '',
+          selectedDateAvailableCount: 0,
+          availableDateCount: 0
         })
         setTimeout(() => {
           wx.navigateTo({ url: '/pages/appointments/appointments' })
@@ -528,22 +666,25 @@ Page({
 
   // 上一步
   goBack() {
-    if (this.data.isReschedule) return
     const currentStep = this.data.step
+    if (currentStep === 5) {
+      const stepMeta = this.getStepMeta(4, this.data.isReschedule)
+      this.setData({ step: 4, stepTitle: stepMeta.title, stepHint: stepMeta.hint })
+      return
+    }
+    if (this.data.isReschedule) {
+      // 改约只允许在时段与确认页间切换；从第 4 步退出时回到预约记录。
+      wx.navigateTo({ url: '/pages/appointments/appointments' })
+      return
+    }
     if (currentStep > 1) {
-      this.setData({ step: currentStep - 1 })
+      const nextStep = currentStep - 1
+      const stepMeta = this.getStepMeta(nextStep, false)
+      this.setData({ step: nextStep, stepTitle: stepMeta.title, stepHint: stepMeta.hint })
     }
   },
 
-  // 获取步骤标题
-  getStepTitle(): string {
-    const titles: Record<number, string> = {
-      1: '选择门诊',
-      2: '选择科室',
-      3: '选择医生',
-      4: this.data.isReschedule ? '选择新时段' : '选择时段',
-      5: this.data.isReschedule ? '确认改约' : '确认预约'
-    }
-    return titles[this.data.step] || ''
+  goToMyAppointments() {
+    wx.navigateTo({ url: '/pages/appointments/appointments' })
   }
 })

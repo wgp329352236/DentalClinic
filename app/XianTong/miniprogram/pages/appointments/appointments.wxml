@@ -1,45 +1,109 @@
 <!--pages/appointments/appointments.wxml-->
-<view class="container">
-  <!-- 标签切换 -->
+<view class="container appointments-page">
+  <!-- 状态切换：数量与当前列表一致 -->
   <view class="tabs">
-    <view class="tab {{activeTab === 'upcoming' ? 'active' : ''}}" data-tab="upcoming" bindtap="onTabChange">待就诊</view>
-    <view class="tab {{activeTab === 'history' ? 'active' : ''}}" data-tab="history" bindtap="onTabChange">历史记录</view>
+    <view
+      class="tab {{activeTab === 'upcoming' ? 'active' : ''}}"
+      data-tab="upcoming"
+      bindtap="onTabChange"
+      aria-role="button"
+      aria-label="查看待就诊预约，共 {{upcomingCount}} 条"
+    >
+      <text class="tab-label">待就诊</text>
+      <text class="tab-count">{{upcomingCount}}</text>
+    </view>
+    <view
+      class="tab {{activeTab === 'history' ? 'active' : ''}}"
+      data-tab="history"
+      bindtap="onTabChange"
+      aria-role="button"
+      aria-label="查看历史预约，共 {{historyCount}} 条"
+    >
+      <text class="tab-label">历史记录</text>
+      <text class="tab-count">{{historyCount}}</text>
+    </view>
   </view>
 
-  <!-- 预约列表 -->
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+  <view class="list-heading">
+    <view>
+      <view class="list-title">{{listTitle}}</view>
+      <view class="list-description">{{listDescription}}</view>
+    </view>
+    <view class="book-link" bindtap="goToAppointment">＋ 预约挂号</view>
+  </view>
 
-  <view wx:else>
-    <view class="card appointment-item" wx:for="{{appointments}}" wx:key="id">
-      <view class="flex-between mb-10">
-        <view class="font-bold">{{item.clinicName}}</view>
-        <view class="badge {{item.statusClass}}">{{item.statusText}}</view>
+  <view wx:if="{{loading}}" class="appointment-skeletons">
+    <view class="appointment-skeleton" wx:for="{{[1, 2]}}" wx:key="*this">
+      <view class="skeleton-date"></view>
+      <view class="skeleton-copy">
+        <view class="skeleton-line skeleton-line-title"></view>
+        <view class="skeleton-line"></view>
+        <view class="skeleton-line skeleton-line-short"></view>
       </view>
-      <view class="text-muted font-small mb-10">
-        {{item.departmentName}} · {{item.doctorName}}
-      </view>
-      <view class="text-muted font-small mb-20">
-        预约时间：{{item.appointmentTime}}
+    </view>
+  </view>
+
+  <view wx:elif="{{loadError}}" class="card empty-card">
+    <view class="empty-icon">📡</view>
+    <view class="empty-title">预约加载失败</view>
+    <view class="empty-desc">请检查网络后重试</view>
+    <button class="btn-outline empty-action" bindtap="retryLoad">重新加载</button>
+  </view>
+
+  <view wx:elif="{{visibleAppointments.length > 0}}" class="appointment-list">
+    <view
+      class="appointment-card {{item.isUpcoming ? 'is-upcoming' : 'is-history'}}"
+      wx:for="{{visibleAppointments}}"
+      wx:key="id"
+    >
+      <view class="appointment-main">
+        <view class="date-block {{item.dateWeek === '今天' ? 'is-today' : ''}}">
+          <view class="date-month">{{item.dateMonth}}</view>
+          <view class="date-day">{{item.dateDay}}</view>
+          <view class="date-week">{{item.dateWeek}}</view>
+        </view>
+
+        <view class="appointment-copy">
+          <view class="appointment-heading">
+            <view class="clinic-name">{{item.clinicName}}</view>
+            <view class="appointment-status {{item.statusClass}}">{{item.statusText}}</view>
+          </view>
+          <view class="department-line">{{item.departmentName}} · {{item.doctorName}}</view>
+          <view class="appointment-time">
+            <text class="time-icon">◷</text>
+            <text>{{item.dateLabel}} · {{item.timeRange}}</text>
+          </view>
+        </view>
       </view>
 
       <view wx:if="{{item.cancelRequestText}}" class="cancel-request-tip {{item.hasPendingCancelRequest ? 'pending' : 'rejected'}}">
-        {{item.cancelRequestText}}
+        <text class="cancel-tip-icon">{{item.hasPendingCancelRequest ? '⏳' : '!'}}</text>
+        <text>{{item.cancelRequestText}}</text>
       </view>
 
-      <!-- 操作按钮 -->
-      <view class="flex-between" wx:if="{{(item.status === 'pending' || item.status === 'confirmed') && !item.hasPendingCancelRequest}}">
-        <view class="flex gap-10">
-          <button class="btn-outline btn-sm" data-id="{{item.id}}" bindtap="onRescheduleAppointment">改约</button>
-          <button class="btn-outline btn-sm" data-id="{{item.id}}" bindtap="onCancelAppointment">取消预约</button>
-        </view>
-        <!-- 仅就诊当天展示扫码签到（非当天的未来预约签到会被后端拒绝，按钮直接收起） -->
-        <button wx:if="{{item.canCheckin}}" class="btn-checkin btn-sm" data-id="{{item.id}}" loading="{{checkingIn}}" bindtap="onScanCheckin">扫码签到</button>
-        <view wx:else></view>
+      <view
+        wx:if="{{(item.status === 'pending' || item.status === 'confirmed') && !item.hasPendingCancelRequest}}"
+        class="appointment-actions"
+      >
+        <button class="action-btn action-secondary" data-id="{{item.id}}" bindtap="onRescheduleAppointment">改约</button>
+        <button class="action-btn action-secondary" data-id="{{item.id}}" bindtap="onCancelAppointment">取消预约</button>
+        <button
+          wx:if="{{item.canCheckin}}"
+          class="action-btn action-primary"
+          data-id="{{item.id}}"
+          loading="{{checkingIn}}"
+          bindtap="onScanCheckin"
+        >扫码签到</button>
       </view>
     </view>
+  </view>
 
-    <view wx:if="{{appointments.length === 0}}" class="empty-state">
-      <view>暂无预约记录</view>
+  <view wx:else class="card empty-card">
+    <view class="empty-icon">{{activeTab === 'upcoming' ? '🗓️' : '🗂️'}}</view>
+    <view class="empty-title">{{activeTab === 'upcoming' ? '暂无待就诊预约' : '暂无历史预约'}}</view>
+    <view class="empty-desc">
+      {{activeTab === 'upcoming' ? '选择门诊、科室与医生，安排您的就诊时间' : '完成就诊、取消或爽约后会记录在这里'}}
     </view>
+    <button class="btn-primary empty-action" bindtap="goToAppointment">去预约挂号</button>
   </view>
 </view>

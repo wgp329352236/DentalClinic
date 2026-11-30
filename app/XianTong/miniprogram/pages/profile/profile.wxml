@@ -17,7 +17,7 @@
     <view class="service-section">
       <view class="skeleton-line skeleton-heading-line skeleton-block"></view>
       <view class="card service-card skeleton-service-card">
-        <view class="skeleton-service skeleton-block" wx:for="{{[1, 2, 3, 4]}}" wx:key="*this"></view>
+        <view class="skeleton-service skeleton-block" wx:for="{{[1, 2, 3, 4, 5]}}" wx:key="*this"></view>
       </view>
     </view>
   </view>
@@ -58,11 +58,15 @@
       </view>
     </view>
 
-    <!-- 常用服务：四宫格压缩首屏高度，优惠券改由下方预览区统一承接 -->
+    <!-- 常用服务：五宫格压缩首屏高度，优惠券改由下方预览区统一承接 -->
     <view class="service-section">
       <view class="section-heading">常用服务</view>
       <view class="card service-card">
         <view class="service-grid">
+          <view class="service-item" bindtap="goToAppointments">
+            <view class="service-icon service-icon-cyan">🗓️</view>
+            <view class="service-name">我的预约</view>
+          </view>
           <view class="service-item" bindtap="goToVisitRecords">
             <view class="service-icon service-icon-blue">📋</view>
             <view class="service-name">就诊记录</view>
