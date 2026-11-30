@@ -1,22 +1,42 @@
 <!--index.wxml-->
 <view class="container">
-  <!-- 用户信息卡片 -->
+  <!-- 用户信息卡片：与个人中心身份卡保持相同的背景、头像和高度规格 -->
   <view class="card user-card" wx:if="{{userInfo}}">
-    <view class="flex-between">
-      <view class="flex">
+    <view class="user-card-main">
+      <view class="user-identity">
         <image class="avatar" src="{{userInfo.avatar}}" mode="aspectFill"></image>
-        <view class="ml-10">
-          <view class="font-bold font-large">{{userInfo.name}}</view>
-          <view class="text-muted mt-10">
-            <text class="badge badge-primary">{{userInfo.memberLevel.name}}</text>
+        <view class="user-copy">
+          <view class="user-name">{{userInfo.name}}</view>
+          <view class="user-meta">
+            <text class="user-level">{{userInfo.memberLevel.name}}</text>
           </view>
         </view>
       </view>
-      <view class="text-right">
-        <view class="text-muted font-small">账户余额</view>
+      <view class="user-balance">
+        <view class="user-balance-label">账户余额</view>
         <!-- 直接展示钱包余额；此前用「折扣率是否为 1」反推出 0.00/待充值，是假数据 -->
-        <view class="font-bold text-primary">¥{{userInfo.balance}}</view>
+        <view class="user-balance-value">¥{{userInfo.balance}}</view>
       </view>
+    </view>
+  </view>
+
+  <!-- 未登录入口占用与原用户卡片相同的位置和高度，避免登录前后页面跳动 -->
+  <view class="card user-card guest-card" wx:else>
+    <view class="user-card-main">
+      <view class="guest-avatar">登录</view>
+      <view class="guest-copy">
+        <view class="user-name">欢迎使用牙科门诊</view>
+        <view class="guest-subtitle {{loginError ? 'has-error' : ''}}">
+          {{loginError || '登录后享受预约、余额与会员权益'}}
+        </view>
+      </view>
+      <button
+        class="guest-login-btn"
+        loading="{{loading}}"
+        disabled="{{loading}}"
+        open-type="getPhoneNumber"
+        bindgetphonenumber="onGetPhoneNumber"
+      >{{loading ? '登录中' : '微信登录'}}</button>
     </view>
   </view>
 
@@ -79,8 +99,10 @@
     <view class="hospital-intro-summary">{{hospitalIntro.summary}}</view>
     <view class="hospital-intro-highlights">
       <view class="hospital-intro-highlight" wx:for="{{hospitalIntro.highlights}}" wx:key="id">
-        <view class="hospital-intro-highlight-icon">{{item.icon}}</view>
-        <view class="hospital-intro-highlight-name">{{item.name}}</view>
+        <view class="hospital-intro-highlight-title">
+          <text class="hospital-intro-highlight-icon">{{item.icon}}</text>
+          <text class="hospital-intro-highlight-name">{{item.name}}</text>
+        </view>
         <view class="hospital-intro-highlight-desc">{{item.desc}}</view>
       </view>
     </view>
@@ -107,30 +129,24 @@
           <image wx:if="{{item.image}}" class="clinic-image" src="{{item.image}}" mode="aspectFill"></image>
           <view wx:else class="clinic-image-placeholder">门店</view>
         </view>
-        <view class="clinic-info">
-          <view class="clinic-name font-bold">{{item.name}}</view>
-          <view class="clinic-address text-muted font-small">{{item.address}}</view>
-          <view class="clinic-hours text-muted font-small">营业日：{{item.businessDayText}}</view>
-          <view class="clinic-hours text-muted font-small">营业时间：{{item.businessHours}}</view>
-        </view>
-        <view class="clinic-meta">
-          <view class="clinic-distance text-primary" wx:if="{{item.distanceText}}">
-            {{item.distanceText}}
+        <view class="clinic-body">
+          <view class="clinic-top">
+            <view class="clinic-name font-bold">{{item.name}}</view>
+            <view class="clinic-meta">
+              <view class="clinic-distance text-primary" wx:if="{{item.distanceText}}">
+                {{item.distanceText}}
+              </view>
+              <view
+                class="clinic-status {{item.openStatusText === '今日休息' || item.openStatusText === '今日已结束' ? 'is-closed' : ''}}"
+              >{{item.openStatusText}}</view>
+            </view>
           </view>
-          <view
-            class="clinic-status {{item.openStatusText === '今日休息' || item.openStatusText === '今日已结束' ? 'is-closed' : ''}}"
-          >{{item.openStatusText}}</view>
+          <view class="clinic-address text-muted font-small">{{item.address}}</view>
+          <view class="clinic-hours text-muted font-small">
+            营业日：{{item.businessDayText}} · {{item.businessHours}}
+          </view>
         </view>
       </view>
     </view>
-  </view>
-
-  <!-- 未登录提示 -->
-  <view class="empty-state" wx:if="{{!userInfo && !loading}}">
-    <view class="font-large mb-20">欢迎使用牙科门诊</view>
-    <view class="text-muted mb-20">请先登录后享受完整服务</view>
-    <button class="btn-primary" loading="{{loading}}" disabled="{{loading}}" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber">{{loading ? '登录中...' : '微信一键登录'}}</button>
-    <!-- 登录失败原因：页面直接输出，方便截图排查 -->
-    <view class="login-error" wx:if="{{loginError}}">{{loginError}}</view>
   </view>
 </view>
