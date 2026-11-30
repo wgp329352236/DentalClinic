@@ -55,8 +55,8 @@ Page({
     // 写图片路径等于渲染一个裂图；emoji 无需额外资源即可显示
     quickActions: [
       { id: 'appointment', name: '预约挂号', icon: '📅', path: '/pages/appointment/appointment' },
-      { id: 'recharge', name: '充值', icon: '💰', path: '/pages/recharge/recharge' },
-      { id: 'points', name: '积分兑换', icon: '🎁', path: '/pages/points/points' },
+      { id: 'recharge', name: '账户充值', icon: '💰', path: '/pages/recharge/recharge' },
+      { id: 'points', name: '积分兑换', icon: '🎁', path: '/pages/mall/mall' },
       { id: 'referral', name: '推荐好友', icon: '👥', path: '/pages/referral/referral' }
     ],
     loading: false,

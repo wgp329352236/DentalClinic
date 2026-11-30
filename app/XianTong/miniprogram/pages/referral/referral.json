@@ -1,4 +1,6 @@
 {
   "usingComponents": {},
-  "navigationBarTitleText": "推荐好友"
+  "navigationBarTitleText": "推荐好友",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
 }

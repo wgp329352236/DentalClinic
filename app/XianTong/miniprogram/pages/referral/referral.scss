@@ -1,120 +1,667 @@
 /* pages/referral/referral.scss */
 
-.referral-card {
-  background: linear-gradient(135deg, #722ed1, #531dab);
+.referral-page {
+  padding-bottom: 36rpx;
+}
+
+/* ---------- 邀请主卡 ---------- */
+.referral-hero {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 20rpx;
+  padding: 28rpx 26rpx 24rpx;
+  border-radius: 26rpx;
   color: #fff;
+  background: linear-gradient(135deg, #7c4dff 0%, #5b2bd6 55%, #4a21b8 100%);
+  box-shadow: 0 14rpx 30rpx rgba(91, 43, 214, 0.24);
 }
 
-.referral-title {
-  font-size: 36rpx;
+.hero-glow {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+  pointer-events: none;
 }
 
-.stats-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx 0;
-  justify-content: space-around;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid rgba(255, 255, 255, 0.2);
-}
-
-.stat-item {
-  width: 50%;
-  text-align: center;
-}
-
-.stat-value {
-  font-size: 40rpx;
-  font-weight: bold;
-}
-
-.stat-label {
-  font-size: 24rpx;
-  opacity: 0.7;
-}
-
-.referral-code-section {
-  text-align: center;
-  padding: 20rpx 0;
-}
-
-.referral-code {
-  font-size: 40rpx;
-  font-weight: bold;
-  letter-spacing: 4rpx;
-  background: rgba(255, 255, 255, 0.2);
-  padding: 16rpx;
-  border-radius: 8rpx;
-  margin-top: 10rpx;
-}
-
-.pending-rewards {
-  display: inline-flex;
-  align-items: center;
-  margin-top: 16rpx;
-  padding: 8rpx 18rpx;
-  border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.18);
-  font-size: 24rpx;
-  opacity: 0.9;
-}
-
-.pending-count {
-  margin: 0 6rpx;
-  font-size: 30rpx;
-  font-weight: bold;
-}
-
-.qrcode-section {
-  display: flex;
-  justify-content: center;
-  padding: 10rpx 0 20rpx;
-}
-
-.referral-qrcode {
+.hero-glow-one {
+  top: -120rpx;
+  right: -90rpx;
   width: 280rpx;
-  border-radius: 12rpx;
-  background: #fff;
+  height: 280rpx;
 }
 
-.action-buttons {
-  padding: 20rpx 0;
+.hero-glow-two {
+  bottom: -100rpx;
+  left: -100rpx;
+  width: 220rpx;
+  height: 220rpx;
+}
+
+.hero-eyebrow {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding: 4rpx 12rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.28);
+  border-radius: 999rpx;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 20rpx;
+  line-height: 1.4;
+}
+
+.hero-title {
+  position: relative;
+  z-index: 1;
+  margin-top: 14rpx;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 1rpx;
+}
+
+.hero-subtitle {
+  position: relative;
+  z-index: 1;
+  margin-top: 6rpx;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 22rpx;
+  line-height: 1.55;
+}
+
+.hero-stats {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  margin-top: 22rpx;
+  padding: 18rpx 0;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.16);
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.16);
+}
+
+.hero-stat {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.hero-stat-value {
+  font-size: 36rpx;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-stat-label {
+  margin-top: 3rpx;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 19rpx;
+  line-height: 1.35;
+}
+
+.hero-stat-divider {
+  width: 1rpx;
+  height: 44rpx;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.earned-summary {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 16rpx;
+  padding: 10rpx 14rpx;
+  border-radius: 12rpx;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.earned-label {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 20rpx;
+}
+
+.earned-values {
+  display: flex;
+  align-items: center;
+  gap: 7rpx;
+  min-width: 0;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.earned-points {
+  color: #fff1a8;
+}
+
+.earned-divider {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.earned-balance {
+  color: #c5f7a8;
+}
+
+.referral-code-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 18rpx;
+  padding: 16rpx 18rpx;
+  border: 1rpx dashed rgba(255, 255, 255, 0.36);
+  border-radius: 15rpx;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.referral-code-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.referral-code-label {
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 19rpx;
+  line-height: 1.35;
+}
+
+.referral-code-value {
+  margin-top: 3rpx;
+  overflow: hidden;
+  color: #fff;
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 3rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy-code-btn {
+  flex-shrink: 0;
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  color: #5b2bd6;
+  background: #fff;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hero-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+button.share-primary,
+button.share-secondary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 72rpx;
+  margin: 0;
+  padding: 0;
+  border-radius: 36rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 72rpx;
+}
+
+button.share-primary::after,
+button.share-secondary::after {
+  border: none;
+}
+
+button.share-primary {
+  color: #5b2bd6;
+  background: #fff;
+  box-shadow: 0 8rpx 18rpx rgba(35, 12, 98, 0.18);
+}
+
+button.share-secondary {
+  border: 1rpx solid rgba(255, 255, 255, 0.55);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+button.share-primary:active,
+button.share-secondary:active {
+  opacity: 0.82;
+}
+
+.qr-tip {
+  position: relative;
+  z-index: 1;
+  margin-top: 12rpx;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 19rpx;
+  line-height: 1.45;
+  text-align: center;
+}
+
+/* ---------- 通用卡片标题 ---------- */
+.card-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18rpx;
 }
 
 .section-title {
-  font-size: 30rpx;
-  font-weight: bold;
-  margin-bottom: 20rpx;
+  color: #262626;
+  font-size: 29rpx;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
-.rules-list {
-  /* 无额外样式 */
+.section-subtitle {
+  margin-top: 4rpx;
+  color: #999;
+  font-size: 21rpx;
+  line-height: 1.45;
+}
+
+.section-badge {
+  flex-shrink: 0;
+  padding: 4rpx 11rpx;
+  border-radius: 999rpx;
+  color: #5b2bd6;
+  background: #f0eaff;
+  font-size: 19rpx;
+  line-height: 1.4;
+}
+
+/* ---------- 小程序码 ---------- */
+.qr-card {
+  text-align: center;
+}
+
+.referral-qrcode {
+  width: 258rpx;
+  margin-top: 16rpx;
+  border-radius: 14rpx;
+  background: #fff;
+}
+
+/* ---------- 奖励规则 ---------- */
+.reward-flow {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 24rpx;
+}
+
+.reward-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.reward-step-index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42rpx;
+  height: 42rpx;
+  border-radius: 50%;
+  color: #5b2bd6;
+  background: #efe8ff;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.reward-step-title {
+  margin-top: 8rpx;
+  color: #434343;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.reward-step-desc {
+  margin-top: 3rpx;
+  color: #999;
+  font-size: 18rpx;
+  line-height: 1.4;
+}
+
+.reward-step-line {
+  width: 34rpx;
+  height: 1rpx;
+  flex-shrink: 0;
+  margin-top: 21rpx;
+  background: #e6dcff;
+}
+
+.rules-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  margin-top: 22rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #f1f1f1;
+  color: #5b2bd6;
+  font-size: 21rpx;
+  line-height: 1.4;
+}
+
+.rules-arrow {
+  font-size: 30rpx;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.rules-arrow.expanded {
+  transform: rotate(90deg);
+}
+
+.rules-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 18rpx;
 }
 
 .rule-item {
   display: flex;
   align-items: flex-start;
-  margin-bottom: 20rpx;
+  gap: 14rpx;
 }
 
 .rule-icon {
-  font-size: 40rpx;
-  margin-right: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54rpx;
+  height: 54rpx;
+  flex: 0 0 54rpx;
+  border-radius: 14rpx;
+  font-size: 25rpx;
+  line-height: 1;
+}
+
+.rule-icon-purple {
+  background: #f3edff;
+}
+
+.rule-icon-orange {
+  background: #fff7e6;
+}
+
+.rule-icon-blue {
+  background: #eaf4ff;
+}
+
+.rule-icon-gold {
+  background: #fffbe6;
 }
 
 .rule-content {
   flex: 1;
+  min-width: 0;
 }
 
 .rule-title {
-  margin-bottom: 4rpx;
+  color: #434343;
+  font-size: 23rpx;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.record-item {
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid #f0f0f0;
+.rule-desc {
+  margin-top: 3rpx;
+  color: #8c8c8c;
+  font-size: 20rpx;
+  line-height: 1.55;
 }
 
-.record-item:last-child {
+.rule-limit {
+  display: flex;
+  align-items: flex-start;
+  gap: 8rpx;
+  margin-top: 2rpx;
+  padding: 12rpx 14rpx;
+  border-radius: 12rpx;
+  color: #ad6800;
+  background: #fffbe6;
+  font-size: 20rpx;
+  line-height: 1.5;
+}
+
+.rule-limit-icon {
+  flex-shrink: 0;
+  line-height: 1.5;
+}
+
+/* ---------- 奖励记录 ---------- */
+.records-card {
+  margin-bottom: 0;
+}
+
+.reward-records {
+  margin-top: 18rpx;
+}
+
+.reward-record {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 17rpx 0;
+  border-bottom: 1rpx solid #f1f2f4;
+}
+
+.reward-record:last-child {
   border-bottom: none;
+}
+
+.reward-type-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58rpx;
+  height: 58rpx;
+  flex: 0 0 58rpx;
+  border-radius: 16rpx;
+  background: #f0eaff;
+  font-size: 27rpx;
+  line-height: 1;
+}
+
+.reward-type-first_consumption {
+  background: #fff7e6;
+}
+
+.reward-type-ongoing {
+  background: #eaf4ff;
+}
+
+.reward-type-tier {
+  background: #fffbe6;
+}
+
+.reward-record-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.reward-record-title {
+  overflow: hidden;
+  color: #434343;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reward-person {
+  color: #999;
+  font-weight: 400;
+}
+
+.reward-record-date {
+  margin-top: 3rpx;
+  color: #aaa;
+  font-size: 18rpx;
+  line-height: 1.4;
+}
+
+.reward-record-value {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.reward-amount {
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.reward-amount.issued {
+  color: #389e0d;
+}
+
+.reward-amount.pending {
+  color: #d46b08;
+}
+
+.reward-status {
+  margin-top: 3rpx;
+  font-size: 18rpx;
+  line-height: 1.35;
+}
+
+.reward-status.issued {
+  color: #999;
+}
+
+.reward-status.pending {
+  color: #d46b08;
+}
+
+.records-toggle {
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid #f1f1f1;
+  color: #5b2bd6;
+  font-size: 21rpx;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.records-empty {
+  padding: 38rpx 20rpx 12rpx;
+  text-align: center;
+}
+
+/* ---------- 骨架屏 / 空状态 ---------- */
+.referral-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.referral-hero-skeleton {
+  padding: 32rpx 26rpx;
+  border-radius: 26rpx;
+  background: #eeeaf8;
+}
+
+.skeleton-line,
+.skeleton-stat,
+.skeleton-code,
+.skeleton-row {
+  border-radius: 10rpx;
+  background: rgba(255, 255, 255, 0.68);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-title {
+  width: 55%;
+  height: 34rpx;
+}
+
+.skeleton-subtitle {
+  width: 78%;
+  height: 20rpx;
+  margin-top: 12rpx;
+}
+
+.skeleton-stats {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 22rpx;
+}
+
+.skeleton-stat {
+  height: 64rpx;
+  flex: 1;
+}
+
+.skeleton-code {
+  height: 76rpx;
+  margin-top: 18rpx;
+}
+
+.skeleton-list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.skeleton-row {
+  height: 52rpx;
+  background: #f1f2f5;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.empty-card {
+  padding: 76rpx 30rpx 52rpx;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 54rpx;
+  line-height: 1;
+}
+
+.empty-title {
+  margin-top: 16rpx;
+  color: #434343;
+  font-size: 27rpx;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.empty-desc {
+  max-width: 520rpx;
+  margin: 8rpx auto 0;
+  color: #999;
+  font-size: 21rpx;
+  line-height: 1.55;
+}
+
+button.empty-action {
+  width: 280rpx;
+  margin: 24rpx auto 0;
+  font-size: 24rpx;
 }

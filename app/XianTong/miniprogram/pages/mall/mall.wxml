@@ -1,12 +1,22 @@
 <!--pages/mall/mall.wxml-->
 <view class="container mall-page">
-  <!-- 积分余额头 -->
-  <view class="balance-header">
-    <view class="balance-copy">
-      <view class="balance-label">可用积分</view>
-      <view class="balance-value">{{pointsBalance}}</view>
+  <!-- 积分资产：余额与赚积分入口集中展示 -->
+  <view class="points-hero">
+    <view class="points-glow points-glow-one"></view>
+    <view class="points-glow points-glow-two"></view>
+    <view class="points-hero-head">
+      <view>
+        <view class="points-eyebrow">积分中心</view>
+        <view class="points-label">可用积分</view>
+        <view class="points-value">{{balanceLoaded ? pointsBalance : '--'}}</view>
+      </view>
+      <view class="points-star">⭐</view>
     </view>
-    <view class="balance-icon">⭐</view>
+    <view class="points-hint">积分可兑换到店服务或精选实物礼遇</view>
+    <view class="points-actions">
+      <view class="points-action primary" bindtap="goToPoints">积分明细</view>
+      <view class="points-action secondary" bindtap="goToReferral">推荐赚积分</view>
+    </view>
   </view>
 
   <!-- Tab 切换 -->
@@ -15,59 +25,138 @@
       class="tab-item {{activeTab === 'goods' ? 'tab-active' : ''}}"
       data-tab="goods"
       bindtap="onTabChange"
-    >积分兑换</view>
+      aria-role="button"
+      aria-label="查看积分兑换商品，共 {{goodsCount}} 件"
+    >
+      <text>积分兑换</text>
+      <text class="tab-count">{{goodsCount}}</text>
+    </view>
     <view
       class="tab-item {{activeTab === 'orders' ? 'tab-active' : ''}}"
       data-tab="orders"
       bindtap="onTabChange"
-    >兑换记录</view>
+      aria-role="button"
+      aria-label="查看兑换记录，共 {{ordersCount}} 条"
+    >
+      <text>兑换记录</text>
+      <text class="tab-count">{{ordersCount}}</text>
+    </view>
+  </view>
+
+  <!-- 商品筛选 -->
+  <view class="filter-row" wx:if="{{activeTab === 'goods' && !loading}}">
+    <view
+      class="filter-chip {{activeFilter === item.key ? 'active' : ''}}"
+      wx:for="{{filterOptions}}"
+      wx:key="key"
+      data-filter="{{item.key}}"
+      bindtap="onFilterChange"
+    >
+      {{item.name}} <text class="filter-count">{{item.count}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="mall-skeletons">
+    <view class="goods-skeleton" wx:for="{{[1, 2, 3]}}" wx:key="*this">
+      <view class="skeleton-cover"></view>
+      <view class="skeleton-copy">
+        <view class="skeleton-line skeleton-line-title"></view>
+        <view class="skeleton-line"></view>
+        <view class="skeleton-line skeleton-line-short"></view>
+        <view class="skeleton-button"></view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:elif="{{loadError}}" class="card empty-card">
+    <view class="empty-icon">📡</view>
+    <view class="empty-title">{{activeTab === 'orders' ? '兑换记录加载失败' : '积分商品加载失败'}}</view>
+    <view class="empty-desc">请检查网络后重新加载</view>
+    <button class="btn-outline empty-action" bindtap="retryLoad">重新加载</button>
   </view>
 
   <!-- 商品列表 -->
-  <view class="goods-list" wx:if="{{activeTab === 'goods' && goods.length > 0}}">
-    <view class="goods-card" wx:for="{{goods}}" wx:key="id">
-      <image class="goods-cover" src="{{item.coverImageResolved}}" mode="aspectFill" wx:if="{{item.coverImage}}"></image>
-      <view class="goods-cover goods-cover-placeholder" wx:else>🎁</view>
+  <view wx:elif="{{activeTab === 'goods' && visibleGoods.length > 0}}" class="goods-list">
+    <view class="goods-card" wx:for="{{visibleGoods}}" wx:key="id">
+      <image
+        class="goods-cover"
+        src="{{item.coverImageResolved}}"
+        mode="aspectFill"
+        wx:if="{{item.coverImage}}"
+      ></image>
+      <view class="goods-cover goods-cover-placeholder" wx:else>
+        <text>{{item.goodsType === 'service' ? '🦷' : '🎁'}}</text>
+      </view>
+
       <view class="goods-info">
+        <view class="goods-topline">
+          <view class="goods-type-tag {{item.goodsType === 'service' ? 'service' : 'item'}}">{{item.typeText}}</view>
+          <view class="stock-text {{item.isSoldOut ? 'sold-out' : ''}}">{{item.stockText}}</view>
+        </view>
         <view class="goods-name">{{item.name}}</view>
         <view class="goods-desc" wx:if="{{item.description}}">{{item.description}}</view>
-        <view class="goods-type-tag">{{item.goodsType === 'service' ? '到店服务' : '实物商品'}}</view>
-      </view>
-      <view class="goods-bottom">
-        <view class="goods-points">{{item.pointsPrice}} 积分</view>
-        <button
-          class="btn-exchange"
-          size="mini"
-          data-id="{{item.id}}"
-          bindtap="onExchange"
-          disabled="{{item.remainingStock === 0 || exchanging}}"
-        >
-          {{item.remainingStock === 0 ? '已售罄' : '兑换'}}
-        </button>
+        <view class="goods-bottom">
+          <view class="goods-points-block">
+            <view class="goods-points">{{item.pointsPrice}} <text>积分</text></view>
+            <view class="afford-tip {{item.canAfford ? 'available' : 'short'}}" wx:if="{{!item.isSoldOut}}">
+              {{item.canAfford ? '积分充足' : '积分不足'}}
+            </view>
+          </view>
+          <button
+            class="btn-exchange {{item.canAfford && !item.isSoldOut ? 'available' : 'disabled'}}"
+            size="mini"
+            data-id="{{item.id}}"
+            bindtap="onExchange"
+            disabled="{{item.isSoldOut || !item.canAfford || exchangingId !== null}}"
+          >
+            {{exchangingId === item.id ? '兑换中...' : item.actionText}}
+          </button>
+        </view>
       </view>
     </view>
   </view>
 
-  <view class="empty-state" wx:if="{{activeTab === 'goods' && goods.length === 0 && !loading}}">
-    <view class="empty-text">暂无可兑换商品</view>
+  <view wx:elif="{{activeTab === 'goods'}}" class="card empty-card">
+    <view class="empty-icon">🎁</view>
+    <view class="empty-title">{{goodsCount === 0 ? '暂无可兑换商品' : '该分类暂无商品'}}</view>
+    <view class="empty-desc">{{goodsCount === 0 ? '积分商城正在准备更多好礼，请稍后再来' : '切换其他分类查看可兑换好礼'}}</view>
+    <button class="btn-primary empty-action" bindtap="goToPoints">查看积分明细</button>
   </view>
 
   <!-- 兑换记录 -->
-  <view class="order-list" wx:if="{{activeTab === 'orders' && orders.length > 0}}">
+  <view wx:elif="{{activeTab === 'orders' && orders.length > 0}}" class="order-list">
     <view class="order-card" wx:for="{{orders}}" wx:key="id">
       <view class="order-header">
         <view class="order-name">{{item.goodsName}}</view>
-        <view class="order-status {{item.status === 'unused' ? 'status-unused' : 'status-used'}}">{{item.statusText}}</view>
+        <view class="order-status status-{{item.statusClass}}">{{item.statusText}}</view>
       </view>
-      <view class="order-code">核销码：{{item.redeemCode}}</view>
-      <view class="order-meta">
+      <view class="order-meta-row">
         <text>消耗 {{item.pointsCost}} 积分</text>
-        <text>{{item.createdAt}}</text>
+        <text>{{item.createdAtText}}</text>
+      </view>
+      <view class="redeem-code-panel {{item.statusClass === 'used' ? 'is-used' : ''}}">
+        <view class="redeem-code-copy">
+          <view class="redeem-code-label">核销码</view>
+          <view class="redeem-code-value">{{item.redeemCode}}</view>
+        </view>
+        <view
+          wx:if="{{item.statusClass === 'unused'}}"
+          class="copy-code-btn {{item.statusClass === 'used' ? 'disabled' : ''}}"
+          data-code="{{item.redeemCode}}"
+          bindtap="copyRedeemCode"
+        >复制</view>
+        <view wx:else class="copy-code-btn disabled">已失效</view>
+      </view>
+      <view class="order-tip">
+        {{item.statusClass === 'unused' ? '请到店出示此核销码，工作人员核销后生效' : '该兑换码已完成核销'}}
       </view>
     </view>
   </view>
 
-  <view class="empty-state" wx:if="{{activeTab === 'orders' && orders.length === 0 && !loading}}">
-    <view class="empty-text">暂无兑换记录</view>
+  <view wx:elif="{{activeTab === 'orders'}}" class="card empty-card">
+    <view class="empty-icon">🧾</view>
+    <view class="empty-title">暂无兑换记录</view>
+    <view class="empty-desc">选择心仪好礼完成兑换后，核销码会显示在这里</view>
+    <button class="btn-primary empty-action" data-tab="goods" bindtap="onTabChange">去兑换好礼</button>
   </view>
 </view>
