@@ -44,7 +44,7 @@ Authorization: Bearer <user_token>
         "wechatPaid": 0.0,
         "pointsEarned": 50,
         "description": "树脂补牙费用",
-        "clinicName": "阳光口腔门诊",
+        "clinicName": "赵西儒口腔旗舰店",
         "appointmentDate": "2026-09-05",
         "doctorName": "张医生",
         "departmentName": "口腔检查",

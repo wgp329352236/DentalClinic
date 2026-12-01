@@ -45,7 +45,7 @@ curl -X GET "http://localhost:8080/api/admin/appointments/7" \
       "userName": null,
       "userPhone": null,
       "clinicId": 1,
-      "clinicName": "阳光口腔门诊",
+      "clinicName": "赵西儒口腔旗舰店",
       "doctorId": 1,
       "doctorName": "张医生",
       "departmentId": 1,

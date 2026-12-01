@@ -86,7 +86,7 @@ Authorization: Bearer <user_token>
     "startTime": "10:00",
     "endTime": "10:30",
     "clinicName": "朝阳门诊",
-    "clinicAddress": "北京市朝阳区xxx路xxx号",
+    "clinicAddress": "河南省濮阳市台前县",
     "doctorName": "张医生",
     "doctorTitle": "主治医师",
     "doctorIntroduction": "擅长口腔修复、种植牙...",

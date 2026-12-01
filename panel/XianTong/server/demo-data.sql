@@ -20,17 +20,19 @@
 -- ---------- 1. 门店 ----------
 INSERT INTO clinic (name, address, phone, open_time, close_time, business_days, description, cover_image, status, sort_order)
 SELECT v.name, v.address, v.phone, v.open_time, v.close_time, '1,2,3,4,5,6,7',
-       v.description, v.cover_image, 1, v.sort_order
+       v.description, NULL, 1, v.sort_order
 FROM (VALUES
-    ('牙科门诊（总店）', '北京市朝阳区建国路88号', '010-12345678', '09:00', '18:00',
-     '总店，含正畸、种植与儿童齿科', '/images/clinic1.jpg', 1),
-    ('牙科门诊（分店A）', '北京市海淀区中关村大街100号', '010-87654321', '09:00', '18:00',
-     '中关村店，主打正畸与种植', '/images/clinic2.jpg', 2),
-    ('牙科门诊（分店B）', '北京市西城区金融街7号长安中心1层', '010-55667788', '09:00', '19:00',
-     '金融街店，营业至 19:00', '/images/clinic3.jpg', 3),
-    ('儿童齿科中心（望京店）', '北京市朝阳区望京SOHO T1 座 3 层', '010-66778899', '09:00', '17:30',
-     '专注儿童口腔预防与早期矫治', '/images/clinic4.jpg', 4)
-) AS v(name, address, phone, open_time, close_time, description, cover_image, sort_order)
+    ('赵西儒口腔旗舰店', '河南省濮阳市台前县', '400-000-0000', '08:30', '18:00',
+     '旗舰店 · 500 平方米、8 台牙椅，配备全数字化诊疗系统，区域标杆门诊。', 1),
+    ('文峰宪同口腔门诊部', '河南省安阳市文峰区', '400-000-0000', '08:30', '18:00',
+     '城市核心区门诊 · 300 平方米、6 台牙椅。', 2),
+    ('龙安宪同口腔诊所', '河南省安阳市龙安区园中东门', '400-000-0000', '08:30', '18:00',
+     '园中东门 · 300 平方米、6 台牙椅。', 3),
+    ('赵氏精工齿科·孙口店', '河南省濮阳市台前县孙口工业新区', '400-000-0000', '08:30', '18:00',
+     '孙口工业新区，品牌技术升级的起点。', 4),
+    ('阳谷寿张店', '山东省聊城市阳谷县寿张镇', '400-000-0000', '08:30', '18:00',
+     '寿张镇，1976 年品牌发源地。', 5)
+) AS v(name, address, phone, open_time, close_time, description, sort_order)
 WHERE NOT EXISTS (SELECT 1 FROM clinic c WHERE c.name = v.name);
 
 -- ---------- 2. 科室（每个门店一套，预约页按门店过滤） ----------
@@ -46,7 +48,7 @@ CROSS JOIN (VALUES
     ('牙周治疗', '牙龈炎、牙周炎系统治疗与维护'),
     ('儿童齿科', '涂氟、窝沟封闭、乳牙治疗')
 ) AS v(name, description)
-WHERE c.name IN ('牙科门诊（总店）', '牙科门诊（分店A）', '牙科门诊（分店B）', '儿童齿科中心（望京店）')
+WHERE c.name IN ('赵西儒口腔旗舰店', '文峰宪同口腔门诊部', '龙安宪同口腔诊所', '赵氏精工齿科·孙口店', '阳谷寿张店')
   AND NOT EXISTS (SELECT 1 FROM department d WHERE d.clinic_id = c.id AND d.name = v.name);
 
 -- ---------- 3. 医生 ----------
@@ -76,20 +78,20 @@ WHERE NOT EXISTS (SELECT 1 FROM doctor d WHERE d.name = v.name);
 INSERT INTO doctor_clinic_rel (doctor_id, clinic_id, is_primary)
 SELECT d.id, c.id, CASE WHEN v.primary_clinic = v.clinic_name THEN 1 ELSE 0 END
 FROM (VALUES
-    ('张伟', '牙科门诊（总店）', '牙科门诊（总店）'),
-    ('李静', '牙科门诊（总店）', '牙科门诊（总店）'),
-    ('李静', '牙科门诊（分店A）', '牙科门诊（总店）'),
-    ('王强', '牙科门诊（分店A）', '牙科门诊（分店A）'),
-    ('王强', '牙科门诊（分店B）', '牙科门诊（分店A）'),
-    ('陈晓', '牙科门诊（总店）', '牙科门诊（总店）'),
-    ('陈晓', '儿童齿科中心（望京店）', '牙科门诊（总店）'),
-    ('刘敏', '牙科门诊（分店A）', '牙科门诊（分店A）'),
-    ('赵磊', '牙科门诊（总店）', '牙科门诊（总店）'),
-    ('赵磊', '牙科门诊（分店B）', '牙科门诊（总店）'),
-    ('孙悦', '儿童齿科中心（望京店）', '儿童齿科中心（望京店）'),
-    ('周涛', '牙科门诊（总店）', '牙科门诊（总店）'),
-    ('周涛', '牙科门诊（分店A）', '牙科门诊（总店）'),
-    ('周涛', '牙科门诊（分店B）', '牙科门诊（总店）')
+    ('张伟', '赵西儒口腔旗舰店', '赵西儒口腔旗舰店'),
+    ('李静', '赵西儒口腔旗舰店', '赵西儒口腔旗舰店'),
+    ('李静', '文峰宪同口腔门诊部', '赵西儒口腔旗舰店'),
+    ('王强', '文峰宪同口腔门诊部', '文峰宪同口腔门诊部'),
+    ('王强', '龙安宪同口腔诊所', '文峰宪同口腔门诊部'),
+    ('陈晓', '赵西儒口腔旗舰店', '赵西儒口腔旗舰店'),
+    ('陈晓', '赵氏精工齿科·孙口店', '赵西儒口腔旗舰店'),
+    ('刘敏', '文峰宪同口腔门诊部', '文峰宪同口腔门诊部'),
+    ('赵磊', '赵西儒口腔旗舰店', '赵西儒口腔旗舰店'),
+    ('赵磊', '龙安宪同口腔诊所', '赵西儒口腔旗舰店'),
+    ('孙悦', '赵氏精工齿科·孙口店', '赵氏精工齿科·孙口店'),
+    ('周涛', '赵西儒口腔旗舰店', '赵西儒口腔旗舰店'),
+    ('周涛', '文峰宪同口腔门诊部', '赵西儒口腔旗舰店'),
+    ('周涛', '龙安宪同口腔诊所', '赵西儒口腔旗舰店')
 ) AS v(doctor_name, clinic_name, primary_clinic)
 JOIN doctor d ON d.name = v.doctor_name
 JOIN clinic c ON c.name = v.clinic_name
@@ -145,7 +147,7 @@ WHERE NOT EXISTS (SELECT 1 FROM "user" u WHERE u.openid = 'mock_openid_demo');
 INSERT INTO customer_clinic_relation (user_id, clinic_id, first_visit_at, last_visit_at, source)
 SELECT u.id, c.id, NOW(), NOW(), 'manual'
 FROM "user" u, clinic c
-WHERE u.openid = 'mock_openid_demo' AND c.name = '牙科门诊（总店）'
+WHERE u.openid = 'mock_openid_demo' AND c.name = '赵西儒口腔旗舰店'
 ON CONFLICT (user_id, clinic_id) DO NOTHING;
 
 DO $$
@@ -200,7 +202,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM recharge_record WHERE user_id = uid) THEN
         INSERT INTO recharge_record (user_id, clinic_id, amount, bonus_amount, payment_method, status, paid_at, created_at)
         SELECT uid,
-               (SELECT id FROM clinic WHERE name = '牙科门诊（总店）'),
+               (SELECT id FROM clinic WHERE name = '赵西儒口腔旗舰店'),
                v.amount, v.bonus_amount, 'wechat', v.status, v.paid_at, v.created_at
         FROM (VALUES
             (3000.00, 450.00, 'success', NOW() - INTERVAL '30 days', NOW() - INTERVAL '30 days'),
@@ -243,45 +245,45 @@ BEGIN
                v.start_time, v.end_time, v.status, v.arrived_at, v.completed_at,
                v.cancel_reason, v.diagnosis, v.treatment_plan, v.remark, v.created_at
         FROM (VALUES
-            ('牙科门诊（总店）', '张伟', '洗牙', 0, '09:30', '10:00', 'confirmed',
+            ('赵西儒口腔旗舰店', '张伟', '洗牙', 0, '09:30', '10:00', 'confirmed',
              NULL::timestamp, NULL::timestamp, NULL::text, NULL::text, NULL::text,
              '牙龈易出血，请安排温和洁牙', NOW() - INTERVAL '3 days'),
-            ('牙科门诊（分店A）', '李静', '正畸', 1, '10:00', '10:30', 'pending',
+            ('文峰宪同口腔门诊部', '李静', '正畸', 1, '10:00', '10:30', 'pending',
              NULL, NULL, NULL, NULL, NULL, NULL, NOW() - INTERVAL '1 days'),
-            ('牙科门诊（总店）', '张伟', '补牙', 2, '14:30', '15:30', 'confirmed',
+            ('赵西儒口腔旗舰店', '张伟', '补牙', 2, '14:30', '15:30', 'confirmed',
              NULL, NULL, NULL, NULL, NULL, NULL, NOW() - INTERVAL '2 days'),
-            ('牙科门诊（总店）', '周涛', '种植', 0, '08:30', '09:00', 'arrived',
+            ('赵西儒口腔旗舰店', '周涛', '种植', 0, '08:30', '09:00', 'arrived',
              NOW() - INTERVAL '2 hours', NULL, NULL, NULL, NULL, NULL, NOW() - INTERVAL '5 days'),
-            ('牙科门诊（分店B）', '赵磊', '牙周治疗', 4, '16:00', '16:30', 'pending',
+            ('龙安宪同口腔诊所', '赵磊', '牙周治疗', 4, '16:00', '16:30', 'pending',
              NULL, NULL, NULL, NULL, NULL, NULL, NOW() - INTERVAL '1 days'),
-            ('牙科门诊（总店）', '张伟', '口腔检查', -6, '09:00', '09:30', 'completed',
+            ('赵西儒口腔旗舰店', '张伟', '口腔检查', -6, '09:00', '09:30', 'completed',
              NOW() - INTERVAL '6 days 1 hour', NOW() - INTERVAL '6 days' - INTERVAL '20 minutes',
              NULL, '牙列基本整齐，下颌前牙区牙结石Ⅰ度，牙龈轻度炎症',
              '建议每半年洁牙一次，日常使用牙线并采用巴氏刷牙法',
              '患者对冷刺激略敏感，已告知观察', NOW() - INTERVAL '9 days'),
-            ('牙科门诊（分店A）', '刘敏', '补牙', -20, '15:00', '16:00', 'completed',
+            ('文峰宪同口腔门诊部', '刘敏', '补牙', -20, '15:00', '16:00', 'completed',
              NOW() - INTERVAL '20 days 1 hour', NOW() - INTERVAL '20 days' + INTERVAL '5 minutes',
              NULL, '左下第一磨牙深龋，牙髓活力正常',
              '去腐后树脂充填，1个月后复查；若出现自发痛需根管治疗',
              NULL, NOW() - INTERVAL '25 days'),
-            ('牙科门诊（总店）', '周涛', '种植', -45, '10:30', '12:00', 'completed',
+            ('赵西儒口腔旗舰店', '周涛', '种植', -45, '10:30', '12:00', 'completed',
              NOW() - INTERVAL '45 days 1 hour', NOW() - INTERVAL '45 days' + INTERVAL '10 minutes',
              NULL, '右下第一磨牙缺失3个月，牙槽骨高度可，骨密度尚可',
              '一期植入种植体，3个月后行二期基台连接，再2周后冠修复',
              '术后24小时内避免漱口与患侧咀嚼', NOW() - INTERVAL '48 days'),
-            ('儿童齿科中心（望京店）', '陈晓', '儿童齿科', -70, '14:00', '14:40', 'completed',
+            ('赵氏精工齿科·孙口店', '陈晓', '儿童齿科', -70, '14:00', '14:40', 'completed',
              NOW() - INTERVAL '70 days 1 hour', NOW() - INTERVAL '70 days' + INTERVAL '15 minutes',
              NULL, '乳磨牙窝沟较深，未见龋坏', '全口涂氟，建议3-6个月复查', NULL, NOW() - INTERVAL '73 days'),
-            ('牙科门诊（总店）', '张伟', '洗牙', -15, '09:00', '09:30', 'no_show',
+            ('赵西儒口腔旗舰店', '张伟', '洗牙', -15, '09:00', '09:30', 'no_show',
              NULL, NULL, NULL, NULL, NULL, NULL, NOW() - INTERVAL '18 days'),
-            ('牙科门诊（分店B）', '赵磊', '牙周治疗', -33, '10:00', '11:00', 'completed',
+            ('龙安宪同口腔诊所', '赵磊', '牙周治疗', -33, '10:00', '11:00', 'completed',
              NOW() - INTERVAL '33 days 1 hour', NOW() - INTERVAL '33 days' + INTERVAL '5 minutes',
              NULL, '全口牙龈红肿，探诊出血明显', '牙周基础治疗后1个月复评', NULL, NOW() - INTERVAL '36 days'),
-            ('儿童齿科中心（望京店）', '孙悦', '儿童齿科', 0, '15:00', '15:30', 'confirmed',
+            ('赵氏精工齿科·孙口店', '孙悦', '儿童齿科', 0, '15:00', '15:30', 'confirmed',
              NULL, NULL, NULL, NULL, NULL, '孩子首次涂氟，请提前告知注意事项', NOW() - INTERVAL '2 days'),
-            ('牙科门诊（总店）', '陈晓', '洗牙', 3, '16:30', '17:00', 'pending',
+            ('赵西儒口腔旗舰店', '陈晓', '洗牙', 3, '16:30', '17:00', 'pending',
              NULL, NULL, NULL, NULL, NULL, NULL, NOW() - INTERVAL '1 days'),
-            ('牙科门诊（分店A）', '李静', '正畸', -13, '09:00', '09:30', 'cancelled',
+            ('文峰宪同口腔门诊部', '李静', '正畸', -13, '09:00', '09:30', 'cancelled',
              NULL, NULL, '行程有变，重新预约', NULL, NULL, NULL, NOW() - INTERVAL '16 days')
         ) AS v(clinic_name, doctor_name, department_name, day_offset, start_time, end_time, status,
                arrived_at, completed_at, cancel_reason, diagnosis, treatment_plan, remark, created_at)
@@ -300,10 +302,10 @@ BEGIN
                v.amount, v.amount, 0.00, v.amount, v.balance_used, v.wechat_paid, v.points_earned,
                'success', 'success', v.description, v.created_at
         FROM (VALUES
-            ('牙科门诊（总店）', 100.00, 100.00, 0.00, 1, '口腔检查费', NOW() - INTERVAL '6 days'),
-            ('牙科门诊（分店A）', 600.00, 500.00, 100.00, 6, '树脂充填（左下第一磨牙）', NOW() - INTERVAL '20 days'),
-            ('牙科门诊（总店）', 3800.00, 3500.00, 300.00, 38, '种植体植入术', NOW() - INTERVAL '45 days'),
-            ('儿童齿科中心（望京店）', 200.00, 200.00, 0.00, 2, '全口涂氟', NOW() - INTERVAL '70 days')
+            ('赵西儒口腔旗舰店', 100.00, 100.00, 0.00, 1, '口腔检查费', NOW() - INTERVAL '6 days'),
+            ('文峰宪同口腔门诊部', 600.00, 500.00, 100.00, 6, '树脂充填（左下第一磨牙）', NOW() - INTERVAL '20 days'),
+            ('赵西儒口腔旗舰店', 3800.00, 3500.00, 300.00, 38, '种植体植入术', NOW() - INTERVAL '45 days'),
+            ('赵氏精工齿科·孙口店', 200.00, 200.00, 0.00, 2, '全口涂氟', NOW() - INTERVAL '70 days')
         ) AS v(clinic_name, amount, balance_used, wechat_paid, points_earned, description, created_at);
     END IF;
 
@@ -337,12 +339,12 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM notification WHERE user_id = uid) THEN
         INSERT INTO notification (user_id, title, content, msg_type, is_read, read_at, created_at)
         VALUES
-            (uid, '预约提醒',   '您今天09:30在牙科门诊（总店）有洗牙预约，到店后请在前台扫码签到', 'system', 0, NULL, NOW() - INTERVAL '2 hours'),
+            (uid, '预约提醒',   '您今天09:30在赵西儒口腔旗舰店有洗牙预约，到店后请在前台扫码签到', 'system', 0, NULL, NOW() - INTERVAL '2 hours'),
             (uid, '活动通知',   '暑期正畸专场：隐形矫正立减2000元，推荐好友再得100积分', 'activity', 0, NULL, NOW() - INTERVAL '2 days'),
             (uid, '签到提醒',   '每日签到可领2积分，连续签到奖励更丰富', 'system', 0, NULL, NOW() - INTERVAL '1 days'),
             (uid, '消费通知',   '您于6天前消费100元，余额支付100元，获得积分1分', 'consumption', 1, NOW() - INTERVAL '6 days', NOW() - INTERVAL '6 days'),
             (uid, '积分兑换',   '您使用500积分兑换了超声波洁牙券，请到店出示核销码', 'consumption', 1, NOW() - INTERVAL '8 days', NOW() - INTERVAL '8 days'),
-            (uid, '预约提醒',   '您在牙科门诊（分店A）的口腔检查预约已取消，如有需要可重新预约', 'system', 1, NOW() - INTERVAL '10 days', NOW() - INTERVAL '10 days'),
+            (uid, '预约提醒',   '您在文峰宪同口腔门诊部的口腔检查预约已取消，如有需要可重新预约', 'system', 1, NOW() - INTERVAL '10 days', NOW() - INTERVAL '10 days'),
             (uid, '充值到账',   '充值3000元已到账，赠送450元，赠送金额可用于全项目消费', 'consumption', 1, NOW() - INTERVAL '30 days', NOW() - INTERVAL '30 days'),
             (uid, '会员日',     '每月8日会员日，洁牙8折并赠送口腔检查一次', 'activity', 1, NOW() - INTERVAL '38 days', NOW() - INTERVAL '38 days');
     END IF;
