@@ -4,6 +4,14 @@
 
 ## 2026-12-01
 
+### 首页 meta 描述本地化并清理过期产物（修改）
+
+- **改了什么**：
+  1. `client/apps/web-antd/index.html` 的 `meta description` 由模板原句 `A Modern Back-end Management System` 改为「DentalClinic 口腔诊所管理后台」，并重新构建产物。
+  2. 删除改名前的过期产物：`client/playwright-report/`、`client/test-results/`、`client/.auth/admin-session.json`（Playwright 登录态快照，下次 `test:e2e` 由 global-setup 自动重建），清空 `panel/XianTong/logs/frontend.log`。
+- **原因**：站点描述仍是模板英文文案；上述产物含改名前的 `Nova BI` 文案，且均已在 gitignore 中，属历史垃圾。
+- **影响范围**：仅首页 meta 描述与本地清理，不涉及业务逻辑；被清理的测试目录会在下次运行测试时重新生成。
+
 ### 管理端应用名被本地缓存覆盖（修复）
 
 - **改了什么**：
