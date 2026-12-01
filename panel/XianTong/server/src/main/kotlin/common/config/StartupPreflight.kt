@@ -171,7 +171,7 @@ object StartupPreflight {
 
         val pay = WechatConfig.pay
         if (!pay.enabled) {
-            val msg = "微信支付配置不完整（WECHAT_MCH_ID / WECHAT_API_V3_KEY / WECHAT_MERCHANT_SERIAL / WECHAT_PRIVATE_KEY(_PATH) / WECHAT_PAY_NOTIFY_URL），充值将模拟支付成功"
+            val msg = "微信支付配置不完整（WECHAT_MCH_ID / WECHAT_API_V3_KEY / WECHAT_MERCHANT_SERIAL / WECHAT_PRIVATE_KEY_PATH / WECHAT_PAY_NOTIFY_URL），充值将模拟支付成功"
             if (GlobalConfig.isProd) errors += "$msg，生产环境必须配置完整支付参数，否则存在虚假入账资损风险"
             else warnings += msg
         } else if (!pay.notifyUrl.startsWith("https://")) {

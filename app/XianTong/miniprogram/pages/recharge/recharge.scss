@@ -212,6 +212,10 @@
 }
 
 .recharge-submit-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
   font-size: 29rpx;
   font-weight: 600;
   line-height: 1;
