@@ -7,7 +7,7 @@ const isDevelopment = process.env.NODE_ENV === 'development';
 const getDefaultPwaOptions = (name: string): Partial<PwaPluginOptions> => ({
   manifest: {
     description:
-      'Nova BI Admin is a modern admin dashboard template based on Vue 3. ',
+      'DentalClinic 口腔诊所管理后台，基于 Vue 3 构建。',
     icons: [
       {
         sizes: '192x192',

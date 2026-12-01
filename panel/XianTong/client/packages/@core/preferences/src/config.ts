@@ -28,7 +28,7 @@ const defaultPreferences: Preferences = {
     layout: 'sidebar-nav',
     locale: 'zh-CN',
     loginExpiredMode: 'page',
-    name: 'Nova BI Admin',
+    name: 'DentalClinic',
     preferencesButtonPosition: 'auto',
     watermark: false,
     watermarkContent: '',

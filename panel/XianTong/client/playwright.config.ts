@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
- * Playwright E2E test configuration for Nova BI Admin Panel.
+ * Playwright E2E test configuration for the DentalClinic admin panel.
  *
  * Prerequisites:
  * - Backend running: APP_ENV=dev ./gradlew run (port 8080)

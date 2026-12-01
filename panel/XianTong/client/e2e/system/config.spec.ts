@@ -41,7 +41,7 @@ const MOCK_CONFIG_RESPONSE = {
         {
           id: 1,
           configKey: 'app.name',
-          configValue: 'Nova BI',
+          configValue: 'DentalClinic',
           configType: 'string',
           category: '基础配置',
           description: '应用名称',
@@ -290,7 +290,7 @@ test.describe('System Config Page - Save and Cancel', () => {
     const valueCell = row.locator('td').nth(3);
     const input = valueCell.locator('.ant-input');
     await input.clear();
-    await input.fill('Nova BI Updated');
+    await input.fill('DentalClinic Updated');
 
     // Click save
     const saveBtn = row.getByRole('button', { name: '保存' });
@@ -302,7 +302,7 @@ test.describe('System Config Page - Save and Cancel', () => {
       .waitFor({ state: 'visible', timeout: 5000 });
 
     // Verify the PUT request was sent with the correct value
-    expect(capturedBody).toHaveProperty('value', 'Nova BI Updated');
+    expect(capturedBody).toHaveProperty('value', 'DentalClinic Updated');
   });
 
   test('should cancel edit without saving changes (Req 15.9)', async ({
@@ -330,7 +330,7 @@ test.describe('System Config Page - Save and Cancel', () => {
 
     // Verify the displayed value is the original (not the modified one)
     const displayedValue = await valueCell.textContent();
-    expect(displayedValue?.trim()).toBe('Nova BI');
+    expect(displayedValue?.trim()).toBe('DentalClinic');
     expect(displayedValue?.trim()).not.toBe('Should Not Be Saved');
   });
 });

@@ -15,7 +15,7 @@ export const VBEN_LOGO_URL =
   'https://unpkg.com/@vbenjs/static-source@0.1.7/source/logo-v1.webp';
 
 /**
- * @zh_CN Nova BI Admin 首页地址
+ * @zh_CN Vben 官方演示站点地址
  */
 export const VBEN_PREVIEW_URL = 'https://www.vben.pro';
 

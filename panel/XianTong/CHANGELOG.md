@@ -4,6 +4,16 @@
 
 ## 2026-12-01
 
+### 管理端应用名统一为 DentalClinic（修改）
+
+- **改了什么**：
+  1. `client/apps/web-antd/.env` 的 `VITE_APP_TITLE` 由 `Nova BI Admin` 改为 `DentalClinic`，同步更新默认可覆写偏好 `preferences/src/config.ts` 的 `app.name`、关于页 `about.vue` 的项目名、`index.html` 关键词与 PWA 描述。
+  2. 构建链路兜底值同步：`internal/vite-config` 的 appTitle 默认值、打包版权头、启动信息打印配置。
+  3. 模板遗留文案清理：`package.json` keywords、`README.md`、`scripts/vsh/README.md`、`playwright.config.ts`、e2e `e2e/system/config.spec.ts` 用例数据、preferences 快照 `config.test.ts.snap`。
+  4. `constants/vben.ts` 中指向 `vben.pro` 的注释由「Nova BI Admin 首页地址」改为「Vben 官方演示站点地址」，避免把模板官方站误标为项目站。
+- **原因**：管理端基于 vue-vben-admin 模板二次开发，`Nova BI` 为模板历史遗留品牌名，与实际应用名 `DentalClinic` 不符，导致浏览器标题、左侧菜单、登录页均显示错误名称。
+- **影响范围**：仅管理端文案与品牌标识，不涉及业务逻辑；`VITE_APP_TITLE` 在构建时注入，线上需重新构建后生效；`vben` 包名、Logo、文档链接等模板品牌未改动。
+
 ### 部署说明按线上实况重写（修改）
 
 - **改了什么**：
