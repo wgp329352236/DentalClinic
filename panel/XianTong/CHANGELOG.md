@@ -4,6 +4,15 @@
 
 ## 2026-12-01
 
+### 管理端应用名被本地缓存覆盖（修复）
+
+- **改了什么**：
+  1. `packages/@core/preferences/src/preferences.ts` 的 `initPreferences` 在合并缓存与初始配置后，强制以构建期配置覆盖 `app.name`，避免 localStorage 中持久化的旧品牌名继续生效。
+  2. 重新生成 `internal/vite-config` 的 tsdown 桩产物（`dist/index.mjs`）。该包对外导出的是 `dist`，不改前源码里的版权头、PWA 描述、启动打印仍编译进旧品牌名。
+  3. 重新构建管理端并部署到 `39.97.234.241`：旧站点备份为 `/www/backup/web_20261201_1946.tar.gz`，覆盖 `/www/wwwroot/dentalclinic` 并 `chown -R www:www`。
+- **原因**：偏好设置持久化在浏览器 localStorage，`defu` 合并时缓存优先于初始配置，导致上一轮改名后侧边栏仍显示 `Nova BI Admin`；同时构建链路走的是 `@vben/vite-config` 的 `dist` 桩产物，源码改名未进入产物。
+- **影响范围**：仅管理端应用名展示。线上已验证 `<title>DentalClinic</title>`、站点文件无 `Nova BI` 残留、`/api/v1/clinics` 正常；存量用户无需清缓存。
+
 ### 管理端应用名统一为 DentalClinic（修改）
 
 - **改了什么**：

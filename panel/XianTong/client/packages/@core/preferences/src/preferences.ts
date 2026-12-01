@@ -137,6 +137,9 @@ class PreferenceManager {
       this.initialPreferences,
     );
 
+    // 应用名属于构建期配置，必须覆盖缓存中的历史名称（如模板遗留品牌名）
+    mergedPreference.app.name = this.initialPreferences.app.name;
+
     // 更新偏好设置
     this.updatePreferences(mergedPreference);
     this.replaceCustomPreferences(
