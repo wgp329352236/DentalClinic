@@ -4,6 +4,18 @@
 
 ## 2026-12-01
 
+### 部署说明按线上实况重写（修改）
+
+- **改了什么**：
+  1. `doc/部署说明.md` 从通用模板改为与实际服务器一致的版本：后端端口 8080 → 8090（8080 被 searxng 占用），站点目录 `/var/www` → `/www/wwwroot/dentalclinic`，配置目录改为宝塔的 `/www/server/panel/vhost/nginx/`。
+  2. 补齐实测环境参数：Alibaba Cloud Linux 3、JDK 21（`/www/server/java/jdk-21.0.13.1`）、PostgreSQL 18.7（`/www/server/pgsql`）、Redis（`/www/server/redis`）、Nginx 1.30.7。
+  3. 新增覆盖导入流程（备份 → `DROP SCHEMA public CASCADE` + `AUTHORIZATION dental_clinic` → 业务账号导入），并标注 `sudo` 下需写全 psql 路径、业务表名为单数 `clinic`。
+  4. 启动方式改为实测方案：`dentalclinic.service` + `start.sh`（`APP_ENV=local`、`-config=application-local.yaml`、`-Xmx768M`），并说明为何不复用宝塔 Java 项目生成的 `spring_DentalClinic`（其环境文件为空，`server.env` 不会被加载）。
+  5. 常见问题新增 4 条实测坑：8080 端口占用、`phpfpm_status.conf` 的 `server_name 127.0.0.1` 抢占 default_server 导致内网验证 404、旧服务被启用后跑回旧 jar、环境变量改了不生效。
+  6. 新增「当前部署清单」章节，记录目录、服务名、端口、日志、备份位置与临时 SSH 公钥移除命令。
+- **原因**：文档原为通用模板，路径、端口、服务名与线上实际不一致，照文档操作会与现有 searxng、宝塔 Java 项目、已有数据库 schema 属主冲突。
+- **影响范围**：仅文档，不涉及代码逻辑；线上服务仍为 `dentalclinic.service`（8090，`APP_ENV=local`）。
+
 ### 环境变量模板补充高德 key（修改）
 
 - **改了什么**：
