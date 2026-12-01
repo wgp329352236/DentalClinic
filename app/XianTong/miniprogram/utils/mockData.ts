@@ -132,63 +132,73 @@ interface MockDoctor extends Doctor {
 const clinics: MockClinic[] = [
   {
     id: 1,
-    name: '牙科门诊（总店）',
-    address: '北京市朝阳区建国路88号',
-    phone: '010-12345678',
-    businessHours: '09:00-18:00',
+    name: '赵西儒口腔旗舰店',
+    address: '河南省濮阳市台前县',
+    phone: '400-000-0000',
+    businessHours: '08:30-18:00',
     businessDays: '1,2,3,4,5,6,7',
-    openTime: '09:00',
+    openTime: '08:30',
     closeTime: '18:00',
-    latitude: 39.9087,
-    longitude: 116.4606,
-    distance: 1200,
+    latitude: null,
+    longitude: null,
     image: '/images/clinic1.jpg',
     coverImage: '/images/clinic1.jpg'
   },
   {
     id: 2,
-    name: '牙科门诊（分店A）',
-    address: '北京市海淀区中关村大街100号',
-    phone: '010-87654321',
-    businessHours: '09:00-18:00',
-    businessDays: '1,2,3,4,5,6',
-    openTime: '09:00',
+    name: '文峰宪同口腔门诊部',
+    address: '河南省安阳市文峰区',
+    phone: '400-000-0000',
+    businessHours: '08:30-18:00',
+    businessDays: '1,2,3,4,5,6,7',
+    openTime: '08:30',
     closeTime: '18:00',
-    latitude: 39.9836,
-    longitude: 116.3167,
-    distance: 3500,
+    latitude: null,
+    longitude: null,
     image: '/images/clinic2.jpg',
     coverImage: '/images/clinic2.jpg'
   },
   {
     id: 3,
-    name: '牙科门诊（分店B）',
-    address: '北京市西城区金融街7号长安中心1层',
-    phone: '010-55667788',
-    businessHours: '09:00-19:00',
-    businessDays: '1,2,3,4,5',
-    openTime: '09:00',
-    closeTime: '19:00',
-    latitude: 39.9136,
-    longitude: 116.3669,
-    distance: 6400,
+    name: '龙安宪同口腔诊所',
+    address: '河南省安阳市龙安区园中东门',
+    phone: '400-000-0000',
+    businessHours: '08:30-18:00',
+    businessDays: '1,2,3,4,5,6,7',
+    openTime: '08:30',
+    closeTime: '18:00',
+    latitude: null,
+    longitude: null,
     image: '/images/clinic3.jpg',
     coverImage: '/images/clinic3.jpg'
   },
   {
     id: 4,
-    name: '儿童齿科中心（望京店）',
-    address: '北京市朝阳区望京SOHO T1 座 3 层',
-    phone: '010-66778899',
-    businessHours: '09:00-17:30',
-    businessDays: '2,3,4,5,6,7',
-    openTime: '09:00',
-    closeTime: '17:30',
-    latitude: 39.9961,
-    longitude: 116.4818,
-    distance: 5100,
+    name: '赵氏精工齿科·孙口店',
+    address: '河南省濮阳市台前县孙口工业新区',
+    phone: '400-000-0000',
+    businessHours: '08:30-18:00',
+    businessDays: '1,2,3,4,5,6,7',
+    openTime: '08:30',
+    closeTime: '18:00',
+    latitude: null,
+    longitude: null,
     image: '/images/clinic4.jpg',
     coverImage: '/images/clinic4.jpg'
+  },
+  {
+    id: 5,
+    name: '阳谷寿张店',
+    address: '山东省聊城市阳谷县寿张镇',
+    phone: '400-000-0000',
+    businessHours: '08:30-18:00',
+    businessDays: '1,2,3,4,5,6,7',
+    openTime: '08:30',
+    closeTime: '18:00',
+    latitude: null,
+    longitude: null,
+    image: '/images/clinic1.jpg',
+    coverImage: '/images/clinic1.jpg'
   }
 ]
 
@@ -277,7 +287,7 @@ const doctors: MockDoctor[] = [
     id: 8,
     name: '周涛',
     title: '主任医师',
-    clinicIds: [1, 2, 3],
+    clinicIds: [1, 2, 3, 5],
     departmentIds: [3, 5],
     specialties: ['种植', '补牙'],
     introduction: '口腔修复与种植双学科背景，专注咬合重建与复杂种植修复',
@@ -464,7 +474,7 @@ let appointments: MockAppointment[] = [
   {
     id: 1,
     clinicId: 1,
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     doctorId: 1,
     doctorName: '张伟',
     departmentId: 2,
@@ -479,7 +489,7 @@ let appointments: MockAppointment[] = [
   {
     id: 2,
     clinicId: 2,
-    clinicName: '牙科门诊（分店A）',
+    clinicName: '文峰宪同口腔门诊部',
     doctorId: 2,
     doctorName: '李静',
     departmentId: 4,
@@ -493,7 +503,7 @@ let appointments: MockAppointment[] = [
   {
     id: 3,
     clinicId: 1,
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     doctorId: 1,
     doctorName: '张伟',
     departmentId: 3,
@@ -507,7 +517,7 @@ let appointments: MockAppointment[] = [
   {
     id: 4,
     clinicId: 1,
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     doctorId: 8,
     doctorName: '周涛',
     departmentId: 5,
@@ -522,7 +532,7 @@ let appointments: MockAppointment[] = [
   {
     id: 5,
     clinicId: 3,
-    clinicName: '牙科门诊（分店B）',
+    clinicName: '龙安宪同口腔诊所',
     doctorId: 6,
     doctorName: '赵磊',
     departmentId: 6,
@@ -536,7 +546,7 @@ let appointments: MockAppointment[] = [
   {
     id: 6,
     clinicId: 1,
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     doctorId: 1,
     doctorName: '张伟',
     departmentId: 1,
@@ -552,7 +562,7 @@ let appointments: MockAppointment[] = [
   {
     id: 7,
     clinicId: 2,
-    clinicName: '牙科门诊（分店A）',
+    clinicName: '文峰宪同口腔门诊部',
     doctorId: 5,
     doctorName: '刘敏',
     departmentId: 3,
@@ -568,7 +578,7 @@ let appointments: MockAppointment[] = [
   {
     id: 8,
     clinicId: 1,
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     doctorId: 8,
     doctorName: '周涛',
     departmentId: 5,
@@ -584,7 +594,7 @@ let appointments: MockAppointment[] = [
   {
     id: 9,
     clinicId: 4,
-    clinicName: '儿童齿科中心（望京店）',
+    clinicName: '赵氏精工齿科·孙口店',
     doctorId: 4,
     doctorName: '陈晓',
     departmentId: 7,
@@ -600,7 +610,7 @@ let appointments: MockAppointment[] = [
   {
     id: 10,
     clinicId: 2,
-    clinicName: '牙科门诊（分店A）',
+    clinicName: '文峰宪同口腔门诊部',
     doctorId: 3,
     doctorName: '王强',
     departmentId: 1,
@@ -614,7 +624,7 @@ let appointments: MockAppointment[] = [
   {
     id: 11,
     clinicId: 1,
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     doctorId: 1,
     doctorName: '张伟',
     departmentId: 2,
@@ -628,7 +638,7 @@ let appointments: MockAppointment[] = [
   {
     id: 12,
     clinicId: 3,
-    clinicName: '牙科门诊（分店B）',
+    clinicName: '龙安宪同口腔诊所',
     doctorId: 6,
     doctorName: '赵磊',
     departmentId: 6,
@@ -644,7 +654,7 @@ let appointments: MockAppointment[] = [
   {
     id: 13,
     clinicId: 4,
-    clinicName: '儿童齿科中心（望京店）',
+    clinicName: '赵氏精工齿科·孙口店',
     doctorId: 7,
     doctorName: '孙悦',
     departmentId: 7,
@@ -659,7 +669,7 @@ let appointments: MockAppointment[] = [
   {
     id: 14,
     clinicId: 1,
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     doctorId: 4,
     doctorName: '陈晓',
     departmentId: 2,
@@ -694,7 +704,7 @@ const medicalRecordDetails: MedicalRecordDetail[] = [
     appointmentDate: dateOffset(-6),
     startTime: '09:00',
     endTime: '09:30',
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     clinicAddress: '北京市朝阳区建国路88号',
     doctorName: '张伟',
     doctorTitle: '主治医师',
@@ -717,7 +727,7 @@ const medicalRecordDetails: MedicalRecordDetail[] = [
     appointmentDate: dateOffset(-20),
     startTime: '15:00',
     endTime: '16:00',
-    clinicName: '牙科门诊（分店A）',
+    clinicName: '文峰宪同口腔门诊部',
     clinicAddress: '北京市海淀区中关村大街100号',
     doctorName: '刘敏',
     doctorTitle: '主治医师',
@@ -739,7 +749,7 @@ const medicalRecordDetails: MedicalRecordDetail[] = [
     appointmentDate: dateOffset(-45),
     startTime: '10:30',
     endTime: '12:00',
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     clinicAddress: '北京市朝阳区建国路88号',
     doctorName: '周涛',
     doctorTitle: '主任医师',
@@ -763,7 +773,7 @@ const medicalRecordDetails: MedicalRecordDetail[] = [
     appointmentDate: dateOffset(-70),
     startTime: '14:00',
     endTime: '14:40',
-    clinicName: '儿童齿科中心（望京店）',
+    clinicName: '赵氏精工齿科·孙口店',
     clinicAddress: '北京市朝阳区望京SOHO T1 座 3 层',
     doctorName: '陈晓',
     doctorTitle: '医师',
@@ -785,7 +795,7 @@ const medicalRecordDetails: MedicalRecordDetail[] = [
     appointmentDate: dateOffset(-33),
     startTime: '10:00',
     endTime: '11:00',
-    clinicName: '牙科门诊（分店B）',
+    clinicName: '龙安宪同口腔诊所',
     clinicAddress: '北京市西城区金融街7号长安中心1层',
     doctorName: '赵磊',
     doctorTitle: '副主任医师',
@@ -858,10 +868,10 @@ const consumptionRecords: MockConsumptionRecord[] = [
       createdAt: detail.createdAt
     }))
   ),
-  { id: 1001, amount: 298, balanceUsed: 298, wechatPaid: 0, pointsEarned: 2, pointsUsed: 0, pointsDeduct: 0, description: '洁牙套餐（含抛光）', clinicName: '牙科门诊（总店）', appointmentDate: dateOffset(-2), doctorName: '陈晓', departmentName: '洗牙', createdAt: datetimeAt(-2, '10:35:00') },
-  { id: 1002, amount: 600, balanceUsed: 400, wechatPaid: 200, pointsEarned: 6, pointsUsed: 0, pointsDeduct: 0, description: '树脂充填（右上第一磨牙）', clinicName: '牙科门诊（分店A）', appointmentDate: dateOffset(-9), doctorName: '刘敏', departmentName: '补牙', createdAt: datetimeAt(-9, '15:20:00') },
-  { id: 1003, amount: 200, balanceUsed: 200, wechatPaid: 0, pointsEarned: 2, pointsUsed: 0, pointsDeduct: 0, description: '儿童全口涂氟', clinicName: '儿童齿科中心（望京店）', appointmentDate: dateOffset(-16), doctorName: '孙悦', departmentName: '儿童齿科', createdAt: datetimeAt(-16, '11:10:00') },
-  { id: 1004, amount: 300, balanceUsed: 300, wechatPaid: 0, pointsEarned: 3, pointsUsed: 0, pointsDeduct: 0, description: '正畸复诊调整', clinicName: '牙科门诊（总店）', appointmentDate: dateOffset(-25), doctorName: '李静', departmentName: '正畸', createdAt: datetimeAt(-25, '16:45:00') }
+  { id: 1001, amount: 298, balanceUsed: 298, wechatPaid: 0, pointsEarned: 2, pointsUsed: 0, pointsDeduct: 0, description: '洁牙套餐（含抛光）', clinicName: '赵西儒口腔旗舰店', appointmentDate: dateOffset(-2), doctorName: '陈晓', departmentName: '洗牙', createdAt: datetimeAt(-2, '10:35:00') },
+  { id: 1002, amount: 600, balanceUsed: 400, wechatPaid: 200, pointsEarned: 6, pointsUsed: 0, pointsDeduct: 0, description: '树脂充填（右上第一磨牙）', clinicName: '文峰宪同口腔门诊部', appointmentDate: dateOffset(-9), doctorName: '刘敏', departmentName: '补牙', createdAt: datetimeAt(-9, '15:20:00') },
+  { id: 1003, amount: 200, balanceUsed: 200, wechatPaid: 0, pointsEarned: 2, pointsUsed: 0, pointsDeduct: 0, description: '儿童全口涂氟', clinicName: '赵氏精工齿科·孙口店', appointmentDate: dateOffset(-16), doctorName: '孙悦', departmentName: '儿童齿科', createdAt: datetimeAt(-16, '11:10:00') },
+  { id: 1004, amount: 300, balanceUsed: 300, wechatPaid: 0, pointsEarned: 3, pointsUsed: 0, pointsDeduct: 0, description: '正畸复诊调整', clinicName: '赵西儒口腔旗舰店', appointmentDate: dateOffset(-25), doctorName: '李静', departmentName: '正畸', createdAt: datetimeAt(-25, '16:45:00') }
 ]
 
 /** 余额不足、微信尾款待支付的消费，钱包「待支付」页签据此展示 */
@@ -882,7 +892,7 @@ const unpaidConsumptions: MockUnpaidConsumption[] = [
     balanceUsed: 400,
     wechatPaid: 280,
     description: '根管治疗（右上第一前磨牙）',
-    clinicName: '牙科门诊（总店）',
+    clinicName: '赵西儒口腔旗舰店',
     createdAt: datetimeAt(-1, '17:30:00')
   }
 ]
@@ -1051,12 +1061,12 @@ interface MockMessage {
 }
 
 let messages: MockMessage[] = [
-  { id: 1, msgType: 'system', title: '预约提醒', content: '您今天09:30在牙科门诊（总店）有洗牙预约，到店后请在前台扫码签到', isRead: false, createdAt: datetimeAt(0, '08:00:00') },
+  { id: 1, msgType: 'system', title: '预约提醒', content: '您今天09:30在赵西儒口腔旗舰店有洗牙预约，到店后请在前台扫码签到', isRead: false, createdAt: datetimeAt(0, '08:00:00') },
   { id: 2, msgType: 'activity', title: '活动通知', content: '暑期正畸专场：隐形矫正立减2000元，推荐好友再得100积分', isRead: false, createdAt: datetimeAt(-2, '10:00:00') },
   { id: 3, msgType: 'system', title: '签到提醒', content: '每日签到可领2积分，连续签到奖励更丰富', isRead: false, createdAt: datetimeAt(-1, '09:00:00') },
   { id: 4, msgType: 'consumption', title: '消费通知', content: `您于${dateOffset(-6)} 09:40消费100元，余额支付100元，获得积分1分`, isRead: true, createdAt: datetimeAt(-6, '09:40:00') },
   { id: 5, msgType: 'consumption', title: '积分兑换', content: '您使用500积分兑换了超声波洁牙券，请到店出示核销码', isRead: true, createdAt: datetimeAt(-8, '20:30:00') },
-  { id: 6, msgType: 'system', title: '预约提醒', content: '您在牙科门诊（分店A）的口腔检查预约已取消，如有需要可重新预约', isRead: true, createdAt: datetimeAt(-10, '11:30:00') },
+  { id: 6, msgType: 'system', title: '预约提醒', content: '您在文峰宪同口腔门诊部的口腔检查预约已取消，如有需要可重新预约', isRead: true, createdAt: datetimeAt(-10, '11:30:00') },
   { id: 7, msgType: 'consumption', title: '充值到账', content: '充值3000元已到账，赠送450元，赠送金额可用于全项目消费', isRead: true, createdAt: datetimeAt(-30, '10:31:00') },
   { id: 8, msgType: 'activity', title: '会员日', content: '每月8日会员日，洁牙8折并赠送口腔检查一次', isRead: true, createdAt: datetimeAt(-38, '09:00:00') }
 ]
