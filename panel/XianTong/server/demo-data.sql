@@ -18,21 +18,21 @@
 -- ============================================================
 
 -- ---------- 1. 门店 ----------
-INSERT INTO clinic (name, address, phone, open_time, close_time, business_days, description, cover_image, status, sort_order)
+INSERT INTO clinic (name, address, phone, open_time, close_time, business_days, description, cover_image, status, sort_order, latitude, longitude)
 SELECT v.name, v.address, v.phone, v.open_time, v.close_time, '1,2,3,4,5,6,7',
-       v.description, NULL, 1, v.sort_order
+       v.description, NULL, 1, v.sort_order, v.latitude, v.longitude
 FROM (VALUES
-    ('赵西儒口腔旗舰店', '河南省濮阳市台前县', '400-000-0000', '08:30', '18:00',
-     '旗舰店 · 500 平方米、8 台牙椅，配备全数字化诊疗系统，区域标杆门诊。', 1),
-    ('文峰宪同口腔门诊部', '河南省安阳市文峰区', '400-000-0000', '08:30', '18:00',
-     '城市核心区门诊 · 300 平方米、6 台牙椅。', 2),
-    ('龙安宪同口腔诊所', '河南省安阳市龙安区园中东门', '400-000-0000', '08:30', '18:00',
-     '园中东门 · 300 平方米、6 台牙椅。', 3),
+    ('赵西儒口腔旗舰店', '河南省濮阳市台前县孙口镇民生路328号（龙鼎御园东门南侧）', '400-000-0000', '08:30', '18:00',
+     '旗舰店 · 500 平方米、8 台牙椅，配备全数字化诊疗系统，区域标杆门诊。', 1, 35.962148, 115.873848),
+    ('文峰宪同口腔门诊部', '河南省安阳市文峰区弦歌大道与永明路交叉口佳田未来城商铺A-1-2号', '400-000-0000', '08:30', '18:00',
+     '城市核心区门诊 · 300 平方米、6 台牙椅。', 2, 36.054263, 114.395399),
+    ('龙安宪同口腔诊所', '河南省安阳市龙安区文峰大道与梅东路交叉口东200米路南元泰园中园商铺1-01号', '400-000-0000', '08:30', '18:00',
+     '园中东门 · 300 平方米、6 台牙椅。', 3, 36.098431, 114.305824),
     ('赵氏精工齿科·孙口店', '河南省濮阳市台前县孙口工业新区', '400-000-0000', '08:30', '18:00',
-     '孙口工业新区，品牌技术升级的起点。', 4),
+     '孙口工业新区，品牌技术升级的起点。', 4, 35.969067, 115.874124),
     ('阳谷寿张店', '山东省聊城市阳谷县寿张镇', '400-000-0000', '08:30', '18:00',
-     '寿张镇，1976 年品牌发源地。', 5)
-) AS v(name, address, phone, open_time, close_time, description, sort_order)
+     '寿张镇，1976 年品牌发源地。', 5, 36.021287, 115.854980)
+) AS v(name, address, phone, open_time, close_time, description, sort_order, latitude, longitude)
 WHERE NOT EXISTS (SELECT 1 FROM clinic c WHERE c.name = v.name);
 
 -- ---------- 2. 科室（每个门店一套，预约页按门店过滤） ----------
