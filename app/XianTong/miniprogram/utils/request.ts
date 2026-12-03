@@ -3,7 +3,7 @@ import type { ApiResponse } from '../types'
 import { mockApiService } from './mockData'
 
 /**
- * 后端服务源（协议 + 主机 + 端口），不含任何路径。切换环境只改这一处。
+ * 后端服务源（协议 + 主机 + 端口），不含任何路径。切换环境只改下方 ENV_ORIGIN。
  *
  * 单独导出是因为后端返回的文件地址形如 `/api/v1/files/xxx.png`（相对路径），
  * 小程序的 <image src> 不会自动补主机名，必须用本常量拼成绝对地址才能渲染。
@@ -11,12 +11,27 @@ import { mockApiService } from './mockData'
  * 注意：
  * 1. 开发者工具调试：若请求报 "url not in domain list"，请在 详情 -> 本地设置 勾选
  *    "不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书"
- * 2. 真机预览：localhost 指向手机自身，需改成电脑局域网 IP（如 http://192.168.1.100:8080）
- * 3. 生产环境：必须使用 HTTPS 域名，并在微信公众平台配置 request 合法域名
+ * 2. 真机预览：「预览」和体验版仍强制校验合法域名，只有「真机调试」会跳过校验
+ * 3. 生产环境：必须使用已备案的 HTTPS 域名，并在微信公众平台配置 request 合法域名
  */
 
-export const API_ORIGIN = 'http://localhost:8080' // 开发环境（模拟器用 localhost；真机调试改为电脑局域网 IP）
-// export const API_ORIGIN = 'https://your-domain.com' // 生产环境
+// 按小程序版本自动切换后端地址：开发版/体验版连测试服务器，正式版连线上域名
+const ENV_ORIGIN = {
+  develop: 'http://39.97.234.241',
+  trial: 'http://39.97.234.241',
+  release: 'https://your-domain.com', // TODO 替换为已备案的 HTTPS 域名
+} as const
+
+function resolveOrigin(): string {
+  try {
+    const envVersion = wx.getAccountInfoSync().miniProgram.envVersion
+    return ENV_ORIGIN[envVersion as keyof typeof ENV_ORIGIN] ?? ENV_ORIGIN.develop
+  } catch {
+    return ENV_ORIGIN.develop
+  }
+}
+
+export const API_ORIGIN = resolveOrigin()
 
 console.log('[Config] API_ORIGIN:', API_ORIGIN)
 
