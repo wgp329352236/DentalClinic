@@ -23,7 +23,7 @@ $wallet-action-radius: 32rpx;
 }
 
 .balance-label {
-  font-size: 24rpx;
+  font-size: 27rpx;
   font-weight: 500;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.9);
@@ -33,7 +33,7 @@ $wallet-action-radius: 32rpx;
   display: flex;
   align-items: baseline;
   margin-top: 6rpx;
-  font-size: 68rpx;
+  font-size: 70rpx;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -1rpx;
@@ -43,7 +43,7 @@ $wallet-action-radius: 32rpx;
 
 .balance-symbol {
   margin-right: 4rpx;
-  font-size: 32rpx;
+  font-size: 35rpx;
   font-weight: 600;
 }
 
@@ -64,7 +64,7 @@ $wallet-action-radius: 32rpx;
   flex-wrap: wrap;
   align-items: center;
   margin-top: 12rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.84);
 }
@@ -90,7 +90,7 @@ $wallet-action-radius: 32rpx;
   height: $wallet-action-height;
   margin: 0 0 0 16rpx;
   padding: 0;
-  font-size: 24rpx;
+  font-size: 27rpx;
   font-weight: 600;
   line-height: 1;
   color: #0f6bdc;
@@ -120,14 +120,14 @@ $wallet-action-radius: 32rpx;
 }
 
 .spend-label {
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1.4;
   color: #8c8c8c;
 }
 
 .spend-value {
   margin-top: 4rpx;
-  font-size: 36rpx;
+  font-size: 39rpx;
   font-weight: 600;
   line-height: 1.35;
   color: #262626;
@@ -137,7 +137,7 @@ $wallet-action-radius: 32rpx;
 
 .spend-symbol {
   margin-right: 2rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   font-weight: 500;
   color: #595959;
 }
@@ -183,7 +183,7 @@ $wallet-action-radius: 32rpx;
 .pending-label {
   display: flex;
   align-items: center;
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1.4;
   color: #b35c00;
 }
@@ -203,7 +203,7 @@ $wallet-action-radius: 32rpx;
 
 .pending-amount {
   margin-top: 4rpx;
-  font-size: 38rpx;
+  font-size: 40rpx;
   font-weight: 700;
   line-height: 1.25;
   color: #ad4e00;
@@ -212,7 +212,7 @@ $wallet-action-radius: 32rpx;
 
 .pending-symbol {
   margin-right: 2rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
 }
 
 .pending-action {
@@ -225,7 +225,7 @@ $wallet-action-radius: 32rpx;
 }
 
 .pending-action-text {
-  font-size: 26rpx;
+  font-size: 29rpx;
   font-weight: 600;
   line-height: 1;
 }
@@ -256,7 +256,7 @@ $wallet-action-radius: 32rpx;
   min-width: 0;
   min-height: 72rpx;
   padding: 8rpx;
-  font-size: 27rpx;
+  font-size: 30rpx;
   line-height: 1.4;
   color: #666;
   border-radius: 12rpx;
@@ -276,7 +276,7 @@ $wallet-action-radius: 32rpx;
   height: 32rpx;
   padding: 0 8rpx;
   margin-left: 6rpx;
-  font-size: 20rpx;
+  font-size: 23rpx;
   line-height: 32rpx;
   color: #fff;
   background: #ff4d4f;
@@ -318,7 +318,7 @@ $wallet-action-radius: 32rpx;
 
 .record-caption {
   margin-bottom: 6rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1.4;
   color: #8c8c8c;
 }
@@ -326,7 +326,7 @@ $wallet-action-radius: 32rpx;
 .record-total {
   flex: 0 0 auto;
   margin-left: 20rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1.4;
   color: #8c8c8c;
 }
@@ -334,7 +334,7 @@ $wallet-action-radius: 32rpx;
 .record-amount {
   display: flex;
   align-items: baseline;
-  font-size: 40rpx;
+  font-size: 42rpx;
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -343,7 +343,7 @@ $wallet-action-radius: 32rpx;
 
 .record-amount-symbol {
   margin-right: 2rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   font-weight: 600;
 }
 
@@ -362,14 +362,14 @@ $wallet-action-radius: 32rpx;
 
 .record-description {
   margin-top: 12rpx;
-  font-size: 26rpx;
+  font-size: 29rpx;
   line-height: 1.55;
   color: #595959;
 }
 
 .record-date {
   margin-top: 10rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1.4;
   color: #999;
   font-variant-numeric: tabular-nums;
@@ -392,7 +392,7 @@ $wallet-action-radius: 32rpx;
   justify-content: center;
   height: 44rpx;
   padding: 0 14rpx;
-  font-size: 28rpx;
+  font-size: 31rpx;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -414,7 +414,7 @@ $wallet-action-radius: 32rpx;
 .clinic-name {
   min-width: 0;
   overflow: hidden;
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1.4;
   color: #8c8c8c;
   text-align: right;
@@ -437,7 +437,7 @@ $wallet-action-radius: 32rpx;
 }
 
 .pay-tail-btn-text {
-  font-size: 26rpx;
+  font-size: 29rpx;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -464,7 +464,7 @@ $wallet-action-radius: 32rpx;
   width: 64rpx;
   height: 64rpx;
   margin: 0 auto 20rpx;
-  font-size: 32rpx;
+  font-size: 35rpx;
   font-weight: 700;
   color: #fa8c16;
   background: #fff7e6;
@@ -472,7 +472,7 @@ $wallet-action-radius: 32rpx;
 }
 
 .result-title {
-  font-size: 26rpx;
+  font-size: 29rpx;
   color: #595959;
 }
 
@@ -484,7 +484,7 @@ $wallet-action-radius: 32rpx;
   height: 64rpx;
   padding: 0 24rpx;
   margin-top: 24rpx;
-  font-size: 26rpx;
+  font-size: 29rpx;
   color: #0958d9;
   background: #e6f4ff;
   border-radius: 32rpx;

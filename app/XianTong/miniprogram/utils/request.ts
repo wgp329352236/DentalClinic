@@ -32,6 +32,7 @@ function resolveOrigin(): string {
 }
 
 export const API_ORIGIN = resolveOrigin()
+// export const API_ORIGIN = 'http://localhost:8080' // 开发环境（模拟器用 localhost；真机调试改为电脑局域网 IP）
 
 console.log('[Config] API_ORIGIN:', API_ORIGIN)
 

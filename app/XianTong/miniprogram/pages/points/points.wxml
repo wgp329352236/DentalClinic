@@ -7,14 +7,13 @@
 
     <view class="hero-head">
       <view>
-        <view class="hero-eyebrow">积分中心</view>
         <view class="hero-label">当前积分</view>
         <view class="hero-balance">{{pointsInfo ? pointsInfo.balance : '--'}}</view>
       </view>
       <view class="hero-star">⭐</view>
     </view>
 
-    <view class="hero-hint">消费、充值、签到和推荐好友都可以积累积分</view>
+    <view class="hero-hint">可用于兑换好礼或抵扣诊疗费用</view>
 
     <view class="month-stats">
       <view class="month-stat">
@@ -36,15 +35,15 @@
         disabled="{{loading || checkinLoading || checkedIn}}"
         aria-label="{{checkedIn ? '今日已签到' : '每日签到领取积分'}}"
       >
-        {{checkedIn ? '今日已签到' : '每日签到 +2积分'}}
+        {{checkedIn ? '今日已签到' : '每日签到'}}
       </button>
       <view class="mall-btn" bindtap="goToMall" aria-role="button" aria-label="前往积分商城">
-        去积分商城
+        积分商城
       </view>
     </view>
 
     <view class="referral-link" bindtap="goToReferral" aria-role="button" aria-label="推荐好友赚积分">
-      <text>推荐好友，双方一起赚积分</text>
+      <text>推荐好友赚积分</text>
       <text class="referral-arrow">›</text>
     </view>
   </view>
@@ -76,10 +75,7 @@
     <!-- 积分规则：默认收起，减少首屏信息密度 -->
     <view class="card guide-card">
       <view class="card-heading-row">
-        <view>
-          <view class="section-title">积分规则</view>
-          <view class="section-subtitle">了解积分怎么赚、怎么用</view>
-        </view>
+        <view class="section-title">积分规则</view>
         <view class="rules-toggle" bindtap="toggleRules">
           {{rulesExpanded ? '收起' : '查看全部'}}
           <text class="rules-arrow {{rulesExpanded ? 'expanded' : ''}}">›</text>
@@ -90,17 +86,14 @@
         <view class="guide-step">
           <view class="guide-step-icon">🛒</view>
           <view class="guide-step-title">消费得积分</view>
-          <view class="guide-step-desc">每消费 1 元积 1 分</view>
         </view>
         <view class="guide-step">
           <view class="guide-step-icon">📅</view>
           <view class="guide-step-title">每日签到</view>
-          <view class="guide-step-desc">每天签到得 2 分</view>
         </view>
         <view class="guide-step">
           <view class="guide-step-icon">🎁</view>
           <view class="guide-step-title">积分抵现</view>
-          <view class="guide-step-desc">100 分抵 1 元</view>
         </view>
       </view>
 
@@ -118,11 +111,7 @@
     <!-- 积分有效期 -->
     <view class="card expiry-card" wx:if="{{expiryGroups.length > 0}}">
       <view class="card-heading-row">
-        <view>
-          <view class="section-title">积分有效期</view>
-          <view class="section-subtitle">按到期月份展示当前可用积分</view>
-        </view>
-        <view class="section-badge">{{expiryGroups.length}} 个批次</view>
+        <view class="section-title">积分有效期</view>
       </view>
       <view class="expiry-list">
         <view class="expiry-row" wx:for="{{expiryGroups}}" wx:key="expireMonth">
@@ -140,7 +129,6 @@
           <view class="section-title">积分明细</view>
           <view class="section-subtitle">共 {{totalRecords}} 条记录</view>
         </view>
-        <view class="section-badge">最近记录</view>
       </view>
 
       <view class="record-list" wx:if="{{pointsRecords.length > 0}}">
@@ -166,7 +154,7 @@
         <view class="empty-icon">✨</view>
         <view class="empty-title">暂无积分记录</view>
         <view class="empty-desc">完成签到、消费或参与推荐活动后，记录会显示在这里</view>
-        <button class="btn-primary empty-action" bindtap="goToMall">去积分商城看看</button>
+        <button class="btn-primary empty-action" bindtap="goToMall">去积分商城</button>
       </view>
 
       <button

@@ -28,7 +28,7 @@
   margin-right: 18rpx;
   border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.16);
-  font-size: 38rpx;
+  font-size: 40rpx;
   line-height: 1;
 }
 
@@ -38,7 +38,7 @@
 }
 
 .summary-title {
-  font-size: 32rpx;
+  font-size: 35rpx;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -46,7 +46,7 @@
 .summary-desc {
   margin-top: 4rpx;
   color: rgba(255, 255, 255, 0.76);
-  font-size: 23rpx;
+  font-size: 26rpx;
   line-height: 1.4;
 }
 
@@ -59,7 +59,7 @@
 }
 
 .summary-count-value {
-  font-size: 38rpx;
+  font-size: 40rpx;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -67,7 +67,7 @@
 .summary-count-label {
   margin-top: 4rpx;
   color: rgba(255, 255, 255, 0.7);
-  font-size: 20rpx;
+  font-size: 23rpx;
   line-height: 1.2;
 }
 
@@ -85,7 +85,7 @@
   flex-shrink: 0;
   margin-right: 8rpx;
   color: #9aa7b5;
-  font-size: 36rpx;
+  font-size: 39rpx;
   line-height: 1;
 }
 
@@ -94,7 +94,7 @@
   min-width: 0;
   height: 64rpx;
   color: #333;
-  font-size: 26rpx;
+  font-size: 29rpx;
 }
 
 .search-btn {
@@ -107,7 +107,7 @@
   color: #fff;
   background: #1677ff;
   border-radius: 28rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   line-height: 1;
 }
 
@@ -144,7 +144,7 @@
 
 .record-date {
   color: #262626;
-  font-size: 29rpx;
+  font-size: 32rpx;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -155,7 +155,7 @@
   color: #1677ff;
   background: #eaf4ff;
   border-radius: 999rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -164,7 +164,7 @@
   margin-top: 5rpx;
   overflow: hidden;
   color: #7d8792;
-  font-size: 23rpx;
+  font-size: 26rpx;
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -184,7 +184,7 @@
   color: #1677ff;
   background: #f0f7ff;
   border-radius: 8rpx;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.4;
 }
 
@@ -192,7 +192,7 @@
   min-width: 0;
   overflow: hidden;
   color: #595959;
-  font-size: 22rpx;
+  font-size: 25rpx;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -211,7 +211,7 @@
 .diagnosis-label {
   flex-shrink: 0;
   color: #8c8c8c;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.5;
 }
 
@@ -219,7 +219,7 @@
   flex: 1;
   min-width: 0;
   color: #333;
-  font-size: 22rpx;
+  font-size: 25rpx;
   line-height: 1.5;
 }
 
@@ -227,7 +227,7 @@
   flex-shrink: 0;
   margin-left: 10rpx;
   color: #bfbfbf;
-  font-size: 34rpx;
+  font-size: 37rpx;
   line-height: 1;
 }
 
@@ -285,27 +285,27 @@
 
 .empty-icon {
   margin-bottom: 16rpx;
-  font-size: 82rpx;
+  font-size: 84rpx;
   line-height: 1;
 }
 
 .empty-title {
   color: #666;
-  font-size: 28rpx;
+  font-size: 31rpx;
   line-height: 1.4;
 }
 
 .empty-desc {
   margin-top: 8rpx;
   color: #aaa;
-  font-size: 22rpx;
+  font-size: 25rpx;
   line-height: 1.4;
 }
 
 .load-more {
   padding: 26rpx 0 8rpx;
   color: #aaa;
-  font-size: 22rpx;
+  font-size: 25rpx;
   line-height: 1.4;
   text-align: center;
 }

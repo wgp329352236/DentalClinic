@@ -18,6 +18,14 @@ interface PointsRecordView {
 
 const RECORD_PAGE_SIZE = 20
 
+const GENERIC_RECORD_DESCRIPTIONS = new Set([
+  '每日签到奖励',
+  '完善个人信息奖励',
+  '充值奖励',
+  '推荐注册奖励',
+  '推荐奖励'
+])
+
 const SOURCE_META: Record<string, { name: string; icon: string }> = {
   consumption: { name: '消费积分', icon: '🛒' },
   recharge: { name: '充值积分', icon: '💰' },
@@ -56,6 +64,7 @@ function mapRecord(raw: any, today: string): PointsRecordView {
     icon: raw.changeAmount >= 0 ? '✨' : '🎁'
   }
   const type: 'earn' | 'spend' = raw.changeAmount >= 0 ? 'earn' : 'spend'
+  const description = String(raw.description || '').trim()
   return {
     id: Number(raw.id),
     type,
@@ -63,7 +72,7 @@ function mapRecord(raw: any, today: string): PointsRecordView {
     sourceName: meta.name,
     sourceIcon: meta.icon,
     points: Math.abs(Number(raw.changeAmount) || 0),
-    relatedInfo: raw.description || '',
+    relatedInfo: GENERIC_RECORD_DESCRIPTIONS.has(description) ? '' : description,
     expireAt: raw.expiresAt || '',
     createdAt: raw.createdAt || '',
     createdAtText: formatDateTime(raw.createdAt),

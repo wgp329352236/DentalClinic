@@ -98,9 +98,6 @@
         <view class="goods-bottom">
           <view class="goods-points-block">
             <view class="goods-points">{{item.pointsPrice}} <text>积分</text></view>
-            <view class="afford-tip {{item.canAfford ? 'available' : 'short'}}" wx:if="{{!item.isSoldOut}}">
-              {{item.canAfford ? '积分充足' : '积分不足'}}
-            </view>
           </view>
           <button
             class="btn-exchange {{item.canAfford && !item.isSoldOut ? 'available' : 'disabled'}}"

@@ -46,7 +46,7 @@
   border-radius: 999rpx;
   color: rgba(255, 255, 255, 0.78);
   background: rgba(255, 255, 255, 0.1);
-  font-size: 20rpx;
+  font-size: 23rpx;
   line-height: 1.4;
 }
 
@@ -54,7 +54,7 @@
   position: relative;
   z-index: 1;
   margin-top: 14rpx;
-  font-size: 38rpx;
+  font-size: 40rpx;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: 1rpx;
@@ -65,7 +65,7 @@
   z-index: 1;
   margin-top: 6rpx;
   color: rgba(255, 255, 255, 0.74);
-  font-size: 22rpx;
+  font-size: 25rpx;
   line-height: 1.55;
 }
 
@@ -87,7 +87,7 @@
 }
 
 .hero-stat-value {
-  font-size: 36rpx;
+  font-size: 39rpx;
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -96,7 +96,7 @@
 .hero-stat-label {
   margin-top: 3rpx;
   color: rgba(255, 255, 255, 0.68);
-  font-size: 19rpx;
+  font-size: 22rpx;
   line-height: 1.35;
 }
 
@@ -122,7 +122,7 @@
 .earned-label {
   flex-shrink: 0;
   color: rgba(255, 255, 255, 0.7);
-  font-size: 20rpx;
+  font-size: 23rpx;
 }
 
 .earned-values {
@@ -130,7 +130,7 @@
   align-items: center;
   gap: 7rpx;
   min-width: 0;
-  font-size: 24rpx;
+  font-size: 27rpx;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -167,7 +167,7 @@
 
 .referral-code-label {
   color: rgba(255, 255, 255, 0.66);
-  font-size: 19rpx;
+  font-size: 22rpx;
   line-height: 1.35;
 }
 
@@ -175,7 +175,7 @@
   margin-top: 3rpx;
   overflow: hidden;
   color: #fff;
-  font-size: 34rpx;
+  font-size: 37rpx;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: 3rpx;
@@ -189,7 +189,7 @@
   border-radius: 999rpx;
   color: #5b2bd6;
   background: #fff;
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 600;
   line-height: 1.35;
 }
@@ -212,7 +212,7 @@ button.share-secondary {
   margin: 0;
   padding: 0;
   border-radius: 36rpx;
-  font-size: 24rpx;
+  font-size: 27rpx;
   font-weight: 600;
   line-height: 72rpx;
 }
@@ -244,7 +244,7 @@ button.share-secondary:active {
   z-index: 1;
   margin-top: 12rpx;
   color: rgba(255, 255, 255, 0.58);
-  font-size: 19rpx;
+  font-size: 22rpx;
   line-height: 1.45;
   text-align: center;
 }
@@ -259,7 +259,7 @@ button.share-secondary:active {
 
 .section-title {
   color: #262626;
-  font-size: 29rpx;
+  font-size: 32rpx;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -267,7 +267,7 @@ button.share-secondary:active {
 .section-subtitle {
   margin-top: 4rpx;
   color: #999;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.45;
 }
 
@@ -277,7 +277,7 @@ button.share-secondary:active {
   border-radius: 999rpx;
   color: #5b2bd6;
   background: #f0eaff;
-  font-size: 19rpx;
+  font-size: 22rpx;
   line-height: 1.4;
 }
 
@@ -318,7 +318,7 @@ button.share-secondary:active {
   border-radius: 50%;
   color: #5b2bd6;
   background: #efe8ff;
-  font-size: 20rpx;
+  font-size: 23rpx;
   font-weight: 700;
   line-height: 1;
 }
@@ -326,7 +326,7 @@ button.share-secondary:active {
 .reward-step-title {
   margin-top: 8rpx;
   color: #434343;
-  font-size: 22rpx;
+  font-size: 25rpx;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -334,7 +334,7 @@ button.share-secondary:active {
 .reward-step-desc {
   margin-top: 3rpx;
   color: #999;
-  font-size: 18rpx;
+  font-size: 20.5rpx;
   line-height: 1.4;
 }
 
@@ -355,12 +355,12 @@ button.share-secondary:active {
   padding-top: 16rpx;
   border-top: 1rpx solid #f1f1f1;
   color: #5b2bd6;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.4;
 }
 
 .rules-arrow {
-  font-size: 30rpx;
+  font-size: 33rpx;
   line-height: 1;
   transition: transform 0.2s ease;
 }
@@ -390,7 +390,7 @@ button.share-secondary:active {
   height: 54rpx;
   flex: 0 0 54rpx;
   border-radius: 14rpx;
-  font-size: 25rpx;
+  font-size: 28rpx;
   line-height: 1;
 }
 
@@ -417,7 +417,7 @@ button.share-secondary:active {
 
 .rule-title {
   color: #434343;
-  font-size: 23rpx;
+  font-size: 26rpx;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -425,7 +425,7 @@ button.share-secondary:active {
 .rule-desc {
   margin-top: 3rpx;
   color: #8c8c8c;
-  font-size: 20rpx;
+  font-size: 23rpx;
   line-height: 1.55;
 }
 
@@ -438,7 +438,7 @@ button.share-secondary:active {
   border-radius: 12rpx;
   color: #ad6800;
   background: #fffbe6;
-  font-size: 20rpx;
+  font-size: 23rpx;
   line-height: 1.5;
 }
 
@@ -477,7 +477,7 @@ button.share-secondary:active {
   flex: 0 0 58rpx;
   border-radius: 16rpx;
   background: #f0eaff;
-  font-size: 27rpx;
+  font-size: 30rpx;
   line-height: 1;
 }
 
@@ -501,7 +501,7 @@ button.share-secondary:active {
 .reward-record-title {
   overflow: hidden;
   color: #434343;
-  font-size: 22rpx;
+  font-size: 25rpx;
   font-weight: 600;
   line-height: 1.4;
   text-overflow: ellipsis;
@@ -516,7 +516,7 @@ button.share-secondary:active {
 .reward-record-date {
   margin-top: 3rpx;
   color: #aaa;
-  font-size: 18rpx;
+  font-size: 21rpx;
   line-height: 1.4;
 }
 
@@ -526,7 +526,7 @@ button.share-secondary:active {
 }
 
 .reward-amount {
-  font-size: 22rpx;
+  font-size: 25rpx;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
@@ -542,7 +542,7 @@ button.share-secondary:active {
 
 .reward-status {
   margin-top: 3rpx;
-  font-size: 18rpx;
+  font-size: 21rpx;
   line-height: 1.35;
 }
 
@@ -559,7 +559,7 @@ button.share-secondary:active {
   padding-top: 14rpx;
   border-top: 1rpx solid #f1f1f1;
   color: #5b2bd6;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.4;
   text-align: center;
 }
@@ -640,14 +640,14 @@ button.share-secondary:active {
 }
 
 .empty-icon {
-  font-size: 54rpx;
+  font-size: 56rpx;
   line-height: 1;
 }
 
 .empty-title {
   margin-top: 16rpx;
   color: #434343;
-  font-size: 27rpx;
+  font-size: 30rpx;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -656,12 +656,12 @@ button.share-secondary:active {
   max-width: 520rpx;
   margin: 8rpx auto 0;
   color: #999;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.55;
 }
 
 button.empty-action {
   width: 280rpx;
   margin: 24rpx auto 0;
-  font-size: 24rpx;
+  font-size: 27rpx;
 }

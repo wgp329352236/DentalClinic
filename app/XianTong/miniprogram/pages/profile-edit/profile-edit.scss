@@ -14,7 +14,7 @@
 .form-label {
   width: 160rpx;
   flex-shrink: 0;
-  font-size: 28rpx;
+  font-size: 31rpx;
   color: #333;
 }
 
@@ -28,7 +28,7 @@
 .form-input {
   flex: 1;
   text-align: right;
-  font-size: 28rpx;
+  font-size: 31rpx;
 }
 
 /* 手机号文本复用 input 占据同一内容区，右边缘与昵称、真实姓名完全一致 */
@@ -36,7 +36,7 @@
   min-width: 0;
   overflow: hidden;
   color: #333 !important;
-  font-size: 28rpx;
+  font-size: 31rpx;
   font-weight: normal !important;
   font-style: normal;
   line-height: 1.6;
@@ -59,7 +59,7 @@
 
 .radio-item {
   margin-left: 32rpx;
-  font-size: 28rpx;
+  font-size: 31rpx;
 }
 
 .clinic-picker {
@@ -71,7 +71,7 @@
   flex: 1;
   overflow: hidden;
   color: #333;
-  font-size: 28rpx;
+  font-size: 31rpx;
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -84,7 +84,7 @@
 .picker-arrow {
   margin-left: 10rpx;
   color: #999;
-  font-size: 36rpx;
+  font-size: 39rpx;
 }
 
 .clinic-value.locked {
@@ -94,13 +94,13 @@
 
 .clinic-name {
   color: #333;
-  font-size: 28rpx;
+  font-size: 31rpx;
 }
 
 .clinic-lock-tip {
   margin-top: 4rpx;
   color: #999;
-  font-size: 21rpx;
+  font-size: 24rpx;
 }
 
 .tip {
