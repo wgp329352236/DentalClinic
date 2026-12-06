@@ -2,6 +2,20 @@
 
 本文件按日期倒序记录 XianTong 项目的代码改动，每条包含：改了什么、为什么改、影响范围。
 
+## 2026-12-06
+
+### 邀请分享链路打通并新增邀请落地页（新增）
+
+- **改了什么**：
+  1. `user/route/UserReferralRoutes.kt` 的 `shareLink` 由 `${base}?code=` 改为 `${base}?ref=`，与小程序码 scene（`ref=xxx`）、小程序 `app.ts` 的 `pendingReferralCode` 口径统一。
+  2. `application-local.yaml` / `application-prod.yaml` 的 `referral.shareBaseUrl` 由固定空串改为 `"$?REFERRAL_SHARE_BASE_URL"`。此前环境变量虽在 `server.env` 中配置，但 yaml 未接线，实际一直读到空串并回落占位域名 `example.com`。
+  3. 新增 `website/invite.html`：免登录邀请落地页，读取 `ref`（兼容旧链接 `code`），展示专属邀请码与一键复制、三步引导、同源拉取门店列表（接口失败回退静态五店文案）。
+  4. 新增 `user/route/PublicReferralRoutes.kt` 公开接口 `GET /api/v1/public/referral/wechat-link?code=`：校验推荐码格式与存在性后换取微信 URL Link，成功缓存 25 天、失败缓存 10 分钟；`ReferralService` 补 `referralCodeExists()`。
+  5. `common/wx/WechatMiniClient.kt` 新增 `generateUrlLink()`，调 `wxa/generate_urllink`（`path=pages/index/index`、`query=ref=<code>`、30 天有效），失败返回 null 不抛异常。
+  6. 线上部署：jar 覆盖 `/www/jar/server-all.jar`，`invite.html` 发布到站点根，`server.env` 的 `REFERRAL_SHARE_BASE_URL` 指向 `http://39.97.234.241/invite.html`，重启 `dentalclinic.service`。
+- **原因**：分享链接参数名与小程序消费端不一致，好友点开链接后推荐码在小程序侧被丢弃；同时 `shareBaseUrl` 从未真正被环境变量注入，邀请链接长期是死链。
+- **影响范围**：仅邀请分享链路。**微信侧能力受限**：当前小程序为个人主体未认证，`generate_urllink` 返回 `85407 no scheme permission`、`getwxacodeunlimit` 返回 `85412 personal entity not verified`，落地页已降级为「复制邀请码 + 搜索小程序」引导，`available=false`；完成企业主体认证后同一条链路自动生效，无需再改代码。小程序端无需改动，URL Link 的 `query` 落到 `pages/index/index?ref=` 后由 `app.ts` 登录后自动绑定。
+
 ## 2026-12-01
 
 ### 首页 meta 描述本地化并清理过期产物（修改）

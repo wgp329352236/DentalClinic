@@ -63,6 +63,20 @@ class ReferralService(
     }
 
     /**
+     * 推荐码是否真实存在。
+     *
+     * 邀请落地页是无登录态的公开入口，生成微信 URL Link 前必须先校验推荐码，
+     * 否则任意字符串都能触发一次微信接口调用，白耗配额。
+     */
+    suspend fun referralCodeExists(code: String): Boolean = dbQuery {
+        ReferralRelations.selectAll()
+            .where { ReferralRelations.referralCode eq code }
+            .limit(1)
+            .toList()
+            .isNotEmpty()
+    }
+
+    /**
      * Get user's referral records (people they referred).
      */
     suspend fun getReferralRecords(userId: Long, page: Int, pageSize: Int): ReferralRecordsResponse = dbQuery {

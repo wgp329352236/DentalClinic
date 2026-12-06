@@ -46,7 +46,9 @@ fun Application.userReferralRoutes(referralService: ReferralService) {
                 call.respond(ApiResponse(
                     code = 0,
                     message = "success",
-                    data = mapOf("referralCode" to code, "shareLink" to "$shareBaseUrl?code=$code")
+                    // 参数名与小程序码 scene（ref=xxx）、小程序 app.ts 的 pendingReferralCode 保持一致，
+                    // 否则好友从链接进入后推荐码会在小程序侧被丢弃。
+                    data = mapOf("referralCode" to code, "shareLink" to "$shareBaseUrl?ref=$code")
                 ))
             }
 

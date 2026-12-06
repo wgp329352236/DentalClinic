@@ -38,7 +38,7 @@ redis:
 
 # ─── 推荐分享 ─── 留空时邀请链接为死链（仅 WARN，不阻断）
 referral:
-  shareBaseUrl: ""
+  shareBaseUrl: "$?REFERRAL_SHARE_BASE_URL"
 
 # ─── 签到码 / JWT / 手机号密钥 ─── 留空时用内置开发默认值并打 WARN
 # 建议在 .env.local 中配置固定值，避免重启后 token 与已打印签到码失效

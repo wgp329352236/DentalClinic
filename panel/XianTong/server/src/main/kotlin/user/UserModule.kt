@@ -72,6 +72,8 @@ fun Application.userRouting() {
         userPointsRoutes(pointsService)
         userPointsMallRoutes(pointsMallService)
         userReferralRoutes(referralService)
+        // 邀请落地页公开接口（免登录换取小程序 URL Link）
+        publicReferralRoutes(referralService)
         userCouponRoutes(couponService)
         userNotificationRoutes(notificationService)
         fileUploadRoutes(fileUploadService)

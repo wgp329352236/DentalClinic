@@ -54,7 +54,7 @@ redis:
 # ─── 推荐分享域名 ─── 非阻断项，但缺失时邀请链接为死链，上线前必须配置
 # 也可用环境变量 REFERRAL_SHARE_BASE_URL 注入
 referral:
-  shareBaseUrl: ""
+  shareBaseUrl: "$?REFERRAL_SHARE_BASE_URL"
 
 # ─── 门店签到码 HMAC 密钥 ─── prod 必填：CHECKIN_SIGNING_SECRET
 # 轮换密钥后全部门店需重新打印签到码

@@ -252,6 +252,65 @@ object WechatMiniClient {
         return bytes
     }
 
+    /**
+     * 生成小程序 URL Link（wxa/generate_urllink，微信内外点击都可直达小程序并带上 query）。
+     *
+     * 文档：https://developers.weixin.qq.com/miniprogram/dev/OpenApiDoc/qrcode-link/url-link/generateUrlLink.html
+     *
+     * 与小程序码的区别：小程序码要求用户长按/扫码，URL Link 是普通 https 链接，
+     * 好友在微信里点一下就能直接打开小程序，适合作为 H5 邀请落地页的「打开小程序」按钮。
+     *
+     * 限制：要求小程序已发布线上版本，且受微信每日配额约束（故调用方必须缓存）。
+     *
+     * @param page 小程序页面路径（app.json 已注册，不带 query）
+     * @param query 页面参数，如 "ref=REF123"
+     * @return URL Link；未配置凭证或微信侧失败返回 null，由调用方降级为「复制邀请码」引导
+     */
+    suspend fun generateUrlLink(page: String, query: String): String? {
+        val cfg = WechatConfig.miniApp
+        if (!cfg.enabled) {
+            logger.info("[Wechat]: 未配置小程序凭证，URL Link 生成跳过")
+            return null
+        }
+        if (page.isBlank() || query.isBlank() || query.length > 128) {
+            logger.warn("[Wechat]: URL Link 参数不合法 page='{}' query='{}'", page, query)
+            return null
+        }
+
+        val body = buildJsonObject {
+            put("path", page)
+            put("query", query)
+            // expire_type=1 表示用 expire_interval（天）；30 天到期后链接失效，由缓存 TTL 配合重建
+            put("expire_type", 1)
+            put("expire_interval", 30)
+            put("env_version", cfg.safeWxaEnvVersion)
+        }
+
+        val text = try {
+            val token = getAccessToken()
+            client.post("$API_BASE/wxa/generate_urllink?access_token=$token") {
+                contentType(ContentType.Application.Json)
+                setBody(body.toString())
+            }.bodyAsText()
+        } catch (e: Exception) {
+            logger.warn("[Wechat]: URL Link 网络异常 query={}: {}", query, e.message)
+            return null
+        }
+
+        val resp = try {
+            json.decodeFromString<UrlLinkResp>(text)
+        } catch (e: Exception) {
+            logger.warn("[Wechat]: URL Link 响应解析失败: {}", text.take(200))
+            return null
+        }
+        if (resp.errcode != null && resp.errcode != 0) {
+            // 85401/85402 等常见于「小程序未发布线上版本」或配额耗尽，降级即可，不影响邀请页主流程
+            logger.warn("[Wechat]: URL Link 生成失败 errcode={} errmsg={}", resp.errcode, resp.errmsg)
+            return null
+        }
+        return resp.urlLink?.takeIf { it.isNotBlank() }
+    }
+
     /** 获取（必要时刷新）全局 access_token，协程锁保证并发下只刷新一次。 */
     private suspend fun getAccessToken(): String {
         cachedAccessToken?.let {
@@ -332,6 +391,13 @@ object WechatMiniClient {
 
     @Serializable
     private data class WxaCodeResp(
+        val errcode: Int? = null,
+        val errmsg: String? = null
+    )
+
+    @Serializable
+    private data class UrlLinkResp(
+        @kotlinx.serialization.SerialName("url_link") val urlLink: String? = null,
         val errcode: Int? = null,
         val errmsg: String? = null
     )
