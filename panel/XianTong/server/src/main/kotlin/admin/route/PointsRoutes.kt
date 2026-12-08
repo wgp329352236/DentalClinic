@@ -3,8 +3,8 @@ package com.dentalclinic.admin.route
 import com.dentalclinic.admin.auth.authenticated
 import com.dentalclinic.admin.auth.clinicScope
 import com.dentalclinic.admin.auth.requirePermission
-import com.dentalclinic.admin.dto.response.ApiResponse
 import com.dentalclinic.admin.service.AdminPointsService
+import com.dentalclinic.admin.service.UpdatePointsRuleRequest
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.admin.util.ok
 import io.ktor.server.request.*
@@ -48,7 +48,7 @@ fun Route.pointsRoutes(pointsService: AdminPointsService) {
                     val id = call.parameters["id"]?.toLongOrNull()
                         ?: throw ValidationException("无效的规则ID")
 
-                    val request = call.receive<com.dentalclinic.admin.service.UpdatePointsRuleRequest>()
+                    val request = call.receive<UpdatePointsRuleRequest>()
 
                     // Validate input
                     if (request.ruleName.isBlank()) {

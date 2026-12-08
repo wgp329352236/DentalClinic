@@ -4,6 +4,12 @@
 
 ## 2026-12-08
 
+### 清理积分规则路由的冗余 import（修改）
+
+- **改了什么**：`admin/route/PointsRoutes.kt` 用 `import ...UpdatePointsRuleRequest` 替代 `call.receive` 处的全限定类名，同时删除未使用的 `ApiResponse` 导入。
+- **原因**：全限定类名写法与其他路由不一致，且多余的 import 会干扰静态检查。
+- **影响范围**：纯代码整洁性改动，编译产物与运行时行为不变。
+
 ### 小程序完善资料页手机号改为可选（修改）
 
 - **改了什么**：
