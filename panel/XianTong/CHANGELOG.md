@@ -4,6 +4,14 @@
 
 ## 2026-12-08
 
+### 清理 game 模板遗留数据（修改）
+
+- **改了什么**：
+  1. 生产库 `dental_clinic`：删除 `admin_permission` 中 `id=44 / game:list / 查看游戏活动 / module=game` 一行，以及引用它的 1 条 `admin_role_permission`（super_admin）。删除前用 `pg_dump -t admin_permission -t admin_role_permission` 备份到 `/www/backup/game_cleanup_20261208_2048.sql`。全库 45 张表按文本列扫描无其他 game 命中，`admin_menu` 无 game 菜单，`game*` 表/列均不存在。
+  2. `client/e2e/system/audit-log.spec.ts`：示例数据 `targetResource: 'game'` → `'coupons'`、筛选值 `game` → `coupons`、`TEST_GAME/Test Game` → `TEST_COUPON/Test Coupon`，与后端 `AuditInterceptor` 取 `/api/admin/coupons` 首段的真实口径一致。
+- **原因**：`game:list` 是 vben 模板遗留权限项，后端无任何 game 路由，菜单种子也已刻意排除 game 页；残留权限会让角色管理里出现无对应页面的「查看游戏活动」勾选项。
+- **影响范围**：生产库权限项由 67 项降为 66 项，super_admin 绑定同步减少 1 条；服务启动的权限播种按 `permission_code` 判重且目录中不含 `game:list`，重启不会回灌。e2e 用例仅改示例字符串，断言逻辑不变。
+
 ### 清理积分规则路由的冗余 import（修改）
 
 - **改了什么**：`admin/route/PointsRoutes.kt` 用 `import ...UpdatePointsRuleRequest` 替代 `call.receive` 处的全限定类名，同时删除未使用的 `ApiResponse` 导入。

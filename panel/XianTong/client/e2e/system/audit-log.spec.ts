@@ -65,7 +65,7 @@ test.describe('Audit Log Page - Table Display', () => {
               id: 1,
               username: 'admin',
               operationType: 'delete',
-              targetResource: 'game',
+              targetResource: 'coupons',
               targetId: '1',
               responseCode: 200,
               ipAddress: '127.0.0.1',
@@ -263,11 +263,11 @@ test.describe('Audit Log Page - Filters', () => {
         req.url().includes('targetResource'),
     );
 
-    await resourceInput.fill('game');
+    await resourceInput.fill('coupons');
 
     // The form has submitOnChange: true, so it should auto-submit
     const request = await requestPromise;
-    expect(request.url()).toContain('targetResource=game');
+    expect(request.url()).toContain('targetResource=coupons');
 
     // Wait for table to update
     await base.page.waitForResponse(
@@ -303,12 +303,12 @@ test.describe('Audit Log Page - Detail Modal', () => {
                 id: 1,
                 username: 'admin',
                 operationType: 'create',
-                targetResource: 'game',
+                targetResource: 'coupons',
                 targetId: '100',
                 responseCode: 200,
                 ipAddress: '192.168.1.1',
                 userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
-                requestParams: '{"code":"TEST_GAME","name":"Test Game"}',
+                requestParams: '{"code":"TEST_COUPON","name":"Test Coupon"}',
                 createdAt: '2024-06-15 10:30:00',
               },
               message: 'success',
@@ -334,7 +334,7 @@ test.describe('Audit Log Page - Detail Modal', () => {
 
     // Verify requestParams is displayed
     await expect(modal).toContainText('请求参数');
-    await expect(modal).toContainText('TEST_GAME');
+    await expect(modal).toContainText('TEST_COUPON');
 
     // Verify userAgent is displayed
     await expect(modal).toContainText('User-Agent');
