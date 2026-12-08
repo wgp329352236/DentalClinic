@@ -121,9 +121,10 @@ const [Modal, modalApi] = useVbenModal({
       });
     }
     if (medicalRecordChanged) {
+      // 空文本在表单里是 undefined，会被 JSON 序列化丢键，统一补 null 避免后端反序列化失败
       await updateMedicalRecord(appointmentId.value, {
-        diagnosis: values.diagnosis,
-        treatmentPlan: values.treatmentPlan,
+        diagnosis: values.diagnosis ?? null,
+        treatmentPlan: values.treatmentPlan ?? null,
       });
     }
     message.success('保存成功');

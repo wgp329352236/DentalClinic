@@ -64,6 +64,19 @@ fun Application.installRequestLogging() {
 /** 当前请求的追踪 ID；供异常处理等基础设施补充上下文 */
 fun ApplicationCall.requestIdOrNull(): String? = attributes.getOrNull(RequestIdKey)
 
+/**
+ * 把 cause 链上的 message 拼成一行，用于定位「请求体转 DTO 失败」这类被包装过的异常。
+ *
+ * Ktor 的 ContentTransformationException 自身 message 只有「Failed to convert request body to class X」，
+ * 真正的原因（如 kotlinx 的「Field 'unitDescription' is required ... but it was missing」）在 cause 上，
+ * 只记外层 message 等于什么都没有。
+ */
+fun Throwable.causeChainMessage(): String =
+    generateSequence(this) { it.cause }
+        .mapNotNull { it.message?.takeIf(String::isNotBlank) }
+        .distinct()
+        .joinToString(" <- ")
+
 private fun formatAccessLog(call: ApplicationCall): String = buildString {
     append(call.request.httpMethod.value).append(' ').append(call.request.path())
     sanitizedQuery(call.request).takeIf { it.isNotEmpty() }?.let { append('?').append(it) }

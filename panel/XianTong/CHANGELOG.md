@@ -2,6 +2,17 @@
 
 本文件按日期倒序记录 XianTong 项目的代码改动，每条包含：改了什么、为什么改、影响范围。
 
+## 2026-12-08
+
+### 修复编辑类接口请求体缺字段导致的 400（修复）
+
+- **改了什么**：
+  1. 可空字段统一补 `= null` 默认值，避免前端未发送该键时 kotlinx.serialization 抛 `MissingFieldException`（Ktor 包装后即 `Failed to convert request body to class ...`）：`AdminPointsService.kt` 的 `CreatePointsRuleRequest` / `UpdatePointsRuleRequest`（`unitDescription`、`dailyLimit`、`monthlyLimit` 及 `validityMonths`/`status`）、`BusinessResponse.kt` 的 `MedicalRecordUpdateRequest`（`diagnosis`、`treatmentPlan`）与 `RemarkUpdateRequest`（`remark`）、`UserCouponRoutes.kt` 的 `RedeemCouponRequest`（`appointmentId`）。
+  2. 管理端提交前显式归一空值：`views/points/rule-modal.vue` 构造显式 payload（可选项 `?? null`），`views/appointment/detail-modal.vue` 的病历字段同样补 `?? null`。
+  3. `AdminModule.kt` 的 `ContentTransformationException` 分支改为把 cause 链一并写入 WARN 日志；`common/logging/RequestLogging.kt` 新增 `Throwable.causeChainMessage()` 拼接 cause 链。
+- **原因**：vben 表单的 `setValues` 走 `defu` 合并，源码对 `null` 直接 `continue`，编辑回填后可选项在表单里变成 `undefined`，`JSON.stringify` 再丢掉 `undefined` 键，请求体里就没有这些字段。kotlinx.serialization 规定「可空类型若无默认值仍算必填」，于是编辑积分规则（单位说明/每日上限/每月上限在库中为 NULL）必然 400；同类隐患还存在于新建积分规则、保存病历、客户备注与小程序核销优惠券。原 StatusPages 只记外层 message，看不出缺哪个字段。
+- **影响范围**：仅请求体解析的容错与日志，不改变业务校验与落库逻辑；管理端需重新构建、后端需重新打包部署后生效。`user/service/AppointmentService.kt` 的 `CreateAppointmentRequest` 属内部构造类（路由实际接收的是已有默认值的 `CreateAppointmentRequestDto`），未改动。
+
 ## 2026-12-06
 
 ### 邀请分享链路打通并新增邀请落地页（新增）

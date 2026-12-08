@@ -173,7 +173,11 @@ fun Application.userCouponRoutes(couponService: CouponService) {
 }
 
 @Serializable
-data class RedeemCouponRequest(val couponCode: String, val appointmentId: Long?)
+data class RedeemCouponRequest(
+    val couponCode: String,
+    /** 小程序核销时不一定带预约单号，缺默认值会反序列化失败 */
+    val appointmentId: Long? = null
+)
 
 @Serializable
 data class PromoClaimRequest(val templateId: Long? = null)

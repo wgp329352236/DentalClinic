@@ -277,9 +277,10 @@ data class CreatePointsRuleRequest(
     val ruleType: String,
     val actionType: String,
     val pointsPerUnit: Int,
-    val unitDescription: String?,
-    val dailyLimit: Int?,
-    val monthlyLimit: Int?,
+    /** 以下三项可空即「不限」，必须带默认值：前端留空时不会发送该键，缺默认值会反序列化失败 */
+    val unitDescription: String? = null,
+    val dailyLimit: Int? = null,
+    val monthlyLimit: Int? = null,
     val validityMonths: Int = 12,
     val status: Int = 1
 )
@@ -290,11 +291,12 @@ data class UpdatePointsRuleRequest(
     val ruleType: String,
     val actionType: String,
     val pointsPerUnit: Int,
-    val unitDescription: String?,
-    val dailyLimit: Int?,
-    val monthlyLimit: Int?,
-    val validityMonths: Int,
-    val status: Int
+    /** 编辑时表单中为 NULL 的可选项不会出现在请求体里，缺默认值会反序列化失败 */
+    val unitDescription: String? = null,
+    val dailyLimit: Int? = null,
+    val monthlyLimit: Int? = null,
+    val validityMonths: Int = 12,
+    val status: Int = 1
 )
 
 @Serializable

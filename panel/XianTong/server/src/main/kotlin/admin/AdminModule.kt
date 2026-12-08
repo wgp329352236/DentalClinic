@@ -10,6 +10,7 @@ import com.dentalclinic.common.FileUploadService
 import com.dentalclinic.common.ReferralRewardService
 import com.dentalclinic.common.config.DBConfig
 import com.dentalclinic.common.config.SchemaMigration
+import com.dentalclinic.common.logging.causeChainMessage
 import com.dentalclinic.common.logging.requestIdOrNull
 import com.dentalclinic.common.scheduler.AppointmentReminderService
 import com.dentalclinic.common.scheduler.AutoNoShowService
@@ -191,7 +192,13 @@ private fun Application.installAdminStatusPages() {
             )
         }
         exception<ContentTransformationException> { call, cause ->
-            logger.warn("Content transformation error: ${cause.message}")
+            // 真正的原因（如 kotlinx 的 MissingField「缺哪个字段」）在 cause 里，message 只有一句泛化描述，
+            // 必须把 cause 链一并写日志，否则只能看到「Failed to convert request body to class ...」无从定位
+            logger.warn(
+                "Content transformation error ${call.request.httpMethod.value} ${call.request.path()}: " +
+                    cause.causeChainMessage(),
+                cause
+            )
             call.respond(
                 HttpStatusCode.BadRequest,
                 ApiResponse<Unit>(code = 400, message = cause.message ?: "请求内容转换失败")

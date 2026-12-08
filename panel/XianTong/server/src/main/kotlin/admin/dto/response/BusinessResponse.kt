@@ -163,7 +163,11 @@ data class ConsumptionSummaryDto(
 )
 
 @Serializable
-data class MedicalRecordUpdateRequest(val diagnosis: String?, val treatmentPlan: String?)
+data class MedicalRecordUpdateRequest(
+    /** 前端未填写时不会发送该键，必须给默认值，否则反序列化抛 MissingField 并回 400 */
+    val diagnosis: String? = null,
+    val treatmentPlan: String? = null
+)
 
 // ==================== 客户管理 ====================
 
@@ -327,6 +331,6 @@ data class WalletAdjustResult(
 data class LevelAdjustRequest(val levelCode: Int, val reason: String)
 
 @Serializable
-data class RemarkUpdateRequest(val remark: String?)
+data class RemarkUpdateRequest(val remark: String? = null)
 
 // PointsAdjustRequest is defined in AdminPointsService.kt (com.dentalclinic.admin.service)

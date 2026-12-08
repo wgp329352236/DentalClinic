@@ -131,11 +131,24 @@ const [Modal, modalApi] = useVbenModal({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
+    // vben 的 setValues 合并时会丢弃 null 值，编辑回填后这些键在表单里是 undefined，
+    // JSON 序列化又会丢掉 undefined 键，导致后端 DTO 缺字段反序列化失败，因此提交前显式补 null
+    const payload = {
+      ruleName: values.ruleName,
+      ruleType: values.ruleType,
+      actionType: values.actionType,
+      pointsPerUnit: values.pointsPerUnit,
+      unitDescription: values.unitDescription ?? null,
+      dailyLimit: values.dailyLimit ?? null,
+      monthlyLimit: values.monthlyLimit ?? null,
+      validityMonths: values.validityMonths ?? 12,
+      status: values.status ?? 1,
+    };
     if (mode.value === 'create') {
-      await createPointsRule(values);
+      await createPointsRule(payload);
       message.success('创建成功');
     } else {
-      await updatePointsRule(editingId.value, values);
+      await updatePointsRule(editingId.value, payload);
       message.success('更新成功');
     }
     emit('success');
