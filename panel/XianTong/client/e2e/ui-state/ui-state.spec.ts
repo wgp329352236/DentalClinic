@@ -17,8 +17,8 @@ import { BASE_URL, expect, test } from '../fixtures/playwright-base';
  *
  * Coverage notes on the original 22.x set:
  * - 22.4 (success message) is covered by system/config.spec.ts (Req 15.6).
- * - 22.5-22.7 were dropped together with the game module: they asserted the
- *   game detail load-failure banner, the game save button loading state and
+ * - 22.5-22.7 were dropped together with the legacy template module: they
+ *   asserted a detail load-failure banner, a save button loading state and
  *   the Feishu test-connection button, none of which exist any more.
  *
  * Route: /dashboard/analytics

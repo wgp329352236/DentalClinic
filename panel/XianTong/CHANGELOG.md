@@ -4,6 +4,12 @@
 
 ## 2026-12-08
 
+### 清除注释中残留的 game 字样（修改）
+
+- **改了什么**：`admin/service/DataSeedService.kt` 菜单播种注释「刻意排除 game/queue/task 等无后端路由的模板遗留页」删去 game；`client/e2e/ui-state/ui-state.spec.ts` 顶部覆盖说明中「dropped together with the game module」改为「the legacy template module」，并去掉分句里的 game 前缀。
+- **原因**：game 模块的权限数据、菜单与测试示例已全部清理，注释里继续点名 game 属于过期说明，容易误导后续维护者去找不存在的模块。
+- **影响范围**：纯注释改动，无编译产物与运行时行为变化。
+
 ### 小程序移除 isGameTourist 冗余字段（修改）
 
 - **改了什么**：`app/XianTong/project.config.json` 删除 `"isGameTourist": false`，`appid` 仍为 `wxfeb7fa172e91e2e5`。

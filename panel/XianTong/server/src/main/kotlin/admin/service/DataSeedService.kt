@@ -843,7 +843,7 @@ object DataSeedService {
     /**
      * 播种后台完整菜单目录（仅含有后端支撑的真实页面），并关联到 super_admin 角色。
      * 分组：工作台、诊所运营、客户运营、优惠券管理、推荐活动、通知管理、系统管理。
-     * 刻意排除 game/queue/task 等无后端路由的模板遗留页（避免死链），
+     * 刻意排除 queue/task 等无后端路由的模板遗留页（避免死链），
      * 以及 system/notification（顶层 notification 的重复旧版）。
      * 注意 dashboard 不属于模板遗留页：它由 DashboardRoutes 提供 7 个统计端点，是需求 4.10 的数据看板。
      * 幂等：按 route_path 判重，重复启动不产生脏数据。
