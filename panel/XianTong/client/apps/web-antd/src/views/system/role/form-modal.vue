@@ -54,7 +54,8 @@ const [Modal, modalApi] = useVbenModal({
       // 加载权限树
       const groups = await getAllPermissions();
       permTree.value = groups.map((g: any) => ({
-        title: g.module,
+        // 分组标题用后端给的中文名，module 是英文分组键（仅展示，不参与提交）
+        title: g.moduleName || g.module,
         key: `module_${g.module}`,
         children: g.permissions.map((p: any) => ({
           title: p.permissionName,

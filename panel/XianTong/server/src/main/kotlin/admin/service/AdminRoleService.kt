@@ -16,6 +16,32 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.*
 
+/**
+ * 权限模块 code → 中文分组名。
+ * 只影响展示：分组键仍是 admin_permissions.module 的英文原值（权限码命名空间），
+ * 未收录的模块（如历史遗留模块）回落为原值，避免漏配时显示空白。
+ */
+private val MODULE_NAMES = mapOf(
+    "dashboard" to "数据看板",
+    "appointment" to "预约管理",
+    "customer" to "客户运营",
+    "consumption" to "消费管理",
+    "recharge" to "充值会员",
+    "notification" to "通知管理",
+    "clinic" to "门店管理",
+    "department" to "科室管理",
+    "doctor" to "医生管理",
+    "coupon" to "优惠券",
+    "points" to "积分管理",
+    "referral" to "推荐活动",
+    "content" to "小程序内容",
+    "audit" to "审计日志",
+    "config" to "系统配置",
+    "menu" to "菜单管理",
+    "role" to "角色管理",
+    "user" to "管理员账号"
+)
+
 class AdminRoleService : BaseService() {
 
     suspend fun listRoles(): List<RoleDetail> = dbQuery {
@@ -139,7 +165,13 @@ class AdminRoleService : BaseService() {
                 )
             }
             .groupBy { it.module }
-            .map { (module, perms) -> PermissionGroup(module = module, permissions = perms) }
+            .map { (module, perms) ->
+                PermissionGroup(
+                    module = module,
+                    moduleName = MODULE_NAMES[module] ?: module,
+                    permissions = perms
+                )
+            }
     }
 
     private suspend fun getRolePermissions(roleId: Long): List<PermissionItem> {

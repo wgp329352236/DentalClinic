@@ -38,6 +38,9 @@ data class PermissionItem(
 
 @Serializable
 data class PermissionGroup(
+    /** 分组键，即 admin_permissions.module 原值（英文代码，前端分组/校验用） */
     val module: String,
+    /** 分组中文名，仅用于展示；未知模块回落为 module 原值 */
+    val moduleName: String,
     val permissions: List<PermissionItem>
 )

@@ -4,6 +4,15 @@
 
 ## 2026-12-08
 
+### 角色管理权限分组标题改为中文（修改）
+
+- **改了什么**：
+  1. `admin/dto/response/UserResponses.kt` 的 `PermissionGroup` 增加 `moduleName` 字段（分组中文名，注释标明仅供展示）。
+  2. `admin/service/AdminRoleService.kt` 新增文件级映射表 `MODULE_NAMES`（dashboard→数据看板、appointment→预约管理、customer→客户运营、consumption→消费管理、recharge→充值会员、notification→通知管理、clinic→门店管理、department→科室管理、doctor→医生管理、coupon→优惠券、points→积分管理、referral→推荐活动、content→小程序内容、audit→审计日志、config→系统配置、menu→菜单管理、role→角色管理、user→管理员账号），`getAllPermissions()` 分组时填充，未收录模块回落为原值。
+  3. `client/apps/web-antd/src/views/system/role/form-modal.vue` 的权限树分组标题由 `g.module` 改为 `g.moduleName || g.module`。
+- **原因**：权限树的叶子节点（`permission_name`）本就是中文，但分组标题直接用了数据库 `module` 的英文代码，导致「新建/编辑角色 → 权限分配」出现 dashboard、recharge 等英文分组。
+- **影响范围**：仅 `/api/admin/roles/permissions` 的响应多一个展示字段与角色弹窗的标题展示；`module` 仍保留英文原值作为分组键与权限码命名空间，权限勾选与提交逻辑不变。需重启后端并重发管理端产物后生效。
+
 ### 修复编辑类接口请求体缺字段导致的 400（修复）
 
 - **改了什么**：
