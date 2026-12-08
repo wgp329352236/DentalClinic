@@ -87,14 +87,12 @@ object WechatConfig {
         val privateKeyPem = resolve("WECHAT_PRIVATE_KEY", "wechat.pay.privateKey")
             .replace("\\n", "\n")
             .takeIf { it.isNotBlank() }
-            ?: resolve("WECHAT_PRIVATE_KEY_PATH", "wechat.pay.privateKeyPath")
-                .takeIf { it.isNotBlank() }
-                ?.let { path ->
-                    runCatching { File(path).readText(Charsets.UTF_8) }
-                        .onFailure { logger.error("[Wechat]: 读取商户私钥文件失败: $path", it) }
-                        .getOrNull()
-                }
-                .orEmpty()
+            ?: loadPrivateKeyPem(
+                payParamsReady = mchId.isNotBlank() &&
+                    apiV3Key.length == 32 &&
+                    merchantSerial.isNotBlank() &&
+                    notifyUrl.isNotBlank()
+            )
 
         val cfg = Pay(mchId, apiV3Key, merchantSerial, privateKeyPem, notifyUrl)
         if (!cfg.enabled) {
@@ -104,6 +102,27 @@ object WechatConfig {
             )
         }
         cfg
+    }
+
+    /**
+     * 读取商户私钥文件内容。
+     *
+     * 只有其余支付参数已配齐（[payParamsReady]）时才读文件：支付本来就走 mock 的环境里，
+     * `.env` 示例遗留的默认路径（如 `/opt/dentalclinic/apiclient_key.pem`）会变成每次启动的
+     * 假故障；真正要收款却读不到私钥时才按 ERROR 记录并带堆栈。
+     */
+    private fun loadPrivateKeyPem(payParamsReady: Boolean): String {
+        val path = resolve("WECHAT_PRIVATE_KEY_PATH", "wechat.pay.privateKeyPath")
+            .takeIf { it.isNotBlank() }
+            ?: return ""
+        if (!payParamsReady) {
+            logger.info("[Wechat]: 微信支付未启用，跳过商户私钥读取（配置的路径 $path 未生效）")
+            return ""
+        }
+        return runCatching { File(path).readText(Charsets.UTF_8) }
+            .onFailure { logger.error("[Wechat]: 微信支付已配置但读取商户私钥失败: $path", it) }
+            .getOrNull()
+            .orEmpty()
     }
 
     /** 环境变量（含 server/.env.local）优先，其次 yaml 配置路径；都没有返回空串（不抛异常，交由 enabled 判断降级）。 */

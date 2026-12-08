@@ -4,6 +4,16 @@
 
 ## 2026-12-08
 
+### 修复未启用微信支付时的商户私钥读取报错（修复）
+
+- **改了什么**：
+  1. `common/wx/WechatConfig.kt` 抽出 `loadPrivateKeyPem`：只有 `WECHAT_MCH_ID` / `WECHAT_API_V3_KEY`（32 位）/ `WECHAT_MERCHANT_SERIAL` / `WECHAT_PAY_NOTIFY_URL` 全部配齐时才去读 `WECHAT_PRIVATE_KEY_PATH`；未配齐时直接跳过并记一条 INFO，读文件失败也只在「支付确已启用」的前提下按 ERROR 记录。
+  2. `server/.env.prod.example` 的 `WECHAT_PRIVATE_KEY_PATH` 与 `WECHAT_PAY_NOTIFY_URL` 默认改为空值，并注明未启用支付时必须留空。
+  3. `doc/部署说明.md` 3.4 增补该项要点，常见问题表新增「启动日志报读取商户私钥文件失败」一行。
+  4. 服务器 `/www/jar/server.env` 注释掉遗留的私钥路径（备份为 `server.env.bak_20261208_2215`）后重启服务。
+- **原因**：`server.env` 由 `.env.prod.example` 复制，示例里默认写着 `/opt/dentalclinic/apiclient_key.pem`，而该文件并未挂载；`APP_ENV=local` 下支付本来就降级为 mock，不需要私钥，旧逻辑却无条件读文件，导致每次启动都出现一条 ERROR 与完整堆栈，掩盖真正的启动故障。
+- **影响范围**：仅日志级别与配置示例，支付启用后的行为不变（参数齐全仍会读私钥，失败仍按 ERROR 处理）。已在服务器验证：重启后启动日志只剩「支付配置不完整」的 WARN 与「启动预检通过」，无 ERROR。
+
 ### 小程序登录/补绑手机号自动接管门店档案（修复）
 
 - **改了什么**：
