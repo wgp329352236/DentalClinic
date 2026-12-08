@@ -14,7 +14,7 @@
     },
     "coverView": false,
     "postcss": false,
-    "minified": false,
+    "minified": true,
     "enhance": true,
     "showShadowRootInWxmlPanel": false,
     "packNpmRelationList": [],
@@ -49,5 +49,6 @@
     "ignore": [],
     "include": []
   },
-  "appid": "wxfeb7fa172e91e2e5"
+  "appid": "wxfeb7fa172e91e2e5",
+  "isGameTourist": false
 }

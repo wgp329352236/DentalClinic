@@ -13,8 +13,6 @@ Page({
     nickname: '',
     realName: '',
     phone: '',
-    // 服务端真实绑定的手机号；微信授权手机号仅作展示兜底，不能当作已落库
-    serverPhone: '',
     gender: null as number | null, // 1=男 2=女；未选择时不提交，避免误判资料已完善
     age: '' as number | string,
     // 头像只存本地：本地头像 > 微信登录头像 > 服务端历史头像 > 默认图
@@ -38,8 +36,7 @@ Page({
 
         // 服务端已绑定手机号才是积分校验依据；微信授权手机号只用于展示兜底
         const wechatPhone = app?.globalData?.wechatPhone || ''
-        const serverPhone = d.phone || ''
-        const phone = serverPhone || wechatPhone
+        const phone = d.phone || wechatPhone
 
         // 昵称优先服务端值，其次微信登录昵称，最后才用手机号后 4 位兜底
         const wechatNickname = app?.globalData?.wechatNickname || ''
@@ -49,7 +46,6 @@ Page({
           nickname,
           realName: d.realName || '',
           phone,
-          serverPhone,
           gender: d.gender ?? null,
           age: d.age ?? '',
           avatar: app.getAvatarUrl(d.avatar || ''),
@@ -125,7 +121,7 @@ Page({
       if (phone) {
         const app = getApp<IAppOption>()
         app?.setWechatPhone(phone)
-        this.setData({ phone, serverPhone: phone })
+        this.setData({ phone })
         wx.showToast({ title: '手机号已更新', icon: 'success' })
       }
     } catch (error: any) {
@@ -178,13 +174,10 @@ Page({
   async onSave() {
     if (this.data.submitting) return
 
-    // 积分接口按这 4 项判断资料是否完善，提前校验，避免保存成功后再收到笼统 400
+    // 积分接口按姓名/手机号/性别/年龄 4 项判断资料是否完善，提前校验其中可手填的 3 项；
+    // 手机号未授权也允许保存，只影响积分领取，不阻断资料落库
     if (!this.data.realName.trim()) {
       wx.showToast({ title: '请填写真实姓名', icon: 'none' })
-      return
-    }
-    if (!this.data.serverPhone) {
-      wx.showToast({ title: '请先点击手机号完成授权绑定', icon: 'none' })
       return
     }
     if (this.data.gender === null) {
@@ -227,8 +220,10 @@ Page({
       const missing = this.getMissingProfileFields(latest)
       if (missing.length > 0) {
         console.warn('[ProfileEdit] 资料仍不完整，跳过积分领取:', missing)
+        // 必填项已在提交前校验，这里通常只剩未授权手机号
+        const onlyPhone = missing.length === 1 && missing[0] === '手机号'
         wx.showToast({
-          title: `资料已保存，仍缺${missing.join('、')}`,
+          title: onlyPhone ? '资料已保存，授权手机号后可领积分' : `资料已保存，仍缺${missing.join('、')}`,
           icon: 'none',
           duration: 2500
         })

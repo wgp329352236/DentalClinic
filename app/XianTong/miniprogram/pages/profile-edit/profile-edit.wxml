@@ -59,7 +59,7 @@
     </view>
   </view>
 
-  <view class="tip text-muted">真实姓名、手机号、性别和年龄为必填项，完善后保存可领取首次完善资料积分。点击手机号即可完成微信授权绑定。</view>
+  <view class="tip text-muted">真实姓名、性别和年龄为必填项。手机号可选，点击手机号完成微信授权绑定后可领取完善资料积分。</view>
 
   <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSave">
     {{submitting ? '保存中...' : '保存'}}
