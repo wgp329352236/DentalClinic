@@ -3,10 +3,10 @@ package com.dentalclinic.admin.route
 import com.dentalclinic.admin.auth.adminPrincipal
 import com.dentalclinic.admin.auth.authenticated
 import com.dentalclinic.admin.entity.*
+import com.dentalclinic.admin.util.ForbiddenException
 import com.dentalclinic.admin.util.ok
 import com.dentalclinic.common.config.DBConfig
 import io.ktor.server.routing.*
-import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.JoinType
@@ -28,7 +28,12 @@ fun Route.vbenRoutes() {
                 val userId = principal.userId
 
                 val userInfo = suspendTransaction(DBConfig.database) {
-                    val user = AdminUsers.selectAll().where { AdminUsers.id eq userId }.single()
+                    // 历史库的 admin_user 曾缺主键、出现同 id 多行，这里取最新一条兜底，
+                    // 避免脏数据把 /user/info 打成 500（登录后整站不可用）。
+                    val user = AdminUsers.selectAll().where { AdminUsers.id eq userId }
+                        .toList()
+                        .maxByOrNull { it[AdminUsers.createdAt] }
+                        ?: throw ForbiddenException("账号不存在或已被删除，请重新登录")
                     val roles = AdminUserRoles
                         .join(AdminRoles, JoinType.INNER, AdminUserRoles.roleId, AdminRoles.id)
                         .selectAll().where { AdminUserRoles.userId eq userId }

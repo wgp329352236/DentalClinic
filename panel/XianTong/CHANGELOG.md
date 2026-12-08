@@ -4,6 +4,15 @@
 
 ## 2026-12-08
 
+### 修复管理端登录后提示「服务器内部错误」（admin_user 重复 id）（修复）
+
+- **改了什么**：
+  1. 数据修复（已在生产执行，备份 `db_before_adminfix_20261208_2239.sql`）：`zhao` 由 `id=1` 改为 `id=3`，20:43 之后新增的角色/门店映射同步迁到 `id=3`，清理重复的 `(user_id, role_id)` 行，`admin_user_id_seq` 对齐到 `max(id)=3`，并给 `admin_user` 补上主键。
+  2. `SchemaMigration` 新增 `migrateAdminUserPrimaryKey`：启动时幂等检查，缺主键则补、序列只向上对齐 `max(id)`；若已存在重复 id 只打 ERROR 提示人工合并，不自动删账号。
+  3. `VbenRoutes` 的 `GET /user/info` 把 `.single()` 改为按 `createdAt` 取最新一条、查不到抛 `ForbiddenException`，避免同类脏数据直接把接口打成 500。
+- **原因**：早期建表漏了 `admin_user` 主键，且 `admin_user_id_seq.last_value=1` 落后于 `max(id)=2`，新建账号 `zhao` 复用了 `id=1` 与 `admin` 撞号；`admin` 登录后按 id 查出两行，`.single()` 抛 `IllegalArgumentException: Flow has more than one element`，前端显示「服务器内部错误」。
+- **影响范围**：仅管理端登录链路与启动迁移，业务代码逻辑未变。已验证：`/api/admin/user/info`、`/auth/codes`、`/menu/all` 均 200，公网首页 200，重启后日志无 ERROR；`admin/wgp/zhao` 分别为 id 1/2/3。
+
 ### 后端改由宝塔 Java 项目托管，start.sh 改为委托 systemd（运维变更）
 
 - **改了什么**：

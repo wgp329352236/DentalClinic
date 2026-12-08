@@ -50,6 +50,7 @@ object SchemaMigration {
                 migrateMpBannerActivity()
                 migrateCustomerClinicRelations()
                 migrateDropPrimaryClinicId()
+                migrateAdminUserPrimaryKey()
             }
         } catch (e: Exception) {
             logger.error("[SchemaMigration] 表结构迁移失败，请检查数据库权限", e)
@@ -473,6 +474,34 @@ object SchemaMigration {
         logger.info("[SchemaMigration] user.primary_clinic_id 已删除。")
     }
 
+    /**
+     * admin_user 主键与自增序列自愈。
+     *
+     * 早期建表脚本漏了主键，`id` 允许重复；`admin_user_id_seq` 也可能落后于数据里的 max(id)，
+     * 新建账号会复用已有 id——曾出现 admin 与新建账号同为 id=1，登录后 Vben 的 /user/info
+     * 按 id 查出两行、`.single()` 抛异常直接 500。修复保持幂等：无重复 id 时补主键并把序列
+     * 推到不低于 max(id)；有重复 id 时只告警，交给人工合并（自动删账号风险太高）。
+     */
+    private suspend fun R2dbcTransaction.migrateAdminUserPrimaryKey() {
+        if (queryExists("SELECT id FROM admin_user GROUP BY id HAVING COUNT(*) > 1")) {
+            logger.error("[SchemaMigration] admin_user 存在重复 id（表缺主键），已跳过主键修复，请人工合并重复账号后重启。")
+            return
+        }
+        val hasPrimaryKey = queryExists(
+            "SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid " +
+                "WHERE c.relname = 'admin_user' AND i.indisprimary"
+        )
+        if (!hasPrimaryKey) {
+            exec("ALTER TABLE admin_user ADD PRIMARY KEY (id)")
+            logger.info("[SchemaMigration] admin_user 已补主键。")
+        }
+        // 只向上对齐：序列已领先（例如删过账号）时不能回退，否则会复用历史 id
+        exec(
+            "SELECT setval('admin_user_id_seq', GREATEST(" +
+                "(SELECT COALESCE(MAX(id), 1) FROM admin_user), (SELECT last_value FROM admin_user_id_seq)))"
+        )
+    }
+
     /** 索引是否已存在。 */
     private suspend fun R2dbcTransaction.indexExists(table: String, indexName: String): Boolean =
         exec(
@@ -480,6 +509,11 @@ object SchemaMigration {
             explicitStatementType = StatementType.SELECT,
             transform = { 1 }
         )?.toList().orEmpty().isNotEmpty()
+
+    /** 任意查询是否有结果行。 */
+    private suspend fun R2dbcTransaction.queryExists(sql: String): Boolean =
+        exec(sql, explicitStatementType = StatementType.SELECT, transform = { 1 })
+            ?.toList().orEmpty().isNotEmpty()
 
     /** 表列是否已存在。 */
     private suspend fun R2dbcTransaction.columnExists(table: String, column: String): Boolean =
