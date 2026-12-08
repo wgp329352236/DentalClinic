@@ -4,6 +4,15 @@
 
 ## 2026-12-08
 
+### 后端改由宝塔 Java 项目托管，start.sh 改为委托 systemd（运维变更）
+
+- **改了什么**：
+  1. 服务器上 `dentalclinic.service` 已 `disable` 并停止（unit 文件保留作回滚）；`spring_DentalClinic`（宝塔 Java 项目 `DentalClinic` 生成）解除 `mask` 并接管 8090，面板可正常显示/启停。
+  2. `/www/jar/start.sh` 内容由「直接 `exec java -jar … >> logs/server.log`」改为「`exec systemctl start spring_DentalClinic`」，避免手工执行时起第二个 java 进程抢 8090、日志分叉两个文件。
+  3. `doc/部署说明.md` 3.6 重写为面板托管配置表（项目目录 `/www/jar`、jar `server-all.jar`、参数 `-config=application-local.yaml -port=8090`、JVM `-Xms256M -Xmx768M`、端口 8090、环境变量逐项来自 `server.env`、开启自启）；第 6 节更新命令、常见问题与「当前部署清单」同步改为 `spring_DentalClinic` 与 `/www/wwwlogs/java/springboot/DentalClinic.log`。
+- **原因**：面板里 Java 项目长期显示「未启动」，无法从面板启停与看日志；实际运行入口是自建 systemd 单元，两套入口并存容易误点出双实例。
+- **影响范围**：仅启动方式与运维路径，业务代码与 jar 行为不变。已验证：`spring_DentalClinic` 为 `active/enabled`，8090 单实例监听，公网首页与 `/api/v1/clinics` 均 200，面板日志文件有输出，`/www/jar/start.sh` 自测 `exit=0`。注意：`/var/tmp/springboot/vhost/env/DentalClinic.env` 与启动脚本每次启动按面板配置重生成，环境变量只能在面板表单里改。
+
 ### 修复未启用微信支付时的商户私钥读取报错（修复）
 
 - **改了什么**：
