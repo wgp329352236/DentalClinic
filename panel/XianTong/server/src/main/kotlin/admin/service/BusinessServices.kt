@@ -8,6 +8,7 @@ import com.dentalclinic.admin.util.ForbiddenException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.CouponUsageSupport
+import com.dentalclinic.common.CustomerIdentityService
 import com.dentalclinic.common.security.PhoneCipherService
 import com.dentalclinic.common.scheduler.ScheduledNotifier
 import kotlinx.coroutines.flow.toList
@@ -33,6 +34,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.util.UUID
 
 /**
  * 门诊管理
@@ -1628,5 +1630,148 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
             it[Users.remark] = remark
             it[Users.updatedAt] = LocalDateTime.now()
         }
+    }
+
+    // ==================== 门店建档与资料编辑 ====================
+
+    /**
+     * 门店前台为到店客户建档。
+     *
+     * 这类客户可能从未用过小程序，没有微信 openid，因此写入占位 openid 并标记
+     * `source_type = store_entry`（看板「客户来源」据此单独统计）；该客户日后用同一手机号
+     * 授权登录时，登录链路会认领这条档案并回填真实 openid，避免一人两份档案。
+     *
+     * 建档同时初始化钱包与普通会员等级，并写入首次就诊门店关系：客户列表按门店业务关系收敛，
+     * 不写关系的话，录入这条客户的门店自己也查不到它。
+     */
+    suspend fun createCustomer(req: CreateCustomerRequest, scope: ClinicScope): Long = dbQuery {
+        val realName = req.realName?.trim().orEmpty()
+        if (realName.isEmpty()) throw ValidationException("客户姓名不能为空")
+        if (realName.length > 50) throw ValidationException("客户姓名不能超过 50 个字符")
+        val clinicId = req.clinicId ?: throw ValidationException("请选择首次就诊门店")
+        requireClinicInScope(clinicId, scope)
+        validateProfileFields(gender = req.gender, age = req.age)
+        val encryptedPhone = req.phone?.takeIf { it.isNotBlank() }?.let { encryptProfilePhone(it) }
+
+        val userId = Users.insert {
+            it[Users.openid] = MANUAL_CUSTOMER_OPENID_PREFIX + UUID.randomUUID().toString().replace("-", "")
+            // 明文列写入 NULL，只落密文与盲索引
+            it[Users.phone] = null
+            it[Users.phoneCipher] = encryptedPhone?.ciphertext
+            it[Users.phoneHash] = encryptedPhone?.blindIndex
+            it[Users.realName] = realName
+            it[Users.gender] = req.gender
+            it[Users.age] = req.age
+            it[Users.remark] = req.remark?.trim()?.takeIf { v -> v.isNotEmpty() }
+            it[Users.sourceType] = "store_entry"
+            it[Users.status] = 1
+        }[Users.id]
+
+        // 与微信登录建号保持一致：先备好钱包，避免详情页与余额调整遇到空钱包
+        UserWallets.insert {
+            it[UserWallets.userId] = userId
+            it[UserWallets.balance] = 0.0.toBigDecimal()
+            it[UserWallets.bonusBalance] = 0.0.toBigDecimal()
+            it[UserWallets.version] = 0
+        }
+        // 默认普通会员（level_code=1）；等级配置缺失时跳过，不阻断建档
+        MemberLevels.selectAll()
+            .where { MemberLevels.levelCode eq 1 }
+            .toList()
+            .firstOrNull()
+            ?.let { level ->
+                UserMemberLevels.insert {
+                    it[UserMemberLevels.userId] = userId
+                    it[UserMemberLevels.levelId] = level[MemberLevels.id]
+                    it[UserMemberLevels.effectiveFrom] = LocalDateTime.now()
+                }
+            }
+
+        replaceUserTags(userId, req.tagIds)
+        CustomerClinicRelationService.touch(userId = userId, clinicId = clinicId, source = "manual")
+        userId
+    }
+
+    /**
+     * 编辑客户资料。字段为 null 表示不修改；[UpdateCustomerRequest.phone] 传空串表示清除手机号。
+     */
+    suspend fun updateProfile(
+        userId: Long,
+        req: UpdateCustomerRequest,
+        scope: ClinicScope = ClinicScope.ALL
+    ) = dbQuery {
+        requireUserInScope(userId, scope)
+        validateProfileFields(gender = req.gender, age = req.age)
+        val realName = req.realName?.trim()?.also {
+            if (it.isEmpty()) throw ValidationException("客户姓名不能为空")
+            if (it.length > 50) throw ValidationException("客户姓名不能超过 50 个字符")
+        }
+        val phoneInput = req.phone
+        val encryptedPhone = phoneInput?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { encryptProfilePhone(it, excludeUserId = userId) }
+
+        Users.update({ Users.id eq userId }) {
+            if (realName != null) it[Users.realName] = realName
+            if (req.gender != null) it[Users.gender] = req.gender
+            if (req.age != null) it[Users.age] = req.age
+            if (req.remark != null) it[Users.remark] = req.remark.trim().takeIf { v -> v.isNotEmpty() }
+            if (phoneInput != null) {
+                // 空串即清除：密文与盲索引必须一起置空，否则唯一索引会残留旧号码
+                it[Users.phone] = null
+                it[Users.phoneCipher] = encryptedPhone?.ciphertext
+                it[Users.phoneHash] = encryptedPhone?.blindIndex
+            }
+            it[Users.updatedAt] = LocalDateTime.now()
+        }
+        req.tagIds?.let { replaceUserTags(userId, it) }
+    }
+
+    /**
+     * 合并两份客户档案（人工兜底）。
+     *
+     * 自动让位只处理「门店占位档案 + 空号」，两边都已有业务数据时必须由门店判断谁是主档，
+     * 这里把被合并档案的预约/消费/充值/钱包/积分/优惠券/标签/门店关系全部并入保留档案后删除它。
+     * 不可撤销，属管理端高风险操作。
+     */
+    suspend fun mergeCustomers(
+        targetId: Long,
+        sourceId: Long,
+        reason: String?,
+        operatorName: String?,
+        scope: ClinicScope = ClinicScope.ALL
+    ) = dbQuery {
+        requireUserInScope(targetId, scope)
+        requireUserInScope(sourceId, scope)
+        CustomerIdentityService.mergeInto(targetId, sourceId, reason.orEmpty(), operatorName)
+    }
+
+    private fun validateProfileFields(gender: Int?, age: Int?) {
+        if (gender != null && gender !in 0..2) throw ValidationException("性别取值非法")
+        if (age != null && age !in 0..150) throw ValidationException("年龄需在 0-150 之间")
+    }
+
+    /**
+     * 手机号写入的统一入口：格式校验 → 唯一性预检 → 加密。
+     *
+     * 唯一索引 cuser_uk_phone_hash 是最终兜底；这里提前查一次是为了给出可读的 409，
+     * 直接告诉前台这个号码已经是谁的档案，而不是抛原始约束异常。
+     */
+    private suspend fun encryptProfilePhone(
+        phone: String,
+        excludeUserId: Long? = null
+    ): PhoneCipherService.EncryptedPhone {
+        if (!PhoneCipherService.isValidMainlandMobile(phone)) {
+            throw ValidationException("手机号格式不正确")
+        }
+        val blindIndex = PhoneCipherService.blindIndex(phone)
+        val duplicated = Users.selectAll()
+            .where { Users.phoneHash eq blindIndex }
+            .toList()
+            .firstOrNull { excludeUserId == null || it[Users.id] != excludeUserId }
+        if (duplicated != null) {
+            val label = duplicated[Users.realName] ?: duplicated[Users.nickname] ?: "ID:${duplicated[Users.id]}"
+            throw ConflictException("该手机号已被客户「$label」使用，请直接搜索该客户")
+        }
+        return PhoneCipherService.encrypt(phone)
     }
 }

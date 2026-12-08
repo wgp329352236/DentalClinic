@@ -4,6 +4,43 @@
 
 ## 2026-12-08
 
+### 赠送余额抵扣上限与消费支付拆分（新增）
+
+- **改了什么**：
+  1. 新增 `common/config/GiftDeductConfig.kt`：赠送余额单笔最高抵扣比例（配置键 `wallet.gift_deduct_max_ratio_percent`，默认 10%，限定 0..100，读取失败回落默认值）。
+  2. 新增 `admin/service/ConsumptionDeductCalculator.kt`（纯计算对象，含 `calculatePointsDeduction` / `calculateGiftDeductCap` / `splitWalletPayment`）与单元测试 `server/src/test/kotlin/ConsumptionDeductCalculatorTest.kt`，把原先散在 `ConsumptionAdminService` 里的积分与余额拆分算法抽出来。
+  3. `ConsumptionAdminService`：扣款顺序由「先本金后赠送」改为「赠送余额优先且不超过上限，剩余由本金补足，仍不足记为微信支付」，并分别落库本金/赠送金额；结算 DTO 增加 `principalUsed`、`bonusUsed`、`giftDeductCap`、`giftMaxRatioPercent`、`pointsPerYuan`、`pointsMaxRatioPercent` 快照，消费说明文案同步拆分本金与赠送余额。
+  4. `admin/entity/AdminTables.kt` 的 `ConsumptionRecords` 新增 `principal_used`、`bonus_used` 两列；`common/config/SchemaMigration.kt` 加列并用 `wallet_transaction`（change_type=consume）回填历史拆分，无流水的旧单兜底按 `principal_used = balance_used`。
+  5. 积分抵扣默认上限由 20% 调整为 10%：`PointsDeductConfig` 默认值、`DataSeedService` 播种值同步；播种改为「已存在则只补描述与 min/max 元数据，仅当旧值仍为 20 且 `updated_by` 为空时升级默认值」，不覆盖管理端主动改过的比例。
+  6. `MembershipAdminService` 把标签覆盖写入抽成文件级 `replaceUserTags`，供客户标签设置与建档/资料编辑共用同一套校验。
+  7. 用户端 `ConsumptionRecordService`、`MedicalRecordService` 的消费 DTO 增加 `principalUsed`、`bonusUsed`（就诊详情另加 `pointsUsed`、`pointsDeduct`）。
+  8. 管理端消费模块列表新增「赠送余额支付」列，详情弹窗与结算结果弹窗拆分展示本金/赠送/微信支付、积分抵扣与本单抵扣上限。
+  9. 文档：新增 `doc/支付抵扣流程与配置.md`，更新 `doc/API-消费记录模块.md` 字段说明与 `doc/管理端-测试文档.md`（CONS-05 改 10%，新增 CONS-09 赠送余额上限、CONS-10 规则热更新）。
+- **原因**：赠送余额此前与本金余额混在一起无上限抵扣，充值送的金额可以在单笔消费里一次用光，与「赠送余额是营销让利、需控制单笔消耗」的口径不符；积分抵扣上限也已由业务确认为 10%。口径改到系统配置后，比例、汇率可由管理端热改，避免每次调整都改代码。
+- **影响范围**：消费结算的支付拆分与落库字段变化，`Http 结算` 响应新增字段属增量、老前端不受影响；历史消费记录在服务启动时由 `SchemaMigration` 回填一次（幂等）；`ConsumptionDeductCalculatorTest` 覆盖金额边界并通过。管理端需重发产物、后端重启后生效。
+
+### 门店为到店客户建档与客户资料编辑（新增）
+
+- **改了什么**：
+  1. `admin/entity/AdminTables.kt` 新增常量 `MANUAL_CUSTOMER_OPENID_PREFIX = "manual_"`：到店客户可能没有微信身份，建档时用 `manual_<uuid>` 占位 openid。
+  2. `BusinessServices.kt` 的 `CustomerService` 新增 `createCustomer`（校验姓名/门店范围/手机号，写入占位 openid、`source_type=store_entry`，同时初始化钱包、普通会员等级、标签与首次就诊门店关系）与 `updateProfile`（`phone` 为 null 不改、空串清除、其余重新加密并做唯一性预检，重复时回可读的 409 指向已有客户）。
+  3. `BusinessResponse.kt` 新增 `CreateCustomerRequest`、`UpdateCustomerRequest`；`BusinessRoutes.kt` 新增 `POST /customers`（权限 `customer:create`）与 `PUT /customers/{id}/profile`（权限 `customer:update`）。
+  4. `DataSeedService` 权限种子新增 `customer:create`（到店客户建档）。
+  5. 管理端 `api/customer.ts` 增加 `createCustomer`、`updateCustomerProfile`；新增 `views/customer/profile-modal.vue` 新增/编辑共用弹窗；`views/customer/index.vue` 增加「新增客户」按钮、行内「编辑」入口与操作列宽度。
+- **原因**：用户可能直接到店消费，此前只能等患者自己用小程序注册，门店无法先建档，导致到店客户无法录入消费、也无法后续认领。
+- **影响范围**：`super_admin` 启动时按 `permission_code` 判重并自动补授 `customer:create`，自定义角色需在角色管理里手动勾选；建档客户的手机号同样写入密文与盲索引，与该号码的微信登录自动认领配套生效。
+
+### 修复手机号重复导致的 409 并支持档案合并（修复）
+
+- **改了什么**：
+  1. 新增 `common/CustomerIdentityService.kt`：`findByPhone`（盲索引精确查档案）、`isBlankAccount`（无预约/消费/充值/流水/积分/兑换/券/标签/会员等级/门店关系/推荐，且钱包与积分为 0）、`takeOverStoreProfile`（门店占位档案接管当前微信 openid/unionid、补空缺昵称头像性别、删除空号）、`mergeInto`（迁移业务数据后删除来源档案）。
+  2. `UserAuthService`：登录的「静默登录后再授权手机号」分支新增 `takeOverIfBlank`，与 `bindPhone` 共用同一套规则——号码属于真实微信账号或当前账号已有业务数据时回 409（提示联系门店核实/合并），号码属于门店占位档案且当前是空号时身份转移并按新档案 ID 重新签发 token；`bindPhone` 返回值由手机号改为 `BindPhoneResult`。
+  3. `UserAuthRoutes`：`bind-phone` 响应扩展 `BindPhoneResponseDto`（`userId`/`accessToken`/`refreshToken` 可空），并新增 `PhoneAlreadyBoundException`、`ConflictException` → 409 的显式映射（此前落入 500）。
+  4. 管理端新增档案合并兜底：`POST /customers/{id}/merge`（`{id}` 为保留档案，body `sourceId` + `reason`），迁移预约/消费/充值/钱包/积分/会员等级/优惠券/标签/门店关系/推荐关系后删除来源档案；资金与积分流水整体改挂并补一条 0 金额说明流水，保证「流水累加 = 余额」对账等式成立，会员等级取高，推荐关系按 `ref_rel_uk_referee_real` 部分唯一索引处理自荐与冲突。
+  5. 管理端 `api/customer.ts` 增加 `mergeCustomers`，新增 `views/customer/merge-modal.vue`（选被合并客户 + 填原因 + 不可撤销提示），客户列表操作列增加「合并」。
+- **原因**：门店先建档（占位 openid）后患者再用同一手机号授权登录/补绑时，`cuser_uk_phone_hash` 唯一索引必然冲突，原代码只有登录认领一条路，`bind-phone` 只做 UPDATE，补绑必定 409；两边都有数据时也只能返回 409 而没有处理手段。
+- **影响范围**：身份转移会删除当前空号并更换登录档案 ID，客户端必须用回带的 token 替换本地登录态（老客户端只读 `phone` 仍兼容，但会继续持旧 token）；合并接口不可撤销，需 `customer:update` 权限，操作由审计拦截器记录。后端需重启、管理端需重发产物后生效。
+
 ### 清除注释中残留的 game 字样（修改）
 
 - **改了什么**：`admin/service/DataSeedService.kt` 菜单播种注释「刻意排除 game/queue/task 等无后端路由的模板遗留页」删去 game；`client/e2e/ui-state/ui-state.spec.ts` 顶部覆盖说明中「dropped together with the game module」改为「the legacy template module」，并去掉分句里的 game 前缀。

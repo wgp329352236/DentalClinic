@@ -360,6 +360,14 @@ object DoctorClinicRels : Table("doctor_clinic_rel") {
 // --- 用户/会员 ---
 
 /**
+ * 门店建档客户的 openid 占位前缀。
+ *
+ * 到店客户可能没有微信身份，建档时用 `manual_<uuid>` 占位；该客户日后用同一手机号授权登录时，
+ * 登录链路据此识别这是一份可认领的门店档案，回填真实 openid 而不是另建一份客户。
+ */
+const val MANUAL_CUSTOMER_OPENID_PREFIX = "manual_"
+
+/**
  * C端用户表（患者）
  */
 object Users : Table("user") {
@@ -609,7 +617,7 @@ object UserTagRels : Table("user_tag_rel") {
  *   = amount 折后消费金额（营收统计口径，数据看板按此字段汇总）
  *     - couponDeduct 优惠券抵扣
  *   = payAmount 实付金额
- *     = balanceUsed 余额支付 + wechatPaid 微信支付
+ *     = balanceUsed 余额支付（principalUsed 本金 + bonusUsed 赠送余额） + wechatPaid 微信支付
  *
  * 消费积分以 payAmount 为基数计算（需求 3.4.1：含余额支付和微信支付）。
  */
@@ -623,7 +631,9 @@ object ConsumptionRecords : Table("consumption_record") {
     val discountAmount = decimal("discount_amount", 12, 2).default(0.0.toBigDecimal()) // 会员折扣减免
     val couponDeduct = decimal("coupon_deduct", 12, 2).default(0.0.toBigDecimal()) // 优惠券抵扣金额
     val userCouponId = long("user_coupon_id").nullable() // 本次核销的用户优惠券ID
-    val balanceUsed = decimal("balance_used", 12, 2).default(0.0.toBigDecimal()) // 使用余额
+    val balanceUsed = decimal("balance_used", 12, 2).default(0.0.toBigDecimal()) // 使用余额合计
+    val principalUsed = decimal("principal_used", 12, 2).default(0.0.toBigDecimal()) // 使用充值本金
+    val bonusUsed = decimal("bonus_used", 12, 2).default(0.0.toBigDecimal()) // 使用赠送余额
     val wechatPaid = decimal("wechat_paid", 12, 2).default(0.0.toBigDecimal()) // 微信支付部分
     val paymentStatus = varchar("payment_status", 20).default("success") // success/pending（需求 P0-3）
     val outTradeNo = varchar("out_trade_no", 64).nullable() // 微信支付商户单号

@@ -41,6 +41,8 @@ Authorization: Bearer <user_token>
         "id": 1,
         "amount": 500.0,
         "balanceUsed": 500.0,
+        "principalUsed": 450.0,
+        "bonusUsed": 50.0,
         "wechatPaid": 0.0,
         "pointsEarned": 50,
         "description": "树脂补牙费用",
@@ -60,7 +62,9 @@ Authorization: Bearer <user_token>
 
 **字段说明**:
 - `amount`: 消费总金额
-- `balanceUsed`: 使用余额支付的金额
+- `balanceUsed`: 使用余额支付的合计（本金 + 赠送余额）
+- `principalUsed`: 使用充值本金支付的金额
+- `bonusUsed`: 使用赠送余额支付的金额；受赠送余额抵扣比例上限约束
 - `wechatPaid`: 使用微信支付的金额
 - `pointsEarned`: 本次消费获得的积分
 - `appointmentDate`: 关联的就诊日期

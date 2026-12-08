@@ -187,7 +187,7 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'useBalance',
       label: '余额优先',
       defaultValue: true,
-      help: '开启后先用钱包余额（含赠送余额）抵扣，不足部分记为微信支付；关闭则全额记为微信支付',
+      help: '开启后先用赠送余额抵扣（单笔上限按系统配置），再由本金余额补足；不足部分记为微信支付。关闭则钱包余额不参与支付',
       componentProps: {
         checkedChildren: '是',
         unCheckedChildren: '否',
@@ -198,7 +198,7 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'usePoints',
       label: '积分抵扣',
       defaultValue: 0,
-      help: '本次消耗的积分数量（100积分=1元，单笔最高抵扣应付金额的20%）',
+      help: '本次消耗的积分数量。积分兑现金额、单笔最高抵扣比例由「系统设置 → 系统配置」维护',
       componentProps: {
         min: 0,
         step: 1,

@@ -57,11 +57,23 @@ const [Modal, modalApi] = useVbenModal({
         ￥{{ record.amount ?? 0 }}
       </div>
       <div>
+        <span class="opacity-60">积分抵扣：</span>
+        -￥{{ record.pointsDeduct ?? 0 }}（{{ record.pointsUsed ?? 0 }} 分）
+      </div>
+      <div>
         <span class="opacity-60">实付金额：</span>
         ￥{{ record.payAmount ?? 0 }}
       </div>
       <div>
-        <span class="opacity-60">余额支付：</span>
+        <span class="opacity-60">本金余额支付：</span>
+        ￥{{ record.principalUsed ?? 0 }}
+      </div>
+      <div>
+        <span class="opacity-60">赠送余额支付：</span>
+        ￥{{ record.bonusUsed ?? 0 }}
+      </div>
+      <div>
+        <span class="opacity-60">余额支付合计：</span>
         ￥{{ record.balanceUsed ?? 0 }}
       </div>
       <div>

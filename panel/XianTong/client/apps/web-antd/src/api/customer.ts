@@ -19,6 +19,16 @@ export async function updateCustomerRemark(id: number, remark: string) {
   return requestClient.put(`/customers/${id}/remark`, { remark });
 }
 
+// 门店前台为到店客户建档（openid 由服务端占位，客户日后用同手机号登录会自动认领该档案）
+export async function createCustomer(data: any) {
+  return requestClient.post('/customers', data);
+}
+
+// 编辑客户资料（phone 传空串表示清除手机号，不传表示不修改）
+export async function updateCustomerProfile(id: number, data: any) {
+  return requestClient.put(`/customers/${id}/profile`, data);
+}
+
 // 调整余额（reason 必填，后端写入资金流水；返回调整后的余额与版本号）
 export async function adjustWallet(id: number, data: any) {
   return requestClient.put(`/customers/${id}/wallet`, data);
@@ -32,4 +42,9 @@ export async function adjustLevel(id: number, data: any) {
 // 调整积分
 export async function adjustPoints(id: number, data: any) {
   return requestClient.put(`/customers/${id}/points`, data);
+}
+
+// 合并客户档案：把 sourceId 的档案并入 id（保留档案）后删除它，不可撤销
+export async function mergeCustomers(id: number, data: any) {
+  return requestClient.post(`/customers/${id}/merge`, data);
 }

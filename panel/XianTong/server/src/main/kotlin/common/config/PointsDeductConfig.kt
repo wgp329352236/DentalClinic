@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory
  * 保证消费结算链路不会因配置缺失而中断。
  *
  * 抵扣口径：每 [KEY_POINTS_PER_YUAN] 积分抵 1 元；单笔积分最多抵扣「折后应付减券抵扣后金额」
- * 的 [KEY_MAX_RATIO_PERCENT]%（对应需求「单笔最高抵扣消费金额的 20%」）。
+ * 的 [KEY_MAX_RATIO_PERCENT]%（默认单笔最高抵扣消费金额的 10%）。
  * 总开关 [KEY_ENABLED] 关闭时结算链路完全跳过积分抵扣。
  */
 object PointsDeductConfig {
@@ -28,13 +28,13 @@ object PointsDeductConfig {
     /** 抵扣比率：多少积分抵 1 元（默认 100 = 100 积分 = 1 元） */
     const val KEY_POINTS_PER_YUAN = "points.deduct_points_per_yuan"
 
-    /** 单笔最高抵扣比例（%）：积分最多抵掉本次应付金额的百分之几（默认 20） */
+    /** 单笔最高抵扣比例（%）：积分最多抵掉本次应付金额的百分之几（默认 10） */
     const val KEY_MAX_RATIO_PERCENT = "points.deduct_max_ratio_percent"
 
     private val DEFAULTS = mapOf(
         KEY_ENABLED to 1,
         KEY_POINTS_PER_YUAN to 100,
-        KEY_MAX_RATIO_PERCENT to 20
+        KEY_MAX_RATIO_PERCENT to 10
     )
 
     /** 读取整型配置；不存在或解析失败回落默认值。可在事务内外调用（复用外层连接）。 */
@@ -59,6 +59,6 @@ object PointsDeductConfig {
     /** 多少积分抵 1 元；非法（≤0）时回落 100，避免除零。 */
     suspend fun pointsPerYuan(): Int = getInt(KEY_POINTS_PER_YUAN).takeIf { it > 0 } ?: 100
 
-    /** 单笔最高抵扣比例（%）；限制在 0..100，非法回落 20。 */
+    /** 单笔最高抵扣比例（%）；限制在 0..100，非法回落 10。 */
     suspend fun maxRatioPercent(): Int = getInt(KEY_MAX_RATIO_PERCENT).coerceIn(0, 100)
 }

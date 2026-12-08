@@ -333,4 +333,52 @@ data class LevelAdjustRequest(val levelCode: Int, val reason: String)
 @Serializable
 data class RemarkUpdateRequest(val remark: String? = null)
 
+/**
+ * 门店前台为到店客户建档。
+ *
+ * 到店客户可能从未用过小程序，openid 由服务端生成占位值（见 CustomerService.MANUAL_OPENID_PREFIX），
+ * 该客户日后用同一手机号授权登录时由登录链路认领并回填真实 openid。
+ */
+@Serializable
+data class CreateCustomerRequest(
+    val realName: String? = null,
+    /** 选填：客户不愿留号也能建档，但之后无法按手机号检索到该客户 */
+    val phone: String? = null,
+    val gender: Int? = null,
+    val age: Int? = null,
+    val remark: String? = null,
+    /** 首次就诊门店：客户列表按门店业务关系收敛，不写关系则录入它的门店自己也看不到 */
+    val clinicId: Long? = null,
+    val tagIds: List<Long> = emptyList()
+)
+
+/**
+ * 客户资料编辑。
+ *
+ * [phone] 为 null 表示不修改；传空串表示清除手机号（客户注销号码等场景）；
+ * 其余情况按大陆手机号校验后重新加密写入密文与盲索引。
+ */
+@Serializable
+data class UpdateCustomerRequest(
+    val realName: String? = null,
+    val phone: String? = null,
+    val gender: Int? = null,
+    val age: Int? = null,
+    val remark: String? = null,
+    /** null 表示不改标签，传数组则整体覆盖 */
+    val tagIds: List<Long>? = null
+)
+
+/**
+ * 合并客户档案：把 [sourceId] 的档案并入路径参数指定的保留档案，随后删除来源档案。
+ *
+ * 用于「手机号重复但两份档案都已有业务数据」的例外情况，不可撤销。
+ */
+@Serializable
+data class MergeCustomerRequest(
+    val sourceId: Long? = null,
+    /** 合并原因，写入资金流水与审计日志，便于事后追溯 */
+    val reason: String? = null
+)
+
 // PointsAdjustRequest is defined in AdminPointsService.kt (com.dentalclinic.admin.service)

@@ -85,8 +85,17 @@ const [Modal, modalApi] = useVbenModal({
         <div class="mb-2 font-medium opacity-80">支付拆分</div>
         <div class="grid grid-cols-2 gap-x-4 gap-y-2">
           <div>
-            <span class="opacity-60">余额支付：</span>
-            ￥{{ settlement.balanceUsed ?? 0 }}
+            <span class="opacity-60">本金余额支付：</span>
+            ￥{{ settlement.principalUsed ?? 0 }}
+          </div>
+          <div>
+            <span class="opacity-60">赠送余额支付：</span>
+            ￥{{ settlement.bonusUsed ?? 0 }}
+            <div class="text-xs opacity-50">
+              本单赠送余额上限 ￥{{ settlement.giftDeductCap ?? 0 }} （{{
+                settlement.giftMaxRatioPercent ?? 0
+              }}%）
+            </div>
           </div>
           <div>
             <span class="opacity-60">微信支付：</span>
@@ -99,6 +108,10 @@ const [Modal, modalApi] = useVbenModal({
           <div>
             <span class="opacity-60">支付后赠送余额：</span>
             ￥{{ settlement.bonusBalanceAfter ?? 0 }}
+          </div>
+          <div>
+            <span class="opacity-60">余额支付合计：</span>
+            ￥{{ settlement.balanceUsed ?? 0 }}
           </div>
         </div>
       </div>

@@ -1,8 +1,10 @@
 package com.dentalclinic.user.service
 
+import com.dentalclinic.admin.entity.MANUAL_CUSTOMER_OPENID_PREFIX
 import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.admin.entity.UserWallets
 import com.dentalclinic.common.BaseService
+import com.dentalclinic.common.CustomerIdentityService
 import com.dentalclinic.common.security.PhoneCipherService
 import com.dentalclinic.common.wx.WechatApiException
 import com.dentalclinic.common.wx.WechatConfig
@@ -59,7 +61,7 @@ class UserAuthService : BaseService() {
                 .toList()
                 .singleOrNull()
 
-            val userId: Long
+            var userId: Long
             val isNewUser: Boolean
 
             if (existingRow != null) {
@@ -67,59 +69,87 @@ class UserAuthService : BaseService() {
                 if (existingRow[Users.status] == 0) {
                     throw AccountDeletedException()
                 }
-                // Existing user - update last login, and backfill previously missing info
-                userId = existingRow[Users.id]
-                Users.update({ Users.id eq userId }) {
-                    it[Users.lastLoginAt] = LocalDateTime.now()
-                    // 用户先静默登录、后授权手机号/资料的场景：仅在原值为空时补，不覆盖已改资料。
-                    val existingPhone = PhoneCipherService.readPhone(
-                        existingRow[Users.phoneCipher],
-                        existingRow[Users.phone]
-                    )
-                    if (phone != null && existingPhone == null) {
-                        val encrypted = PhoneCipherService.encrypt(phone)
-                        it[Users.phone] = null
-                        it[Users.phoneCipher] = encrypted.ciphertext
-                        it[Users.phoneHash] = encrypted.blindIndex
-                    } else if (existingPhone != null && existingRow[Users.phoneCipher].isNullOrBlank()) {
-                        // 历史明文在登录时顺带迁移，避免等待下一次启动迁移窗口。
-                        val encrypted = PhoneCipherService.encrypt(existingPhone)
-                        it[Users.phone] = null
-                        it[Users.phoneCipher] = encrypted.ciphertext
-                        it[Users.phoneHash] = encrypted.blindIndex
+                val existingPhone = PhoneCipherService.readPhone(
+                    existingRow[Users.phoneCipher],
+                    existingRow[Users.phone]
+                )
+                // 本次授权了手机号、账号却还没有号码：号码可能已存在于门店档案里，
+                // 与 bind-phone 走同一套接管规则，否则唯一索引会直接 409 让用户无从下手。
+                val takeoverId = if (phone != null && existingPhone == null) {
+                    takeOverIfBlank(existingRow, phone, profile)
+                } else {
+                    null
+                }
+                if (takeoverId != null) {
+                    userId = takeoverId
+                } else {
+                    // Existing user - update last login, and backfill previously missing info
+                    userId = existingRow[Users.id]
+                    Users.update({ Users.id eq userId }) {
+                        it[Users.lastLoginAt] = LocalDateTime.now()
+                        // 用户先静默登录、后授权手机号/资料的场景：仅在原值为空时补，不覆盖已改资料。
+                        if (phone != null && existingPhone == null) {
+                            val encrypted = PhoneCipherService.encrypt(phone)
+                            it[Users.phone] = null
+                            it[Users.phoneCipher] = encrypted.ciphertext
+                            it[Users.phoneHash] = encrypted.blindIndex
+                        } else if (existingPhone != null && existingRow[Users.phoneCipher].isNullOrBlank()) {
+                            // 历史明文在登录时顺带迁移，避免等待下一次启动迁移窗口。
+                            val encrypted = PhoneCipherService.encrypt(existingPhone)
+                            it[Users.phone] = null
+                            it[Users.phoneCipher] = encrypted.ciphertext
+                            it[Users.phoneHash] = encrypted.blindIndex
+                        }
+                        val nickname = profile?.nickname?.takeIf { v -> v.isNotBlank() }
+                        if (nickname != null && existingRow[Users.nickname] == null) it[Users.nickname] = nickname
+                        val avatar = profile?.avatarUrl?.takeIf { v -> v.isNotBlank() }
+                        if (avatar != null && existingRow[Users.avatar] == null) it[Users.avatar] = avatar
                     }
-                    val nickname = profile?.nickname?.takeIf { v -> v.isNotBlank() }
-                    if (nickname != null && existingRow[Users.nickname] == null) it[Users.nickname] = nickname
-                    val avatar = profile?.avatarUrl?.takeIf { v -> v.isNotBlank() }
-                    if (avatar != null && existingRow[Users.avatar] == null) it[Users.avatar] = avatar
                 }
                 isNewUser = false
             } else {
-                // New user - create with default values；手机号只写密文和盲索引。
-                val encryptedPhone = phone?.let(PhoneCipherService::encrypt)
-                val insertResult = Users.insert {
-                    it[Users.openid] = session.openid
-                    it[Users.unionid] = session.unionid
-                    it[Users.phone] = null
-                    it[Users.phoneCipher] = encryptedPhone?.ciphertext
-                    it[Users.phoneHash] = encryptedPhone?.blindIndex
-                    it[Users.nickname] = profile?.nickname?.takeIf { v -> v.isNotBlank() }
-                    it[Users.avatar] = profile?.avatarUrl?.takeIf { v -> v.isNotBlank() }
-                    it[Users.gender] = profile?.gender?.takeIf { g -> g == 1 || g == 2 }
-                    it[Users.sourceType] = "self"
-                    it[Users.status] = 1
-                }
-                userId = insertResult[Users.id]
+                // 门店前台建过档：手机号命中既有一份档案时不能再新建，否则同一位患者会有两份客户。
+                val holder = phone?.let { CustomerIdentityService.findByPhone(it) }
+                if (holder != null) {
+                    if (holder[Users.status] == 0) throw AccountDeletedException()
+                    userId = CustomerIdentityService.takeOverStoreProfile(
+                        holder = holder,
+                        currentUserId = null,
+                        openid = session.openid,
+                        unionid = session.unionid,
+                        nickname = profile?.nickname,
+                        avatar = profile?.avatarUrl,
+                        gender = profile?.gender
+                    )
+                    isNewUser = false
+                    logger.info("[Auth]: 认领门店建档客户 userId={}", userId)
+                } else {
+                    // New user - create with default values；手机号只写密文和盲索引。
+                    val encryptedPhone = phone?.let(PhoneCipherService::encrypt)
+                    val insertResult = Users.insert {
+                        it[Users.openid] = session.openid
+                        it[Users.unionid] = session.unionid
+                        it[Users.phone] = null
+                        it[Users.phoneCipher] = encryptedPhone?.ciphertext
+                        it[Users.phoneHash] = encryptedPhone?.blindIndex
+                        it[Users.nickname] = profile?.nickname?.takeIf { v -> v.isNotBlank() }
+                        it[Users.avatar] = profile?.avatarUrl?.takeIf { v -> v.isNotBlank() }
+                        it[Users.gender] = profile?.gender?.takeIf { g -> g == 1 || g == 2 }
+                        it[Users.sourceType] = "self"
+                        it[Users.status] = 1
+                    }
+                    userId = insertResult[Users.id]
 
-                // Initialize wallet
-                UserWallets.insert {
-                    it[UserWallets.userId] = userId
-                    it[UserWallets.balance] = 0.0.toBigDecimal()
-                    it[UserWallets.bonusBalance] = 0.0.toBigDecimal()
-                    it[UserWallets.version] = 0
-                }
+                    // Initialize wallet
+                    UserWallets.insert {
+                        it[UserWallets.userId] = userId
+                        it[UserWallets.balance] = 0.0.toBigDecimal()
+                        it[UserWallets.bonusBalance] = 0.0.toBigDecimal()
+                        it[UserWallets.version] = 0
+                    }
 
-                isNewUser = true
+                    isNewUser = true
+                }
             }
 
             // Generate tokens
@@ -145,28 +175,110 @@ class UserAuthService : BaseService() {
     }
 
     /**
+     * 登录时手机号已被其他档案占用：按与 bind-phone 相同的规则判断能否接管。
+     *
+     * 只有「当前账号是空号 + 号码属于门店占位档案」才允许身份转移；
+     * 号码已绑定真实微信账号、或当前账号已有业务数据时，一律抛 [PhoneAlreadyBoundException]
+     * 交给门店核实/合并，而不是静默覆盖或另建重复档案。
+     *
+     * @return 接管后保留的档案 ID；号码未被占用时返回 null，调用方照常把号码写到当前账号
+     */
+    private suspend fun takeOverIfBlank(
+        current: ResultRow,
+        phone: String,
+        profile: WxProfile?
+    ): Long? {
+        val holder = CustomerIdentityService.findByPhone(phone) ?: return null
+        val currentId = current[Users.id]
+        if (holder[Users.id] == currentId) return null
+        if (!CustomerIdentityService.isBlankAccount(currentId)) {
+            throw PhoneAlreadyBoundException(
+                if (holder[Users.openid].startsWith(MANUAL_CUSTOMER_OPENID_PREFIX)) {
+                    CustomerIdentityService.NEED_STORE_MERGE
+                } else {
+                    CustomerIdentityService.PHONE_OWNED_BY_WECHAT
+                }
+            )
+        }
+        val holderId = CustomerIdentityService.takeOverStoreProfile(
+            holder = holder,
+            currentUserId = currentId,
+            openid = current[Users.openid],
+            unionid = current[Users.unionid],
+            nickname = profile?.nickname ?: current[Users.nickname],
+            avatar = profile?.avatarUrl ?: current[Users.avatar],
+            gender = profile?.gender ?: current[Users.gender]
+        )
+        logger.info("[Auth]: 登录时接管门店建档客户 userId={}（原空号 {}）", holderId, currentId)
+        return holderId
+    }
+
+    /**
      * 已登录用户通过「重新授权手机号」补绑/换绑手机号。
      *
      * 登录时若用户取消了手机号授权（走静默登录），或后续需要更换手机号，
      * 可在「编辑资料」页点「重新授权」拿到 phoneCode 后调用本方法。
      * 与登录链路共用 [resolvePhone] 换取手机号；获取失败返回 null，由路由层提示。
-     * 手机号唯一约束冲突由 cuser_uk_phone_hash 盲索引兜底，异常交路由层 translateApiError → 409。
      *
-     * @return 解密后的手机号；获取失败或用户不存在时返回 null
+     * 号码重复时不能一律回 409：门店前台可能已经给这位患者建过档（占位 openid），
+     * 患者本人永远绑不上自己的号码。规则与登录认领保持一致：
+     * 1. 号码属于真实微信账号 → 409，由门店核实；
+     * 2. 号码属于门店占位档案，且当前账号是空号 → 身份转移（门店档案接管当前微信身份，
+     *    空号删除），并重新签发 token，因为 token 里的 subject 是档案 ID；
+     * 3. 号码属于门店占位档案，但当前账号已有业务数据 → 409，提示走门店合并。
+     *
+     * @return 绑定结果；换取手机号失败或用户不存在时返回 null
      */
-    suspend fun bindPhone(userId: Long, phoneCode: String): String? {
+    suspend fun bindPhone(userId: Long, phoneCode: String): BindPhoneResult? {
         val phone = resolvePhone(phoneCode) ?: return null
-        val bound = dbQuery {
-            val updated = Users.update({ Users.id eq userId }) {
+        val result = dbQuery {
+            val current = Users.selectAll()
+                .where { Users.id eq userId }
+                .toList()
+                .singleOrNull()
+                ?: return@dbQuery null
+            val holder = CustomerIdentityService.findByPhone(phone)
+            if (holder != null && holder[Users.id] != userId) {
+                if (!holder[Users.openid].startsWith(MANUAL_CUSTOMER_OPENID_PREFIX)) {
+                    throw PhoneAlreadyBoundException(CustomerIdentityService.PHONE_OWNED_BY_WECHAT)
+                }
+                if (!CustomerIdentityService.isBlankAccount(userId)) {
+                    throw PhoneAlreadyBoundException(CustomerIdentityService.NEED_STORE_MERGE)
+                }
+                val holderId = CustomerIdentityService.takeOverStoreProfile(
+                    holder = holder,
+                    currentUserId = userId,
+                    openid = current[Users.openid],
+                    unionid = current[Users.unionid],
+                    nickname = current[Users.nickname],
+                    avatar = current[Users.avatar],
+                    gender = current[Users.gender]
+                )
+                BindPhoneResult(
+                    phone = phone,
+                    userId = holderId,
+                    identitySwapped = true,
+                    accessToken = UserJwtConfig.generateAccessToken(holderId, current[Users.openid]),
+                    refreshToken = UserJwtConfig.generateRefreshToken(holderId)
+                )
+            } else {
                 val encrypted = PhoneCipherService.encrypt(phone)
-                it[Users.phone] = null
-                it[Users.phoneCipher] = encrypted.ciphertext
-                it[Users.phoneHash] = encrypted.blindIndex
+                Users.update({ Users.id eq userId }) {
+                    it[Users.phone] = null
+                    it[Users.phoneCipher] = encrypted.ciphertext
+                    it[Users.phoneHash] = encrypted.blindIndex
+                    it[Users.updatedAt] = LocalDateTime.now()
+                }
+                BindPhoneResult(phone = phone, userId = userId)
             }
-            if (updated > 0) phone else null
         }
-        if (bound != null) logger.info("[Auth]: 用户 $userId 补绑手机号成功")
-        return bound
+        if (result == null) return null
+        if (result.identitySwapped) {
+            logger.info("[Auth]: 用户 {} 绑定手机号时接管门店档案，档案 ID 变为 {}", userId, result.userId)
+        } else {
+            logger.info("[Auth]: 用户 {} 补绑手机号成功", userId)
+        }
+        return result
     }
 
     /**
@@ -244,3 +356,27 @@ data class WechatLoginResponse(
 
 /** 账户已注销（status=0）后再次尝试登录时抛出，路由层映射为 403「账号已注销」。 */
 class AccountDeletedException : RuntimeException("账号已注销，无法登录")
+
+/**
+ * 手机号已归属其他客户档案。
+ *
+ * 门店建档档案的认领只允许「占位 openid + 当前账号是空号」的场景；其余情况说明号码归属
+ * 存在真实冲突，必须由门店核实后处理，不能让本次登录悄悄接管或另建重复客户。
+ */
+class PhoneAlreadyBoundException(
+    message: String = "该手机号已绑定其他微信账号，请联系门店处理"
+) : RuntimeException(message)
+
+/**
+ * bind-phone 结果。
+ *
+ * [identitySwapped] 为 true 表示命中了门店档案并完成了身份转移：保留的档案是 [userId]，
+ * 本地登录态里的旧账号已删除，前端必须用 [accessToken]/[refreshToken] 替换后再继续请求。
+ */
+data class BindPhoneResult(
+    val phone: String,
+    val userId: Long,
+    val identitySwapped: Boolean = false,
+    val accessToken: String? = null,
+    val refreshToken: String? = null
+)

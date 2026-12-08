@@ -71,6 +71,8 @@ object SchemaMigration {
             addColumnIfMissing("consumption_record", "operator_name", "VARCHAR(50) NULL"),
             addColumnIfMissing("consumption_record", "points_used", "INTEGER NOT NULL DEFAULT 0"),
             addColumnIfMissing("consumption_record", "points_deduct", "DECIMAL(12,2) NOT NULL DEFAULT 0"),
+            addColumnIfMissing("consumption_record", "principal_used", "DECIMAL(12,2) NOT NULL DEFAULT 0"),
+            addColumnIfMissing("consumption_record", "bonus_used", "DECIMAL(12,2) NOT NULL DEFAULT 0"),
             addColumnIfMissing("consumption_record", "payment_status", "VARCHAR(20) NOT NULL DEFAULT 'success'"),
             addColumnIfMissing("consumption_record", "out_trade_no", "VARCHAR(64) NULL"),
             addColumnIfMissing("consumption_record", "prepay_id", "VARCHAR(64) NULL"),
@@ -83,6 +85,27 @@ object SchemaMigration {
         // 历史数据回填：无优惠明细的旧记录，原价即消费金额、实付即已记录的支付拆分
         exec("UPDATE consumption_record SET original_amount = amount WHERE original_amount = 0")
         exec("UPDATE consumption_record SET pay_amount = balance_used + wechat_paid WHERE pay_amount = 0")
+
+        // 历史记录的本金/赠送拆分优先取资金流水；没有流水的旧单按本金余额支付回填。
+        exec(
+            """
+            UPDATE consumption_record cr
+            SET principal_used = GREATEST(-wt.amount, 0),
+                bonus_used = GREATEST(-wt.bonus_amount, 0)
+            FROM wallet_transaction wt
+            WHERE wt.related_id = cr.id
+              AND wt.change_type = 'consume'
+            """.trimIndent()
+        )
+        exec(
+            """
+            UPDATE consumption_record
+            SET principal_used = balance_used
+            WHERE balance_used > 0
+              AND principal_used = 0
+              AND bonus_used = 0
+            """.trimIndent()
+        )
         logger.info("[SchemaMigration] consumption_record 补齐 $added 个字段并回填历史数据。")
     }
 

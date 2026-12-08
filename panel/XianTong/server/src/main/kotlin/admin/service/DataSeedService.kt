@@ -2,7 +2,9 @@ package com.dentalclinic.admin.service
 
 import com.dentalclinic.admin.entity.*
 import com.dentalclinic.common.config.DBConfig
+import com.dentalclinic.common.config.GiftDeductConfig
 import com.dentalclinic.common.config.GlobalConfig
+import com.dentalclinic.common.config.PointsDeductConfig
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -391,27 +393,44 @@ object DataSeedService {
     /**
      * 播种积分抵扣诊疗费配置（需求 3.4.2）。
      *
-     * 把「是否启用 / 多少积分抵 1 元 / 单笔最高抵扣比例」落到 admin_system_config，
-     * 管理端「系统设置 → 系统配置」可直接改。默认按需求值：100 积分抵 1 元、单笔最高抵 20%。
+     * 把「是否启用 / 多少积分抵 1 元 / 单笔最高抵扣比例 / 赠送余额最高抵扣比例」落到
+     * admin_system_config，管理端「系统设置 → 系统配置」可直接改。默认按需求值：
+     * 100 积分抵 1 元、积分单笔最高抵 10%、赠送余额单笔最高抵 10%。
      * 幂等：按 configKey 判重，已存在则跳过（不覆盖管理端调过的值）。
      */
     private suspend fun seedPointsDeductConfigs() {
-        data class Cfg(val key: String, val value: String, val desc: String)
+        data class Cfg(
+            val key: String,
+            val value: String,
+            val desc: String,
+            val category: String = "points",
+            val minValue: Int? = 0,
+            val maxValue: Int? = null
+        )
         val seeds = listOf(
             Cfg(
-                key = "points.deduct_enabled",
+                key = PointsDeductConfig.KEY_ENABLED,
                 value = "1",
                 desc = "是否启用积分抵扣诊疗费（1=启用，0=关闭）"
             ),
             Cfg(
-                key = "points.deduct_points_per_yuan",
+                key = PointsDeductConfig.KEY_POINTS_PER_YUAN,
                 value = "100",
-                desc = "积分抵扣比率：多少积分抵 1 元（默认 100）"
+                desc = "积分抵扣汇率：多少积分抵 1 元（默认 100，即 1 积分抵 0.01 元）",
+                minValue = 1
             ),
             Cfg(
-                key = "points.deduct_max_ratio_percent",
-                value = "20",
-                desc = "单笔积分最高抵扣应付金额的比例（%，默认 20）"
+                key = PointsDeductConfig.KEY_MAX_RATIO_PERCENT,
+                value = "10",
+                desc = "单笔积分最高抵扣应付金额的比例（%，默认 10）",
+                maxValue = 100
+            ),
+            Cfg(
+                key = GiftDeductConfig.KEY_MAX_RATIO_PERCENT,
+                value = "10",
+                desc = "单笔赠送余额最高抵扣应付金额的比例（%，默认 10）",
+                category = "wallet",
+                maxValue = 100
             ),
             // P2-17: 推荐奖励可配置
             Cfg(
@@ -431,18 +450,40 @@ object DataSeedService {
             )
         )
         for (seed in seeds) {
-            val exists = AdminSystemConfigs.selectAll()
+            val existing = AdminSystemConfigs.selectAll()
                 .where { AdminSystemConfigs.configKey eq seed.key }
-                .count() > 0
-            if (exists) continue
+                .toList()
+                .singleOrNull()
+            if (existing != null) {
+                val upgradeOldDefault = seed.key == PointsDeductConfig.KEY_MAX_RATIO_PERCENT &&
+                    existing[AdminSystemConfigs.configValue] == "20" &&
+                    existing[AdminSystemConfigs.updatedBy].isNullOrBlank()
+                val metadataChanged = existing[AdminSystemConfigs.description] != seed.desc ||
+                    existing[AdminSystemConfigs.minValue] != seed.minValue ||
+                    existing[AdminSystemConfigs.maxValue] != seed.maxValue
+                if (upgradeOldDefault || metadataChanged) {
+                    AdminSystemConfigs.update({ AdminSystemConfigs.configKey eq seed.key }) {
+                        if (upgradeOldDefault) it[configValue] = seed.value
+                        it[description] = seed.desc
+                        it[minValue] = seed.minValue
+                        it[maxValue] = seed.maxValue
+                    }
+                }
+                // 旧版本把积分抵扣默认值播成 20%。仅升级仍保持原始默认值、未被管理端编辑的配置，
+                // 避免覆盖管理员主动设置的比例。
+                if (upgradeOldDefault) {
+                    logger.info("[DataSeed]: 升级积分抵扣默认上限为 ${seed.value}%")
+                }
+                continue
+            }
             AdminSystemConfigs.insert {
                 it[configKey] = seed.key
                 it[configValue] = seed.value
                 it[configType] = "int"
-                it[category] = "points"
+                it[category] = seed.category
                 it[description] = seed.desc
-                it[minValue] = 0
-                it[maxValue] = null
+                it[minValue] = seed.minValue
+                it[maxValue] = seed.maxValue
             }
             logger.info("[DataSeed]: Created points deduct config: ${seed.key} = ${seed.value}")
         }
@@ -716,6 +757,7 @@ object DataSeedService {
             // 客户
             Triple("customer:list", "查看客户", "customer"),
             Triple("customer:view", "查看客户详情", "customer"),
+            Triple("customer:create", "到店客户建档", "customer"),
             Triple("customer:update", "更新客户信息", "customer"),
             // 客户标签
             Triple("customer_tag:list", "查看客户标签", "customer"),

@@ -426,22 +426,7 @@ class CustomerTagAdminService : BaseService() {
      */
     suspend fun setUserTags(userId: Long, req: SetUserTagsRequest, scope: ClinicScope) = dbQuery {
         requireUserInScope(userId, scope)
-        val distinctTagIds = req.tagIds.distinct()
-        if (distinctTagIds.isNotEmpty()) {
-            val validRows = CustomerTags.selectAll()
-                .where { (CustomerTags.id inList distinctTagIds) and (CustomerTags.status eq 1) }
-                .toList()
-            if (validRows.size != distinctTagIds.size) {
-                throw ValidationException("包含无效或已停用的标签，请刷新后重试")
-            }
-        }
-        UserTagRels.deleteWhere { UserTagRels.userId eq userId }
-        if (distinctTagIds.isNotEmpty()) {
-            UserTagRels.batchInsert(distinctTagIds, body = { tagId ->
-                this[UserTagRels.userId] = userId
-                this[UserTagRels.tagId] = tagId
-            })
-        }
+        replaceUserTags(userId, req.tagIds)
     }
 
     private fun validateTag(req: CustomerTagUpsertRequest) {
@@ -569,5 +554,30 @@ class MessageTemplateAdminService : BaseService() {
             "appointment_remind_morning",
             "points_expire_remind"
         )
+    }
+}
+
+/**
+ * 覆盖式写入客户标签：先校验标签有效，再整体替换。
+ *
+ * 供「客户标签设置」与「门店建档 / 客户资料编辑」共用，避免两处各写一遍校验。
+ * 调用方负责开启事务与门店数据范围校验（建档时客户刚创建，尚无可校验的业务关系）。
+ */
+internal suspend fun replaceUserTags(userId: Long, tagIds: List<Long>) {
+    val distinctTagIds = tagIds.distinct()
+    if (distinctTagIds.isNotEmpty()) {
+        val validRows = CustomerTags.selectAll()
+            .where { (CustomerTags.id inList distinctTagIds) and (CustomerTags.status eq 1) }
+            .toList()
+        if (validRows.size != distinctTagIds.size) {
+            throw ValidationException("包含无效或已停用的标签，请刷新后重试")
+        }
+    }
+    UserTagRels.deleteWhere { UserTagRels.userId eq userId }
+    if (distinctTagIds.isNotEmpty()) {
+        UserTagRels.batchInsert(distinctTagIds, body = { tagId ->
+            this[UserTagRels.userId] = userId
+            this[UserTagRels.tagId] = tagId
+        })
     }
 }

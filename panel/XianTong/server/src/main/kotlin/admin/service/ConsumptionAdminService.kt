@@ -20,6 +20,7 @@ import com.dentalclinic.common.security.PhoneCipherService
 import com.dentalclinic.common.ReferralRewardOutcome
 import com.dentalclinic.common.ReferralRewardService
 import com.dentalclinic.common.scheduler.ScheduledNotifier
+import com.dentalclinic.common.config.GiftDeductConfig
 import com.dentalclinic.common.config.PointsDeductConfig
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
@@ -124,8 +125,21 @@ class ConsumptionAdminService(
         val pointsDeduct = pointsDeduction.deductAmount
         val payAmount = payableBeforePoints.subtract(pointsDeduct).money()
 
+        // 2.6 赠送余额抵扣上限：以会员折扣、优惠券抵扣后的应付基数为准，
+        //     积分抵扣后再从钱包里优先使用赠送余额，超出上限的部分由本金或微信补足。
+        val giftMaxRatioPercent = GiftDeductConfig.maxRatioPercent()
+        val giftDeductCap = ConsumptionDeductCalculator.calculateGiftDeductCap(
+            payable = payableBeforePoints,
+            maxRatioPercent = giftMaxRatioPercent
+        )
+
         // 3. 余额扣减（需求 3.3.1：优先使用余额，不足部分由微信支付补齐）
-        val payment = deductBalance(request.userId, payAmount, request.useBalance)
+        val payment = deductBalance(
+            userId = request.userId,
+            payAmount = payAmount,
+            useBalance = request.useBalance,
+            giftDeductCap = giftDeductCap
+        )
         val paymentStatus = if (payment.wechatPaid > BigDecimal.ZERO) "pending" else "success"
 
         // 4. 写消费记录。待微信尾款支付的订单先不发放消费积分/升级/推荐奖励，
@@ -140,6 +154,8 @@ class ConsumptionAdminService(
             it[ConsumptionRecords.couponDeduct] = couponDeduct
             it[ConsumptionRecords.userCouponId] = coupon?.userCouponId
             it[ConsumptionRecords.balanceUsed] = payment.balanceUsed
+            it[ConsumptionRecords.principalUsed] = payment.fromBalance
+            it[ConsumptionRecords.bonusUsed] = payment.fromBonus
             it[ConsumptionRecords.wechatPaid] = payment.wechatPaid
             it[ConsumptionRecords.paymentStatus] = paymentStatus
             it[ConsumptionRecords.payAmount] = payAmount
@@ -230,8 +246,14 @@ class ConsumptionAdminService(
             couponDeduct = couponDeduct.toDouble(),
             pointsUsed = pointsUsed,
             pointsDeduct = pointsDeduct.toDouble(),
+            pointsPerYuan = pointsDeduction.pointsPerYuan,
+            pointsMaxRatioPercent = pointsDeduction.maxRatioPercent,
             payAmount = payAmount.toDouble(),
             balanceUsed = payment.balanceUsed.toDouble(),
+            principalUsed = payment.fromBalance.toDouble(),
+            bonusUsed = payment.fromBonus.toDouble(),
+            giftDeductCap = giftDeductCap.toDouble(),
+            giftMaxRatioPercent = giftMaxRatioPercent,
             wechatPaid = payment.wechatPaid.toDouble(),
             balanceAfter = payment.balanceAfter.toDouble(),
             bonusBalanceAfter = payment.bonusBalanceAfter.toDouble(),
@@ -307,6 +329,8 @@ class ConsumptionAdminService(
         val pointsDeduct = record[ConsumptionRecords.pointsDeduct]
         val couponDeduct = record[ConsumptionRecords.couponDeduct]
         val balanceUsed = record[ConsumptionRecords.balanceUsed]
+        val principalUsed = record[ConsumptionRecords.principalUsed]
+        val bonusUsed = record[ConsumptionRecords.bonusUsed]
         val wechatPaid = record[ConsumptionRecords.wechatPaid]
 
         // 消费积分（需求 3.4.1：每消费1元积1分，基数为实付金额）
@@ -398,6 +422,8 @@ class ConsumptionAdminService(
             pointsUsed = pointsUsed,
             pointsDeduct = pointsDeduct,
             balanceUsed = balanceUsed,
+            principalUsed = principalUsed,
+            bonusUsed = bonusUsed,
             wechatPaid = wechatPaid,
             balanceAfter = balanceAfter.add(bonusAfter),
             pointsEarned = pointsAward.points
@@ -497,6 +523,8 @@ class ConsumptionAdminService(
                 pointsDeduct = row[ConsumptionRecords.pointsDeduct].toDouble(),
                 payAmount = row[ConsumptionRecords.payAmount].toDouble(),
                 balanceUsed = row[ConsumptionRecords.balanceUsed].toDouble(),
+                principalUsed = row[ConsumptionRecords.principalUsed].toDouble(),
+                bonusUsed = row[ConsumptionRecords.bonusUsed].toDouble(),
                 wechatPaid = row[ConsumptionRecords.wechatPaid].toDouble(),
                 pointsEarned = row[ConsumptionRecords.pointsEarned],
                 status = row[ConsumptionRecords.status],
@@ -542,8 +570,8 @@ class ConsumptionAdminService(
     /**
      * 扣减钱包余额（乐观锁）。
      *
-     * 扣款顺序：先扣充值本金余额，再扣赠送余额——赠送余额通常附带使用限制，
-     * 留到最后消耗对客户更有利。
+     * 扣款顺序：赠送余额优先，但最多扣到 [giftDeductCap]；剩余金额再扣充值本金，
+     * 本金仍不足的部分记为微信支付。赠送余额与本金在资金流水中分别记录。
      *
      * 余额不足时不报错：差额记为微信支付（需求 3.3.1）。真实微信支付通道尚未接入，
      * 目前先按「应收」记账，接入后在此处替换为下单+回调确认。
@@ -551,7 +579,8 @@ class ConsumptionAdminService(
     private suspend fun deductBalance(
         userId: Long,
         payAmount: BigDecimal,
-        useBalance: Boolean
+        useBalance: Boolean,
+        giftDeductCap: BigDecimal
     ): PaymentSplit {
         val wallet = UserWallets.selectAll()
             .where { UserWallets.userId eq userId }
@@ -578,9 +607,15 @@ class ConsumptionAdminService(
 
         val currentBalance = wallet[UserWallets.balance]
         val currentBonus = wallet[UserWallets.bonusBalance]
-        val fromBalance = currentBalance.min(payAmount)
-        val fromBonus = currentBonus.min(payAmount.subtract(fromBalance))
-        val balanceUsed = fromBalance.add(fromBonus)
+        val split = ConsumptionDeductCalculator.splitWalletPayment(
+            payable = payAmount,
+            principalBalance = currentBalance,
+            bonusBalance = currentBonus,
+            giftDeductCap = giftDeductCap
+        )
+        val fromBalance = split.principalUsed
+        val fromBonus = split.bonusUsed
+        val balanceUsed = split.balanceUsed
         val balanceAfter = currentBalance.subtract(fromBalance)
         val bonusAfter = currentBonus.subtract(fromBonus)
 
@@ -600,7 +635,7 @@ class ConsumptionAdminService(
         return PaymentSplit(
             fromBalance = fromBalance,
             fromBonus = fromBonus,
-            wechatPaid = payAmount.subtract(balanceUsed),
+            wechatPaid = split.wechatPaid,
             balanceBefore = currentBalance,
             balanceAfter = balanceAfter,
             bonusBalanceBefore = currentBonus,
@@ -765,7 +800,7 @@ class ConsumptionAdminService(
      * 计算本笔消费的积分抵扣（需求 3.4.2：100 积分抵 1 元，单笔最高抵扣应付金额的一定比例）。
      *
      * 抵扣基数为「会员折扣 + 优惠券之后、余额支付之前」的应付金额 [payable]，
-     * 与「单笔最高抵扣消费金额的 20%」口径一致。比率与上限均由
+     * 与「单笔最高抵扣消费金额的 10%」默认口径一致。兑换汇率与上限均由
      * [PointsDeductConfig] 驱动，管理端可热改。
      *
      * 纯校验+换算，不改库：实际扣分在消费记录落库后由结算主流程执行。
@@ -790,22 +825,24 @@ class ConsumptionAdminService(
             throw ValidationException("该客户当前无可用积分，无法使用积分抵扣")
         }
 
-        // 比例上限换算为积分数：payable × maxRatio% × perYuan，向下取整避免超比例
-        val maxPointsByRatio = payable
-            .multiply(BigDecimal(maxRatioPercent))
-            .multiply(BigDecimal(perYuan))
-            .divide(BigDecimal(100), 0, RoundingMode.DOWN)
-            .toInt()
-
-        val pointsUsed = minOf(usePoints, balance, maxPointsByRatio)
+        val deduction = ConsumptionDeductCalculator.calculatePointsDeduction(
+            payable = payable,
+            requestedPoints = usePoints,
+            availablePoints = balance,
+            pointsPerYuan = perYuan,
+            maxRatioPercent = maxRatioPercent
+        )
+        val pointsUsed = deduction.pointsUsed
         if (pointsUsed <= 0) {
             throw ValidationException("本次可抵扣额度为 0，无法使用积分抵扣（单笔最高抵扣应付金额的 $maxRatioPercent%）")
         }
 
-        val deductAmount = BigDecimal(pointsUsed)
-            .divide(BigDecimal(perYuan), 2, RoundingMode.DOWN)
-
-        return PointsDeduction(pointsUsed = pointsUsed, deductAmount = deductAmount)
+        return PointsDeduction(
+            pointsUsed = pointsUsed,
+            deductAmount = deduction.deductAmount,
+            pointsPerYuan = perYuan,
+            maxRatioPercent = maxRatioPercent
+        )
     }
 
     /**
@@ -916,6 +953,8 @@ class ConsumptionAdminService(
         pointsUsed: Int,
         pointsDeduct: BigDecimal,
         balanceUsed: BigDecimal,
+        principalUsed: BigDecimal,
+        bonusUsed: BigDecimal,
         wechatPaid: BigDecimal,
         balanceAfter: BigDecimal,
         pointsEarned: Int
@@ -932,7 +971,8 @@ class ConsumptionAdminService(
             append("，积分抵扣 -${pointsDeduct.money()} 元（消耗 $pointsUsed 分）")
         }
         append("。")
-        if (balanceUsed > BigDecimal.ZERO) append("余额支付 ${balanceUsed.money()} 元，")
+        if (principalUsed > BigDecimal.ZERO) append("本金余额支付 ${principalUsed.money()} 元，")
+        if (bonusUsed > BigDecimal.ZERO) append("赠送余额支付 ${bonusUsed.money()} 元，")
         if (wechatPaid > BigDecimal.ZERO) append("微信支付 ${wechatPaid.money()} 元，")
         if (pointsEarned > 0) append("获得 $pointsEarned 积分，")
         append("当前可用余额 ${balanceAfter.money()} 元。")
@@ -1033,7 +1073,9 @@ private data class PointsAward(
 /** 积分抵扣诊疗费计算结果（需求 3.4.2） */
 private data class PointsDeduction(
     val pointsUsed: Int,
-    val deductAmount: BigDecimal
+    val deductAmount: BigDecimal,
+    val pointsPerYuan: Int = 0,
+    val maxRatioPercent: Int = 0
 )
 
 /** 累计消费与等级变动结果 */
@@ -1084,8 +1126,18 @@ data class ConsumptionSettlementDto(
     val couponDeduct: Double,
     val pointsUsed: Int,
     val pointsDeduct: Double,
+    /** 积分兑换汇率：多少积分抵 1 元；1 积分抵 1/pointsPerYuan 元 */
+    val pointsPerYuan: Int,
+    /** 本笔积分最高抵扣比例快照（%） */
+    val pointsMaxRatioPercent: Int,
     val payAmount: Double,
     val balanceUsed: Double,
+    val principalUsed: Double,
+    val bonusUsed: Double,
+    /** 本笔赠送余额最高可抵扣金额 */
+    val giftDeductCap: Double,
+    /** 本笔赠送余额最高抵扣比例快照（%） */
+    val giftMaxRatioPercent: Int,
     val wechatPaid: Double,
     val balanceAfter: Double,
     val bonusBalanceAfter: Double,
@@ -1117,6 +1169,8 @@ data class ConsumptionAdminDto(
     val pointsDeduct: Double,
     val payAmount: Double,
     val balanceUsed: Double,
+    val principalUsed: Double,
+    val bonusUsed: Double,
     val wechatPaid: Double,
     val pointsEarned: Int,
     val status: String,

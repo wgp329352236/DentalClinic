@@ -334,6 +334,15 @@ fun Route.customerRoutes(customerService: CustomerService) {
                 }
             }
 
+            // 门店前台为到店客户建档：客户可能没有微信身份，openid 由服务端占位
+            requirePermission("customer:create") {
+                post {
+                    val req = call.receive<CreateCustomerRequest>()
+                    val id = customerService.createCustomer(req, call.clinicScope())
+                    call.ok(mapOf("id" to id), "客户建档成功")
+                }
+            }
+
             requirePermission("customer:view") {
                 get("/{id}") {
                     val id = call.parameters["id"]?.toLongOrNull() ?: throw ValidationException("无效的客户ID")
@@ -379,6 +388,33 @@ fun Route.customerRoutes(customerService: CustomerService) {
                     val req = call.receive<RemarkUpdateRequest>()
                     customerService.updateRemark(id, req.remark, call.clinicScope())
                     call.ok<Unit>(message = "备注更新成功")
+                }
+            }
+
+            // 客户资料编辑：姓名/性别/年龄/手机号/备注/标签
+            requirePermission("customer:update") {
+                put("/{id}/profile") {
+                    val id = call.parameters["id"]?.toLongOrNull() ?: throw ValidationException("无效的客户ID")
+                    val req = call.receive<UpdateCustomerRequest>()
+                    customerService.updateProfile(id, req, call.clinicScope())
+                    call.ok<Unit>(message = "客户资料已更新")
+                }
+            }
+
+            // 合并客户档案：手机号重复且两份档案都有业务数据时的兜底，不可撤销
+            requirePermission("customer:update") {
+                post("/{id}/merge") {
+                    val id = call.parameters["id"]?.toLongOrNull() ?: throw ValidationException("无效的客户ID")
+                    val req = call.receive<MergeCustomerRequest>()
+                    val sourceId = req.sourceId ?: throw ValidationException("请选择被合并的客户")
+                    customerService.mergeCustomers(
+                        targetId = id,
+                        sourceId = sourceId,
+                        reason = req.reason,
+                        operatorName = call.adminPrincipal().username,
+                        scope = call.clinicScope()
+                    )
+                    call.ok<Unit>(message = "客户档案已合并")
                 }
             }
         }

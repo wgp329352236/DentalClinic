@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Page, useVbenModal } from '@vben/common-ui';
+import { Plus } from '@vben/icons';
 
 import { Button, Tag } from 'ant-design-vue';
 
@@ -11,6 +12,8 @@ import { getMemberLevels } from '#/api/member';
 
 import CustomerAdjustModal from './adjust-modal.vue';
 import CustomerDetailModal from './detail-modal.vue';
+import CustomerMergeModal from './merge-modal.vue';
+import CustomerProfileModal from './profile-modal.vue';
 
 const genderMap: Record<number, string> = { 0: '未知', 1: '男', 2: '女' };
 
@@ -21,6 +24,17 @@ const [DetailModal, detailModalApi] = useVbenModal({
 
 const [AdjustModal, adjustModalApi] = useVbenModal({
   connectedComponent: CustomerAdjustModal,
+  destroyOnClose: true,
+});
+
+// 新增与编辑共用同一弹窗：字段一致，差异只在「建档门店」是否可见
+const [ProfileModal, profileModalApi] = useVbenModal({
+  connectedComponent: CustomerProfileModal,
+  destroyOnClose: true,
+});
+
+const [MergeModal, mergeModalApi] = useVbenModal({
+  connectedComponent: CustomerMergeModal,
   destroyOnClose: true,
 });
 
@@ -121,7 +135,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
       {
         field: 'action',
         title: '操作',
-        width: 210,
+        width: 240,
         fixed: 'right',
         slots: { default: 'action' },
       },
@@ -154,13 +168,34 @@ function onDetail(row: any) {
 function onAdjust(row: any) {
   adjustModalApi.setData({ row }).open();
 }
+
+function onCreate() {
+  profileModalApi.setData({ mode: 'create' }).open();
+}
+
+function onEdit(row: any) {
+  profileModalApi.setData({ mode: 'edit', row }).open();
+}
+
+// 手机号重复导致两份档案时的人工合并：当前行为保留档案
+function onMerge(row: any) {
+  mergeModalApi.setData({ row }).open();
+}
 </script>
 
 <template>
   <Page auto-content-height>
     <DetailModal />
     <AdjustModal @success="gridApi.query()" />
+    <ProfileModal @success="gridApi.query()" />
+    <MergeModal @success="gridApi.query()" />
     <Grid table-title="客户管理">
+      <template #toolbar-tools>
+        <Button type="primary" @click="onCreate">
+          <Plus class="size-5" />
+          新增客户
+        </Button>
+      </template>
       <template #name="{ row }">
         {{ row.realName || row.nickname || '-' }}
       </template>
@@ -186,7 +221,11 @@ function onAdjust(row: any) {
       </template>
       <template #action="{ row }">
         <Button type="link" size="small" @click="onDetail(row)">详情</Button>
+        <Button type="link" size="small" @click="onEdit(row)">编辑</Button>
         <Button type="link" size="small" @click="onAdjust(row)">调整</Button>
+        <Button danger type="link" size="small" @click="onMerge(row)">
+          合并
+        </Button>
       </template>
     </Grid>
   </Page>
