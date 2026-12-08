@@ -54,7 +54,13 @@ export function refreshToken(refreshToken: string) {
  * 需登录态（needAuth 默认 true）。
  */
 export function bindPhone(phoneCode: string) {
-  return post<{ phone: string }>('/auth/bind-phone', { phoneCode })
+  // 号码命中门店档案时会回带新 token：旧账号已被删除，本地登录态必须整体替换
+  return post<{
+    phone: string
+    userId?: number
+    accessToken?: string
+    refreshToken?: string
+  }>('/auth/bind-phone', { phoneCode })
 }
 
 // ==================== 用户资料 ====================
@@ -400,6 +406,8 @@ export interface ConsumptionRecord {
   id: number
   amount: number
   balanceUsed: number
+  principalUsed?: number
+  bonusUsed?: number
   wechatPaid: number
   /** 消费结算状态；pending 表示余额不足、微信尾款尚未支付 */
   paymentStatus?: 'pending' | 'success' | string
@@ -818,8 +826,12 @@ export interface ConsumptionDetail {
   id: number
   amount: number
   balanceUsed: number
+  principalUsed?: number
+  bonusUsed?: number
   wechatPaid: number
   pointsEarned: number
+  pointsUsed?: number
+  pointsDeduct?: number
   description?: string
   createdAt: string
 }

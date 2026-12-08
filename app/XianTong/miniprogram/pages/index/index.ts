@@ -174,8 +174,12 @@ Page({
             app.setWechatAvatar(wechatAvatar)
           }
 
-          // 新用户或本地无用户信息时，拉取用户资料
-          if (result.data.isNewUser || !app.globalData.userInfo) {
+          // 新用户、本地无用户信息、或登录时档案发生身份转移（ID 变了）时，重新拉取用户资料
+          if (
+            result.data.isNewUser ||
+            !app.globalData.userInfo ||
+            app.globalData.userInfo.id !== result.data.userId
+          ) {
             await this.loadUserProfile()
           } else {
             const cached = app.globalData.userInfo

@@ -103,7 +103,7 @@
         <view class="rule-line"><text class="rule-dot"></text>签到积分：每日签到 2 分</view>
         <view class="rule-line"><text class="rule-dot"></text>完善信息：一次性 50 分</view>
         <view class="rule-line"><text class="rule-dot"></text>推荐注册：按推荐活动规则发放</view>
-        <view class="rule-line"><text class="rule-dot"></text>积分抵扣：100 积分 = 1 元，最高抵扣 20%</view>
+        <view class="rule-line"><text class="rule-dot"></text>积分抵扣：100 积分 = 1 元，最高抵扣 10%（以系统当前规则为准）</view>
         <view class="rule-line"><text class="rule-dot"></text>积分有效期：获取后 12 个月，到期前 30 天提醒</view>
       </view>
     </view>

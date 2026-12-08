@@ -109,6 +109,9 @@ Page({
   /**
    * 手机号授权：open-type="getPhoneNumber" 回调，把 code 交后端换取并落库。
    * 成功后同步全局态 wechatPhone 与本页展示；失败/取消给出轻提示，不影响其他资料编辑。
+   *
+   * 号码命中「门店建档」档案时，后端会把该档案接管成本微信身份、删除当前空号并回带新 token：
+   * 此时必须先替换本地 token 再拉资料，否则后续请求仍带着已删除账号的凭证。
    */
   async onReauthorizePhone(e: any) {
     if (e?.detail?.errMsg !== 'getPhoneNumber:ok' || !e?.detail?.code) {
@@ -117,13 +120,18 @@ Page({
     }
     try {
       const result = await bindPhone(e.detail.code)
-      const phone = result.data?.phone || ''
-      if (phone) {
-        const app = getApp<IAppOption>()
-        app?.setWechatPhone(phone)
-        this.setData({ phone })
-        wx.showToast({ title: '手机号已更新', icon: 'success' })
+      const data = result.data
+      const phone = data?.phone || ''
+      if (!phone) return
+      const app = getApp<IAppOption>()
+      if (data?.accessToken) {
+        app.setToken(data.accessToken)
+        if (data.refreshToken) wx.setStorageSync('refreshToken', data.refreshToken)
+        await this.loadProfile()
       }
+      app?.setWechatPhone(phone)
+      this.setData({ phone })
+      wx.showToast({ title: '手机号已更新', icon: 'success' })
     } catch (error: any) {
       console.error('[ProfileEdit] 手机号授权失败:', error)
       wx.showToast({ title: error?.message || '授权失败，请重试', icon: 'none' })
