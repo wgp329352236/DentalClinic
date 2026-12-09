@@ -6,6 +6,7 @@ import com.dentalclinic.admin.auth.clinicScope
 import com.dentalclinic.admin.auth.requirePermission
 import com.dentalclinic.admin.service.AdminCouponService
 import com.dentalclinic.admin.service.ScanRedeemRequest
+import com.dentalclinic.admin.service.ScanRedeemResponse
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.admin.util.ok
 import com.dentalclinic.common.wx.WechatMiniClient
@@ -233,9 +234,9 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
                     when (result) {
                         is com.dentalclinic.admin.service.ScanRedeemResult.Success -> {
                             call.ok(
-                                mapOf(
-                                    "couponName" to result.couponName,
-                                    "faceValue" to result.faceValue
+                                ScanRedeemResponse(
+                                    couponName = result.couponName,
+                                    faceValue = result.faceValue
                                 ),
                                 "核销成功"
                             )

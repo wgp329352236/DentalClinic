@@ -447,6 +447,19 @@ data class ScanRedeemRequest(
     val qrData: String  // Format: couponCode|userId|couponId
 )
 
+/**
+ * 扫码核销成功后的回执。
+ *
+ * 必须用具名 DTO：`mapOf("couponName" to String, "faceValue" to Double)` 会被推断成
+ * 交叉类型 `Map<String, Comparable<*> & Serializable>`，没有序列化器，表现为
+ * 「核销已生效但接口返回 400 请求体解析失败」。
+ */
+@Serializable
+data class ScanRedeemResponse(
+    val couponName: String,
+    val faceValue: Double
+)
+
 sealed class ScanRedeemResult {
     @Serializable
     data class Success(val couponName: String, val faceValue: Double) : ScanRedeemResult()

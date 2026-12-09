@@ -4,6 +4,17 @@
 
 ## 2026-12-09
 
+### 修复业务表主键与 id 序列错乱、积分商城 401 等接口问题（Base）
+
+- **改了什么**：
+  1. `SchemaMigration` 新增两步启动迁移：① 全库 43 张业务表补主键，重复 id 保留首行、其余行 id 顺延到 max(id) 之后，并把自增序列推到不低于 max(id)（只向上对齐）；② 补齐实体声明但历史建表漏建的唯一索引（有重复值时告警跳过）。
+  2. `points_mall` 路由包上 `authenticated{}`，并在权限目录新增 `points_mall:redeem`（积分商城核销），修复待核销列表与核销接口恒返回 401「未认证」。
+  3. 扫码核销成功回执改用具名 DTO `ScanRedeemResponse(couponName, faceValue)`，替代 `mapOf` 混类型写法。
+  4. `POST /api/admin/config/notifications` 返回新建 id（原先 `data=null`，前端无法删除刚建的规则）。
+  5. 轮播图 `activityId` 保持可空并在服务层给出「请选择轮播图对应的活动」中文提示，不再让前端收到 kotlinx 反序列化英文异常。
+- **原因**：建表脚本只给 `admin_user` 建了主键；历史数据多为显式 id 导入，序列 `last_value` 远落后于 `max(id)`（如 clinic 序列=1 而 max=12），新增记录会复用已有 id，导致列表出现两条同 id、按返回 id 编辑/删除命中别人记录；`admin_permission`、`admin_system_config` 等表还因种子脚本重复插入出现同 id 不同内容的行。
+- **影响范围**：仅服务端启动期 schema 迁移与上述接口；迁移幂等，重复启动无副作用。核销与发券返回字段不变。
+
 ### 修复门店签到码接口序列化报错（Base）
 
 - **改了什么**：

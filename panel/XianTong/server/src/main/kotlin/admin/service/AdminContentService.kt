@@ -453,7 +453,12 @@ data class ActivityItemDto(
 data class SaveBannerRequest(
     val title: String,
     val imageUrl: String,
-    /** 关联活动（必填，一一对应） */
+    /**
+     * 关联活动（事实必填，管理端表单也是必选项）。
+     *
+     * 这里保留可空：省略时由 saveBanner 返回「请选择轮播图对应的活动」这类中文提示，
+     * 比 kotlinx 反序列化抛出的英文异常更可控。
+     */
     val activityId: Long? = null,
     val sortOrder: Int = 0,
     val status: Int = 1,

@@ -806,6 +806,8 @@ object DataSeedService {
             // 积分
             Triple("points:view", "查看积分", "points"),
             Triple("points:manage", "管理积分", "points"),
+            // 积分商城核销台
+            Triple("points_mall:redeem", "积分商城核销", "points"),
             // 推荐活动
             Triple("referral:view", "查看推荐活动", "referral"),
             Triple("referral:manage", "管理推荐奖励", "referral"),

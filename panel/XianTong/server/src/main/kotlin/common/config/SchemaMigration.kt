@@ -51,6 +51,8 @@ object SchemaMigration {
                 migrateCustomerClinicRelations()
                 migrateDropPrimaryClinicId()
                 migrateAdminUserPrimaryKey()
+                migrateBusinessPrimaryKeysAndSequences()
+                migrateBusinessUniqueIndexes()
             }
         } catch (e: Exception) {
             logger.error("[SchemaMigration] 表结构迁移失败，请检查数据库权限", e)
@@ -501,6 +503,126 @@ object SchemaMigration {
                 "(SELECT COALESCE(MAX(id), 1) FROM admin_user), (SELECT last_value FROM admin_user_id_seq)))"
         )
     }
+
+    /**
+     * 全库业务表主键与 id 序列自愈（P0）。
+     *
+     * 建表脚本只给 admin_user 建了主键，其余业务表的 id 既无主键也无唯一约束；
+     * 历史数据大多用显式 id 导入，序列 last_value 远落后于 max(id)（如 clinic 序列=1 而 max=12）。
+     * 结果是新增记录复用已有 id：列表出现两条同 id、按返回 id 编辑/删除命中别人的记录，
+     * 有重复 id 时 `.single()` 还会直接 500。
+     *
+     * 幂等策略：无重复 id 时直接补主键；有重复 id 时保留首行、其余行 id 顺延到 max(id) 之后
+     * （重复多来自种子脚本重复插入，删行会丢业务配置，因此宁可改号并告警），补主键后把序列
+     * 推到不低于 max(id)，且只向上对齐，避免已删除的 id 被复用。
+     */
+    private suspend fun R2dbcTransaction.migrateBusinessPrimaryKeysAndSequences() {
+        var fixed = 0
+        BUSINESS_TABLES.forEach { table ->
+            if (!columnExists(table, "id")) return@forEach
+            val quoted = "\"$table\""
+            if (queryExists("SELECT id FROM $quoted GROUP BY id HAVING COUNT(*) > 1")) {
+                // 重复 id 多来自种子脚本按列表下标显式插 id、目录顺序变化后重复插入（如 admin_permission
+                // 里 id=1 同时属于 dashboard:view 与 customer:create）。保留首个 id（引用方通常指向它），
+                // 其余行顺延到 max(id) 之后，随后补主键并告警提示核对外键引用。
+                exec(
+                    """
+                    WITH d AS (
+                      SELECT ctid AS c, id,
+                             ROW_NUMBER() OVER (PARTITION BY id ORDER BY ctid) AS rn,
+                             MAX(id) OVER () AS mx
+                      FROM $quoted
+                    ), p AS (
+                      SELECT c, mx + ROW_NUMBER() OVER (ORDER BY id, c) AS new_id FROM d WHERE rn > 1
+                    )
+                    UPDATE $quoted SET id = p.new_id FROM p WHERE $quoted.ctid = p.c
+                    """.trimIndent()
+                )
+                logger.warn("[SchemaMigration] $table 存在重复 id，已保留首行并将其余行 id 顺延，请核对关联表引用。")
+            }
+            val hasPrimaryKey = queryExists(
+                "SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid " +
+                    "WHERE c.relname = '$table' AND i.indisprimary"
+            )
+            if (!hasPrimaryKey) exec("ALTER TABLE $quoted ADD PRIMARY KEY (id)")
+            val sequence = "${table}_id_seq"
+            if (queryExists("SELECT 1 FROM pg_sequences WHERE schemaname = 'public' AND sequencename = '$sequence'")) {
+                exec(
+                    "SELECT setval('$sequence', GREATEST(" +
+                        "(SELECT COALESCE(MAX(id), 1) FROM $quoted), (SELECT last_value FROM $sequence)))"
+                )
+            }
+            fixed++
+        }
+        if (fixed > 0) logger.info("[SchemaMigration] 已校验 $fixed 张业务表的主键与 id 序列。")
+    }
+
+    /**
+     * 补齐实体上声明、但历史建表时漏建的业务唯一索引。
+     *
+     * 已有重复值时索引无法创建，此时只告警跳过（保留现状，等人工清理后下次启动自动补建）。
+     * 可空列（如 user.phone_hash、recharge_record.out_trade_no、mp_banner.activity_id）不在此列：
+     * 它们各有专门的迁移处理，避免把多行 NULL 误判成重复。
+     */
+    private suspend fun R2dbcTransaction.migrateBusinessUniqueIndexes() {
+        BUSINESS_UNIQUE_KEYS.forEach { key ->
+            if (indexExists(key.table, key.indexName)) return@forEach
+            val columns = key.columns.joinToString(", ")
+            if (queryExists("SELECT $columns FROM \"${key.table}\" GROUP BY $columns HAVING COUNT(*) > 1")) {
+                logger.warn(
+                    "[SchemaMigration] ${key.table}($columns) 存在重复值，跳过唯一索引 ${key.indexName}；" +
+                        "请人工清理后重启。"
+                )
+                return@forEach
+            }
+            exec("CREATE UNIQUE INDEX IF NOT EXISTS ${key.indexName} ON \"${key.table}\" ($columns)")
+        }
+    }
+
+    private data class BusinessUniqueKey(
+        val table: String,
+        val indexName: String,
+        val columns: List<String>
+    )
+
+    /** 需要自愈主键与序列的业务表（不含 admin_user，它由 migrateAdminUserPrimaryKey 处理）。 */
+    private val BUSINESS_TABLES = listOf(
+        "admin_audit_log", "admin_menu", "admin_notification_history", "admin_notification_rule",
+        "admin_permission", "admin_role", "admin_role_menu", "admin_role_permission",
+        "admin_system_config", "admin_user_clinic", "admin_user_role",
+        "appointment", "clinic", "consumption_record", "coupon_template",
+        "customer_clinic_relation", "customer_tag", "department", "doctor", "doctor_clinic_rel",
+        "doctor_schedule", "member_level", "message_template", "mp_activity", "mp_banner",
+        "mp_notice", "notification", "points_exchange_order", "points_goods", "points_record",
+        "points_rule", "recharge_record", "recharge_tier", "referral_relation", "referral_reward",
+        "system_job_log", "uploaded_file", "user", "user_coupon", "user_member_level",
+        "user_points_summary", "user_tag_rel", "user_wallet", "wallet_transaction"
+    )
+
+    /** 实体上声明、历史建表漏建的唯一索引（列名均为数据库列名）。 */
+    private val BUSINESS_UNIQUE_KEYS = listOf(
+        BusinessUniqueKey("admin_user", "admin_uk_username", listOf("username")),
+        BusinessUniqueKey("admin_role", "admin_role_uk_role_code", listOf("role_code")),
+        BusinessUniqueKey("admin_user_clinic", "admin_uc_uk_user_clinic", listOf("user_id", "clinic_id")),
+        BusinessUniqueKey("admin_user_role", "admin_ur_uk_user_role", listOf("user_id", "role_id")),
+        BusinessUniqueKey("admin_permission", "admin_perm_uk_permission_code", listOf("permission_code")),
+        BusinessUniqueKey("admin_role_permission", "admin_rp_uk_role_permission", listOf("role_id", "permission_id")),
+        BusinessUniqueKey("admin_role_menu", "admin_rm_uk_role_menu", listOf("role_id", "menu_id")),
+        BusinessUniqueKey("admin_system_config", "admin_sc_uk_config_key", listOf("config_key")),
+        BusinessUniqueKey("doctor_clinic_rel", "doc_clinic_uk_doctor_clinic", listOf("doctor_id", "clinic_id")),
+        BusinessUniqueKey("customer_clinic_relation", "ccr_uk_user_clinic", listOf("user_id", "clinic_id")),
+        BusinessUniqueKey("user_wallet", "uwallet_uk_user_id", listOf("user_id")),
+        BusinessUniqueKey("user_member_level", "umember_uk_user_id", listOf("user_id")),
+        BusinessUniqueKey("user_points_summary", "upoints_uk_user_id", listOf("user_id")),
+        BusinessUniqueKey("user_tag_rel", "utag_uk_user_tag", listOf("user_id", "tag_id")),
+        BusinessUniqueKey("user_coupon", "ucoupon_uk_coupon_code", listOf("coupon_code")),
+        BusinessUniqueKey("recharge_tier", "rtier_uk_min_amount", listOf("min_amount")),
+        BusinessUniqueKey("member_level", "mlevel_uk_level_code", listOf("level_code")),
+        BusinessUniqueKey("customer_tag", "ctag_uk_tag_name", listOf("tag_name")),
+        BusinessUniqueKey("message_template", "msg_tpl_uk_template_key", listOf("template_key")),
+        BusinessUniqueKey("uploaded_file", "uf_uk_file_name", listOf("file_name")),
+        BusinessUniqueKey("points_exchange_order", "pex_uk_redeem_code", listOf("redeem_code"))
+    )
 
     /** 索引是否已存在。 */
     private suspend fun R2dbcTransaction.indexExists(table: String, indexName: String): Boolean =

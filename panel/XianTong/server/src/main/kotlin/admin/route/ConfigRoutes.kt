@@ -148,16 +148,17 @@ fun Route.configRoutes() {
                 // POST /api/admin/config/notifications
                 post("/notifications") {
                     val req = call.receive<CreateNotificationRuleRequest>()
-                    suspendTransaction(DBConfig.database) {
+                    // 返回新建 id：前端删除/回显都按 id 定位，只回 message 会让新建的规则无法维护
+                    val id = suspendTransaction(DBConfig.database) {
                         AdminNotificationRules.insert {
                             it[ruleName] = req.ruleName
                             it[conditionType] = req.conditionType
                             it[threshold] = req.threshold
                             it[webhookUrl] = req.webhookUrl
                             it[isEnabled] = req.isEnabled
-                        }
+                        } get AdminNotificationRules.id
                     }
-                    call.ok<Unit>(message = "通知规则创建成功")
+                    call.ok(mapOf("id" to id), "通知规则创建成功")
                 }
             }
 
