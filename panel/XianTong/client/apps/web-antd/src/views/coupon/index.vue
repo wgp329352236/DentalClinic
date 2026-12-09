@@ -130,14 +130,18 @@ async function onDelete(row: any) {
     <GrantCouponModal @success="gridApi.query()" />
     <RedeemCouponModal @success="gridApi.query()" />
     <Grid table-title="优惠券模板">
+      <!-- ant-design-vue 的 reset 样式会给 Button 根节点注入 margin:0，直接写 mr-* 会被覆盖，
+           这里用外层 flex + gap 控制按钮间距，避免「新建/定向发券/扫码核销/统计」贴在一起 -->
       <template #toolbar-tools>
-        <Button type="primary" @click="onCreate">
-          <Plus class="size-5" />
-          新建优惠券
-        </Button>
-        <Button @click="onGrant()">定向发券</Button>
-        <Button @click="onRedeem">扫码核销</Button>
-        <Button @click="router.push('/coupon/statistics')">统计</Button>
+        <div class="flex items-center gap-2">
+          <Button type="primary" @click="onCreate">
+            <Plus class="size-5" />
+            新建优惠券
+          </Button>
+          <Button @click="onGrant()">定向发券</Button>
+          <Button @click="onRedeem">扫码核销</Button>
+          <Button @click="router.push('/coupon/statistics')">统计</Button>
+        </div>
       </template>
       <template #couponType="{ row }">
         <Tag color="blue">
