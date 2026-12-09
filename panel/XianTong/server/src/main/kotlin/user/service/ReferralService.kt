@@ -338,7 +338,7 @@ class ReferralService(
      *
      * 生产环境应由消费结算链路自动触发，本方法仅保留给测试端点使用。
      *
-     * @param payAmount 模拟的实付金额；已首消过时作为持续奖励的计算基数
+     * @param payAmount 模拟的真实资金支付金额；已首消过时作为持续奖励的计算基数
      */
     suspend fun awardFirstConsumptionReward(
         refereeId: Long,

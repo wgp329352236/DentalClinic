@@ -1025,7 +1025,9 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         tagId: Long? = null,
         memberLevel: Int? = null,
         startDate: String? = null,
-        endDate: String? = null
+        endDate: String? = null,
+        // 默认只看正常客户；传 0 查已删除档案（管理端「状态」筛选）
+        status: Int? = 1
     ): CustomerListResponse = dbQuery {
         // 门店口径：客户属于整个医院，门店只是就诊地点。筛选与数据隔离按客户与本店的
         // 业务关系（customer_clinic_relation），不再使用单一「归属门店」。
@@ -1082,6 +1084,9 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         } else null
         
         var query = Users.selectAll()
+        if (status != null) {
+            query = query.andWhere { Users.status eq status }
+        }
         if (relationUserIds != null) {
             query = query.andWhere { Users.id inList relationUserIds }
         }
@@ -1210,6 +1215,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
                 levelName = ml?.get(MemberLevels.levelName),
                 totalConsumption = consumptionMap[user[Users.id]] ?: 0.0,
                 tags = tagsMap[user[Users.id]] ?: emptyList(),
+                status = user[Users.status],
                 createdAt = user[Users.createdAt].toString()
             )
         }
@@ -1357,6 +1363,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
                 gender = user[Users.gender],
                 age = user[Users.age],
                 avatar = user[Users.avatar],
+                status = user[Users.status],
                 clinics = relations.mapNotNull { rel ->
                     val clinicId = rel[CustomerClinicRelations.clinicId]
                     clinicsMap[clinicId]?.let { clinicRow ->
@@ -1743,6 +1750,64 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         requireUserInScope(targetId, scope)
         requireUserInScope(sourceId, scope)
         CustomerIdentityService.mergeInto(targetId, sourceId, reason.orEmpty(), operatorName)
+    }
+
+    /**
+     * 删除客户档案（管理端）。
+     *
+     * 分级处理：完全没有业务痕迹的空档案直接物理删除，用于清理前台误建的重复档案；
+     * 有业务痕迹的改为逻辑删除（status=0），预约、消费、资金流水全部保留，满足财务与审计追溯。
+     * 两种方式都不允许带走钱或有未了结的业务：钱包余额/赠送余额/积分必须为 0，
+     * 且不能存在未完成预约或未核销优惠券，否则先清算再删，避免删除后无法对账。
+     *
+     * @return true=逻辑删除（历史保留），false=空档案已物理删除
+     */
+    suspend fun deleteCustomer(id: Long, scope: ClinicScope = ClinicScope.ALL): Boolean = dbQuery {
+        val user = requireUserInScope(id, scope)
+        if (user[Users.status] == 0) throw ValidationException("该客户已删除")
+
+        val wallet = UserWallets.selectAll()
+            .where { UserWallets.userId eq id }
+            .toList()
+            .singleOrNull()
+        val balance = wallet?.get(UserWallets.balance) ?: BigDecimal.ZERO
+        val bonus = wallet?.get(UserWallets.bonusBalance) ?: BigDecimal.ZERO
+        if (balance > BigDecimal.ZERO || bonus > BigDecimal.ZERO) {
+            throw ValidationException(
+                "该客户钱包仍有余额（本金 ${balance.stripTrailingZeros().toPlainString()} 元、" +
+                    "赠送 ${bonus.stripTrailingZeros().toPlainString()} 元），请先清算后再删除"
+            )
+        }
+        val points = UserPointsSummary.selectAll()
+            .where { UserPointsSummary.userId eq id }
+            .toList()
+            .singleOrNull()
+            ?.get(UserPointsSummary.totalBalance) ?: 0
+        if (points != 0) throw ValidationException("该客户还有 $points 积分，请先清零后再删除")
+
+        val unfinished = Appointments.selectAll()
+            .where {
+                (Appointments.userId eq id) and
+                    (Appointments.status inList listOf("pending", "confirmed", "arrived"))
+            }
+            .count()
+        if (unfinished > 0) throw ValidationException("该客户还有 $unfinished 个未完成预约，请先处理预约")
+
+        val unusedCoupons = UserCoupons.selectAll()
+            .where { (UserCoupons.userId eq id) and (UserCoupons.status eq "unused") }
+            .count()
+        if (unusedCoupons > 0) throw ValidationException("该客户还有 $unusedCoupons 张未使用优惠券，请先作废或核销")
+
+        if (CustomerIdentityService.isBlankAccount(id)) {
+            CustomerIdentityService.deleteBlankAccount(id)
+            false
+        } else {
+            Users.update({ Users.id eq id }) {
+                it[Users.status] = 0
+                it[Users.updatedAt] = LocalDateTime.now()
+            }
+            true
+        }
     }
 
     private fun validateProfileFields(gender: Int?, age: Int?) {

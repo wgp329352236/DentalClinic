@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Page, useVbenModal } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { Button, Tag } from 'ant-design-vue';
 
@@ -51,8 +52,18 @@ const [Grid, gridApi] = useVbenVxeGrid({
       { field: 'referrerName', title: '推荐人', minWidth: 130 },
       { field: 'refereeName', title: '被推荐人', minWidth: 130 },
       { field: 'referralCode', title: '推荐码', minWidth: 140 },
-      { field: 'registeredAt', title: '注册时间', minWidth: 170 },
-      { field: 'firstConsumedAt', title: '首消时间', minWidth: 170 },
+      {
+        field: 'registeredAt',
+        title: '注册时间',
+        minWidth: 170,
+        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+      },
+      {
+        field: 'firstConsumedAt',
+        title: '首消时间',
+        minWidth: 170,
+        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+      },
       {
         field: 'rewardStatus',
         title: '奖励状态',

@@ -86,4 +86,14 @@ class ConsumptionDeductCalculatorTest {
         assertEquals(BigDecimal.ZERO.setScale(2), split.bonusUsed)
         assertEquals(BigDecimal.ZERO.setScale(2), split.wechatPaid)
     }
+
+    @Test
+    fun `消费积分基数只包含本金和微信支付并排除赠送余额`() {
+        val pointsBase = ConsumptionDeductCalculator.calculateConsumptionPointsBase(
+            principalUsed = BigDecimal("50.00"),
+            wechatPaid = BigDecimal("40.00")
+        )
+
+        assertEquals(BigDecimal("90.00"), pointsBase)
+    }
 }

@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { Button, message, Select, Tag } from 'ant-design-vue';
 
@@ -36,6 +37,11 @@ const appointmentStatusMap: Record<string, { color: string; text: string }> = {
 
 function money(value: unknown) {
   return Number(value || 0).toFixed(2);
+}
+
+/** 空值统一显示为「-」；格式化规则与后端 LocalDateTime 一致，见 @vben/utils formatDateTime */
+function formatTime(value?: null | string) {
+  return formatDateTime(value ?? undefined) || '-';
 }
 
 // 推荐链路：把树拍平成带缩进层级的列表，扁平展示避免引入递归组件
@@ -119,6 +125,7 @@ async function onSaveRemark() {
       <div>
         <span class="opacity-60">姓名：</span>
         {{ user.realName || user.nickname || '-' }}
+        <Tag v-if="user.status === 0" color="red" class="mb-0.5">已删除</Tag>
       </div>
       <div>
         <span class="opacity-60">手机号：</span>
@@ -154,7 +161,7 @@ async function onSaveRemark() {
       </div>
       <div>
         <span class="opacity-60">注册时间：</span>
-        {{ user.createdAt || '-' }}
+        {{ formatTime(user.createdAt) }}
       </div>
     </div>
 
@@ -196,13 +203,13 @@ async function onSaveRemark() {
         </div>
         <div class="rounded bg-gray-50 p-2">
           <div class="text-xs opacity-60">最近到店</div>
-          <div class="truncate font-medium" :title="summary.recentVisitAt">
-            {{ summary.recentVisitAt || '-' }}
+          <div class="truncate font-medium" :title="formatTime(summary.recentVisitAt)">
+            {{ formatTime(summary.recentVisitAt) }}
           </div>
         </div>
       </div>
       <div class="mt-2 text-xs opacity-60">
-        最近消费：{{ summary.recentConsumptionAt || '暂无消费记录' }}
+        最近消费：{{ summary.recentConsumptionAt ? formatTime(summary.recentConsumptionAt) : '暂无消费记录' }}
       </div>
     </div>
 
@@ -307,7 +314,7 @@ async function onSaveRemark() {
           <Tag v-else-if="item.paymentStatus !== 'success'" color="orange">
             待支付
           </Tag>
-          <span class="ml-auto text-xs opacity-50">{{ item.createdAt }}</span>
+          <span class="ml-auto text-xs opacity-50">{{ formatTime(item.createdAt) }}</span>
         </div>
         <div class="mt-1 text-xs opacity-60">
           {{ item.clinicName }}
@@ -337,10 +344,10 @@ async function onSaveRemark() {
         <div class="min-w-0 flex-1">
           <div>{{ item.description || item.sourceType }}</div>
           <div class="text-xs opacity-50">
-            余额 {{ item.balanceAfter }} · 有效期至 {{ item.expiresAt }}
+            余额 {{ item.balanceAfter }} · 有效期至 {{ formatDateTime(item.expiresAt) || '-' }}
           </div>
         </div>
-        <span class="text-xs opacity-50">{{ item.createdAt }}</span>
+        <span class="text-xs opacity-50">{{ formatTime(item.createdAt) }}</span>
       </div>
       <div v-if="!pointsRecords.length" class="py-2 text-sm text-gray-400">
         暂无积分流水

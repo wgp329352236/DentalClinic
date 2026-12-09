@@ -619,7 +619,7 @@ object UserTagRels : Table("user_tag_rel") {
  *   = payAmount 实付金额
  *     = balanceUsed 余额支付（principalUsed 本金 + bonusUsed 赠送余额） + wechatPaid 微信支付
  *
- * 消费积分以 payAmount 为基数计算（需求 3.4.1：含余额支付和微信支付）。
+ * 消费积分以 principalUsed + wechatPaid 为基数计算，赠送余额 bonusUsed 不计积分。
  */
 object ConsumptionRecords : Table("consumption_record") {
     val id = long("id").autoIncrement()

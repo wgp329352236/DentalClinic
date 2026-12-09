@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { Descriptions, DescriptionsItem } from 'ant-design-vue';
 
@@ -70,7 +71,7 @@ const [Modal, modalApi] = useVbenModal({
           {{ detail.userAgent || '-' }}
         </DescriptionsItem>
         <DescriptionsItem label="时间" :span="2">
-          {{ detail.createdAt }}
+          {{ formatDateTime(detail.createdAt) }}
         </DescriptionsItem>
         <DescriptionsItem label="请求参数" :span="2">
           <div

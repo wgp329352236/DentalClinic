@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { message } from 'ant-design-vue';
 
@@ -167,11 +168,11 @@ const [Modal, modalApi] = useVbenModal({
       </div>
       <div>
         <span class="opacity-60">到店：</span>
-        {{ info.arrivedAt || '-' }}
+        {{ formatDateTime(info.arrivedAt) || '-' }}
       </div>
       <div>
         <span class="opacity-60">完成：</span>
-        {{ info.completedAt || '-' }}
+        {{ formatDateTime(info.completedAt) || '-' }}
       </div>
       <div>
         <span class="opacity-60">消费：</span>
@@ -192,13 +193,13 @@ const [Modal, modalApi] = useVbenModal({
       </div>
       <div>
         <span class="opacity-60">申请时间：</span>
-        {{ info.cancelRequestedAt || '-' }}
+        {{ formatDateTime(info.cancelRequestedAt) || '-' }}
       </div>
       <div v-if="info.cancelReviewedAt">
         <span class="opacity-60">审核人：</span>
         {{ info.cancelReviewedByName || `管理员#${info.cancelReviewedBy || '-'}` }}
         <span class="ml-3 opacity-60">审核时间：</span>
-        {{ info.cancelReviewedAt }}
+        {{ formatDateTime(info.cancelReviewedAt) }}
       </div>
     </div>
     <Form />

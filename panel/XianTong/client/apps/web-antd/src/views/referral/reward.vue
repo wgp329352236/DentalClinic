@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Page } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { Tag } from 'ant-design-vue';
 
@@ -89,8 +90,18 @@ const [Grid] = useVbenVxeGrid({
         width: 100,
         slots: { default: 'status' },
       },
-      { field: 'grantedAt', title: '发放时间', minWidth: 170 },
-      { field: 'createdAt', title: '创建时间', minWidth: 170 },
+      {
+        field: 'grantedAt',
+        title: '发放时间',
+        minWidth: 170,
+        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+      },
+      {
+        field: 'createdAt',
+        title: '创建时间',
+        minWidth: 170,
+        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+      },
     ],
     height: 'auto',
     proxyConfig: {

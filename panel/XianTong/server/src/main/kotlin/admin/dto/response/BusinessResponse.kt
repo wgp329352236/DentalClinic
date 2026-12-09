@@ -186,6 +186,8 @@ data class CustomerResponse(
     val levelName: String?,
     val totalConsumption: Double,
     val tags: List<CustomerTagDto> = emptyList(),
+    /** 1=正常，0=已删除（逻辑删除，仅保留历史流水） */
+    val status: Int = 1,
     val createdAt: String
 )
 
@@ -284,6 +286,8 @@ data class CustomerInfoDto(
     val clinics: List<CustomerClinicDto> = emptyList(),
     val tags: List<CustomerTagDto> = emptyList(),
     val remark: String? = null,
+    /** 1=正常，0=已删除（逻辑删除，仅保留历史流水） */
+    val status: Int = 1,
     val createdAt: String
 )
 

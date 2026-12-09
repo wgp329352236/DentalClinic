@@ -48,3 +48,8 @@ export async function adjustPoints(id: number, data: any) {
 export async function mergeCustomers(id: number, data: any) {
   return requestClient.post(`/customers/${id}/merge`, data);
 }
+
+// 删除客户：空档案物理删除，有业务记录的逻辑删除（余额/积分/预约/券未清时后端会拒绝）
+export async function deleteCustomer(id: number) {
+  return requestClient.delete(`/customers/${id}`);
+}

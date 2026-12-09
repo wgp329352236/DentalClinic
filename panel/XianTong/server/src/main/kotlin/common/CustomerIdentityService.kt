@@ -163,7 +163,13 @@ object CustomerIdentityService : BaseService() {
                 (ReferralRelations.refereeId eq userId) or (ReferralRelations.referrerId eq userId)
             }.count() > 0
 
-    private suspend fun deleteBlankAccount(userId: Long) {
+    /**
+     * 物理删除空档案：钱包、积分汇总、站内消息、上传文件一并清理，最后删 users 行。
+     *
+     * 只允许对 [isBlankAccount] 为 true 的档案调用——业务数据不在这里处理，
+     * 有痕迹的档案一律走逻辑删除。
+     */
+    suspend fun deleteBlankAccount(userId: Long) {
         UserWallets.deleteWhere { UserWallets.userId eq userId }
         UserPointsSummary.deleteWhere { UserPointsSummary.userId eq userId }
         Notifications.deleteWhere { Notifications.userId eq userId }

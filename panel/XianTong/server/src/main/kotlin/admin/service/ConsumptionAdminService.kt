@@ -333,8 +333,13 @@ class ConsumptionAdminService(
         val bonusUsed = record[ConsumptionRecords.bonusUsed]
         val wechatPaid = record[ConsumptionRecords.wechatPaid]
 
-        // 消费积分（需求 3.4.1：每消费1元积1分，基数为实付金额）
-        val pointsAward = calculateConsumptionPoints(userId, payAmount)
+        // 消费积分只按真实资金支付部分计算：充值本金 + 微信支付；
+        // 赠送余额是营销让利，不参与消费积分。
+        val pointsBase = ConsumptionDeductCalculator.calculateConsumptionPointsBase(
+            principalUsed = principalUsed,
+            wechatPaid = wechatPaid
+        )
+        val pointsAward = calculateConsumptionPoints(userId, pointsBase)
         val pointsBalanceAfter = if (pointsAward.points > 0) {
             pointsService.addPoints(
                 userId = userId,
@@ -359,7 +364,7 @@ class ConsumptionAdminService(
         // 推荐奖励（需求 3.5.2：首消奖励 / 持续奖励，含月度上限）
         val referralOutcome = referralRewardService.settleConsumptionReward(
             refereeId = userId,
-            payAmount = payAmount,
+            realPayAmount = pointsBase,
             consumptionRecordId = consumptionId
         )
 
@@ -744,11 +749,12 @@ class ConsumptionAdminService(
     }
 
     /**
-     * 计算消费积分（需求 3.4.1：每消费 1 元积 1 分，含余额支付和微信支付）。
+     * 计算消费积分（需求 3.4.1：每真实支付 1 元积 1 分）。
      *
-     * 基数取实付金额；规则若配置了每日/每月上限，则按剩余额度截断。
+     * 基数只取充值本金与微信支付，赠送余额支付不计积分。规则若配置了
+     * 每日/每月上限，则按剩余额度截断。
      */
-    private suspend fun calculateConsumptionPoints(userId: Long, payAmount: BigDecimal): PointsAward {
+    private suspend fun calculateConsumptionPoints(userId: Long, pointsBase: BigDecimal): PointsAward {
         // 按 id 升序取第一条：action_type 已建唯一索引，正常不会有同类型多行，
         // 但旧库可能残留重复数据，指定顺序可避免命中结果随查询顺序漂移
         val rule = PointsRules.selectAll()
@@ -760,7 +766,7 @@ class ConsumptionAdminService(
 
         val validityMonths = rule[PointsRules.validityMonths]
         // 每 unitAmount 元积 pointsPerUnit 分，不足一个计分单位的部分不计
-        val raw = calculateRulePoints(payAmount, rule[PointsRules.pointsPerUnit], rule[PointsRules.unitAmount])
+        val raw = calculateRulePoints(pointsBase, rule[PointsRules.pointsPerUnit], rule[PointsRules.unitAmount])
         if (raw <= 0) return PointsAward(0, validityMonths)
 
         val cappedByDay = minOf(raw, remainingQuota(userId, "consumption", rule[PointsRules.dailyLimit], daily = true))

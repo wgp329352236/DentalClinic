@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { Tag } from 'ant-design-vue';
 
@@ -176,7 +177,7 @@ const [Modal, modalApi] = useVbenModal({
 
       <div class="text-xs opacity-50">
         流水号 #{{ settlement.recordId ?? '-' }} ·
-        {{ settlement.createdAt || '' }}
+        {{ formatDateTime(settlement.createdAt) || '' }}
       </div>
     </div>
   </Modal>

@@ -759,6 +759,7 @@ object DataSeedService {
             Triple("customer:view", "查看客户详情", "customer"),
             Triple("customer:create", "到店客户建档", "customer"),
             Triple("customer:update", "更新客户信息", "customer"),
+            Triple("customer:delete", "删除客户", "customer"),
             // 客户标签
             Triple("customer_tag:list", "查看客户标签", "customer"),
             Triple("customer_tag:create", "创建客户标签", "customer"),

@@ -2,11 +2,11 @@
 import { Page, useVbenModal } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
 
-import { Button, Tag } from 'ant-design-vue';
+import { Button, Modal, Tag, message } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getClinics } from '#/api/clinic';
-import { getCustomers } from '#/api/customer';
+import { deleteCustomer, getCustomers } from '#/api/customer';
 import { getCustomerTags } from '#/api/customerTag';
 import { getMemberLevels } from '#/api/member';
 
@@ -97,6 +97,20 @@ const [Grid, gridApi] = useVbenVxeGrid({
         fieldName: 'registrationRange',
         label: '注册时间',
       },
+      {
+        component: 'Select',
+        componentProps: {
+          allowClear: false,
+          options: [
+            { label: '正常客户', value: 1 },
+            { label: '已删除', value: 0 },
+          ],
+          style: 'width: 100%',
+        },
+        defaultValue: 1,
+        fieldName: 'status',
+        label: '状态',
+      },
     ],
     submitOnChange: true,
   },
@@ -135,7 +149,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
       {
         field: 'action',
         title: '操作',
-        width: 240,
+        width: 320,
         fixed: 'right',
         slots: { default: 'action' },
       },
@@ -181,6 +195,21 @@ function onEdit(row: any) {
 function onMerge(row: any) {
   mergeModalApi.setData({ row }).open();
 }
+
+// 删除客户：空档案后台直接物理删除，有业务痕迹的转逻辑删除（余额/积分/预约/券不为空时会被拒绝）
+function onDelete(row: any) {
+  const name = row.realName || row.nickname || `ID:${row.id}`;
+  Modal.confirm({
+    title: '删除客户',
+    content: `确定删除客户「${name}」？有消费、充值等业务记录的档案会转为「已删除」保留历史流水，空档案将被彻底删除，均不可恢复。`,
+    okType: 'danger',
+    async onOk() {
+      await deleteCustomer(row.id);
+      message.success('删除成功');
+      gridApi.query();
+    },
+  });
+}
 </script>
 
 <template>
@@ -198,6 +227,7 @@ function onMerge(row: any) {
       </template>
       <template #name="{ row }">
         {{ row.realName || row.nickname || '-' }}
+        <Tag v-if="row.status === 0" color="red" class="mb-0.5">已删除</Tag>
       </template>
       <template #gender="{ row }">
         {{ genderMap[row.gender] ?? '未知' }}
@@ -221,11 +251,16 @@ function onMerge(row: any) {
       </template>
       <template #action="{ row }">
         <Button type="link" size="small" @click="onDetail(row)">详情</Button>
-        <Button type="link" size="small" @click="onEdit(row)">编辑</Button>
-        <Button type="link" size="small" @click="onAdjust(row)">调整</Button>
-        <Button danger type="link" size="small" @click="onMerge(row)">
-          合并
-        </Button>
+        <template v-if="row.status !== 0">
+          <Button type="link" size="small" @click="onEdit(row)">编辑</Button>
+          <Button type="link" size="small" @click="onAdjust(row)">调整</Button>
+          <Button danger type="link" size="small" @click="onMerge(row)">
+            合并
+          </Button>
+          <Button danger type="link" size="small" @click="onDelete(row)">
+            删除
+          </Button>
+        </template>
       </template>
     </Grid>
   </Page>

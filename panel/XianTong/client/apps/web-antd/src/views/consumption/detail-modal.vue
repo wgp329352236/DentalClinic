@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 const statusMap: Record<string, string> = {
   failed: '失败',
@@ -94,7 +95,7 @@ const [Modal, modalApi] = useVbenModal({
       </div>
       <div>
         <span class="opacity-60">消费时间：</span>
-        {{ record.createdAt || '-' }}
+        {{ formatDateTime(record.createdAt) || '-' }}
       </div>
       <div class="col-span-2">
         <span class="opacity-60">备注：</span>

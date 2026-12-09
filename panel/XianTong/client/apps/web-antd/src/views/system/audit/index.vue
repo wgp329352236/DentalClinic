@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Page, useVbenModal } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { Button, Tag } from 'ant-design-vue';
 
@@ -61,7 +62,12 @@ const [Grid] = useVbenVxeGrid({
       { field: 'targetId', title: '目标 ID', width: 100 },
       { field: 'responseCode', title: '响应码', width: 80 },
       { field: 'ipAddress', title: 'IP', width: 130 },
-      { field: 'createdAt', title: '时间', minWidth: 170 },
+      {
+        field: 'createdAt',
+        title: '时间',
+        minWidth: 170,
+        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+      },
       {
         field: 'action',
         title: '操作',

@@ -319,6 +319,8 @@ fun Route.customerRoutes(customerService: CustomerService) {
                     // 分页参数保持可选：不传则返回全量，「录入消费」弹窗的客户下拉依赖这一行为
                     val page = call.request.queryParameters["page"]?.toIntOrNull()
                     val pageSize = call.request.queryParameters["pageSize"]?.toIntOrNull()
+                    // 状态筛选：默认 1（只看正常客户），传 0 查已删除档案
+                    val status = call.request.queryParameters["status"]?.toIntOrNull() ?: 1
                     val data = customerService.listCustomers(
                         keyword = keyword,
                         clinicId = clinicId,
@@ -328,7 +330,8 @@ fun Route.customerRoutes(customerService: CustomerService) {
                         tagId = tagId,
                         memberLevel = memberLevel,
                         startDate = startDate,
-                        endDate = endDate
+                        endDate = endDate,
+                        status = status
                     )
                     call.ok(data)
                 }
@@ -415,6 +418,18 @@ fun Route.customerRoutes(customerService: CustomerService) {
                         scope = call.clinicScope()
                     )
                     call.ok<Unit>(message = "客户档案已合并")
+                }
+            }
+
+            // 删除客户：空档案物理删除，有业务痕迹的逻辑删除（历史流水保留）
+            requirePermission("customer:delete") {
+                delete("/{id}") {
+                    val id = call.parameters["id"]?.toLongOrNull() ?: throw ValidationException("无效的客户ID")
+                    val archived = customerService.deleteCustomer(id, call.clinicScope())
+                    call.ok(
+                        mapOf("archived" to archived),
+                        if (archived) "客户已删除，历史消费与资金流水保留" else "空档案已彻底删除"
+                    )
                 }
             }
         }

@@ -48,12 +48,12 @@ class ReferralRewardService : BaseService() {
      * - 已有首消时间 → 属「后续消费」，按每满 1000 元发 10 积分的「持续奖励」。
      *
      * @param refereeId 被推荐人（本次消费的顾客）
-     * @param payAmount 本笔实付金额，持续奖励的计算基数
+     * @param realPayAmount 本笔真实资金支付金额（本金 + 微信，不含赠送余额），持续奖励的计算基数
      * @param consumptionRecordId 消费记录ID，写入积分流水与奖励记录用于溯源
      */
     suspend fun settleConsumptionReward(
         refereeId: Long,
-        payAmount: BigDecimal,
+        realPayAmount: BigDecimal,
         consumptionRecordId: Long? = null
     ): ReferralRewardOutcome {
         // getReferralCode() 会插入 referrerId == refereeId 的占位记录来保存推荐码，
@@ -69,7 +69,7 @@ class ReferralRewardService : BaseService() {
         return if (relation[ReferralRelations.firstConsumedAt] == null) {
             grantFirstConsumptionReward(relation, referrerId, refereeId, consumptionRecordId)
         } else {
-            grantOngoingReward(referrerId, refereeId, payAmount, consumptionRecordId)
+            grantOngoingReward(referrerId, refereeId, realPayAmount, consumptionRecordId)
         }
     }
 
@@ -261,10 +261,10 @@ class ReferralRewardService : BaseService() {
     private suspend fun grantOngoingReward(
         referrerId: Long,
         refereeId: Long,
-        payAmount: BigDecimal,
+        realPayAmount: BigDecimal,
         consumptionRecordId: Long?
     ): ReferralRewardOutcome {
-        val steps = payAmount.divideToIntegralValue(BigDecimal(ONGOING_AMOUNT_STEP)).toInt()
+        val steps = realPayAmount.divideToIntegralValue(BigDecimal(ONGOING_AMOUNT_STEP)).toInt()
         if (steps <= 0) {
             return ReferralRewardOutcome.NoReward(referrerId, "本笔实付未达 $ONGOING_AMOUNT_STEP 元")
         }
@@ -299,7 +299,7 @@ class ReferralRewardService : BaseService() {
         sendNotification(
             userId = referrerId,
             title = "推荐持续奖励到账",
-            content = "您推荐的好友本次消费 ${payAmount.setScale(2, RoundingMode.HALF_UP)} 元，您获得 $points 积分。",
+            content = "您推荐的好友本次真实支付 ${realPayAmount.setScale(2, RoundingMode.HALF_UP)} 元，您获得 $points 积分。",
             msgType = "activity",
             relatedId = consumptionRecordId
         )

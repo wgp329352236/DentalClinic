@@ -49,6 +49,20 @@ internal object ConsumptionDeductCalculator {
     }
 
     /**
+     * 消费积分计算基数：真实资金支付部分 = 充值本金 + 微信支付。
+     *
+     * 赠送余额属于营销让利，不产生消费积分；积分抵扣已经减少实际支付金额，
+     * 因此也不计入该基数。
+     */
+    fun calculateConsumptionPointsBase(
+        principalUsed: BigDecimal,
+        wechatPaid: BigDecimal
+    ): BigDecimal = principalUsed
+        .coerceAtLeast(BigDecimal.ZERO)
+        .add(wechatPaid.coerceAtLeast(BigDecimal.ZERO))
+        .moneyDown()
+
+    /**
      * 拆分钱包支付。
      *
      * 赠送余额先抵扣且不超过 [giftDeductCap]，剩余金额再由本金余额补足；

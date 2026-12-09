@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Page } from '@vben/common-ui';
+import { formatDateTime } from '@vben/utils';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getPointsRecords } from '#/api/points';
@@ -44,8 +45,18 @@ const [Grid] = useVbenVxeGrid({
       { field: 'balanceAfter', title: '变动后余额', width: 110 },
       { field: 'sourceType', title: '来源', width: 150 },
       { field: 'description', title: '描述', minWidth: 160 },
-      { field: 'expiresAt', title: '过期时间', minWidth: 170 },
-      { field: 'createdAt', title: '创建时间', minWidth: 170 },
+      {
+        field: 'expiresAt',
+        title: '过期时间',
+        minWidth: 170,
+        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+      },
+      {
+        field: 'createdAt',
+        title: '创建时间',
+        minWidth: 170,
+        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+      },
     ],
     height: 'auto',
     proxyConfig: {
