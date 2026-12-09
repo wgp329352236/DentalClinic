@@ -4,6 +4,16 @@
 
 ## 2026-12-08
 
+### 部署文档补齐面板托管形态（文档）
+
+- **改了什么**：
+  1. 3.5 由「手工 `java -jar … > logs/server.log &`」改为「面板点启动」流程，并强调两个启动要素分别落在启动参数与环境变量里，禁止手工起进程抢 8090。
+  2. 3.6 标题调整为「面板项目配置」，并在末尾补日志双落点说明：`/www/wwwlogs/java/springboot/DentalClinic.log`（面板 stdout/stderr）与 `/www/jar/logs/server.log`、`error.log`（logback 应用日志，按天+50MB 滚动）。
+  3. 3.4 增加醒目提示：`/www/jar/server.env` 只作留档，实际生效的是面板表单重生成的 `/var/tmp/springboot/vhost/env/DentalClinic.env`，改完必须同步面板。
+  4. 第 6 节拆成「6.1 更新（SSH）」与「6.2 回滚」，回滚补全 jar/env/前端/数据库四步命令。
+- **原因**：文档 3.5 仍保留自建单元时代的手工启动方式，与面板托管现状冲突，容易误起第二个 java 进程或改错环境变量位置。
+- **影响范围**：仅文档，无代码与线上变更。
+
 ### 修复管理端登录后提示「服务器内部错误」（admin_user 重复 id）（修复）
 
 - **改了什么**：
