@@ -7,10 +7,13 @@ import com.dentalclinic.admin.entity.CouponTemplates
 import com.dentalclinic.admin.entity.MemberLevels
 import com.dentalclinic.admin.entity.PointsRecords
 import com.dentalclinic.admin.entity.PointsRules
+import com.dentalclinic.admin.entity.ReferralRelations
+import com.dentalclinic.admin.entity.ReferralRewards
 import com.dentalclinic.admin.entity.UserCoupons
 import com.dentalclinic.admin.entity.UserMemberLevels
 import com.dentalclinic.admin.entity.UserPointsSummary
 import com.dentalclinic.admin.entity.UserWallets
+import com.dentalclinic.admin.entity.WalletTransactions
 import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.admin.util.ConflictException
 import com.dentalclinic.admin.util.NotFoundException
@@ -455,6 +458,310 @@ class ConsumptionAdminService(
             levelName = levelChange.levelName,
             levelUpgraded = levelChange.upgraded,
             referralReward = toReferralSummary(referralOutcome)
+        )
+    }
+
+    /**
+     * 撤销一笔已结算的消费，按结算链路逐项反向回滚。
+     *
+     * 回滚项与原结算一一对应：退还本金/赠送余额（写 consume_revoke 流水）→ 返还积分抵扣
+     * 消耗的积分 → 扣回本单发放的消费积分与推荐奖励（积分/赠送余额）→ 优惠券恢复为未使用 →
+     * 预约从「已完成」退回「已确认」→ 递减累计消费 → 消费记录置为 revoked。
+     *
+     * 全程单事务：任一校验（积分/赠送余额不足以扣回）不通过就整单拒绝，
+     * 避免出现「退了钱但没扣回积分」的半成品状态。
+     *
+     * 历史消费（升级前结算）的推荐奖励没有 consumption_record_id，无法精确回退，
+     * 此时只回退钱包/积分/券/预约，推荐奖励部分会记录告警日志。
+     */
+    suspend fun revokeConsumption(
+        id: Long,
+        operator: String,
+        scope: com.dentalclinic.admin.auth.ClinicScope = com.dentalclinic.admin.auth.ClinicScope.ALL
+    ): RevokeConsumptionResult = dbQuery {
+        val record = ConsumptionRecords.selectAll()
+            .where { ConsumptionRecords.id eq id }
+            .toList()
+            .singleOrNull()
+            ?: throw NotFoundException("消费记录不存在")
+
+        if (!scope.allowsClinic(record[ConsumptionRecords.clinicId])) {
+            throw com.dentalclinic.admin.util.ForbiddenException("无权撤销该门店的消费")
+        }
+        if (record[ConsumptionRecords.status] == "revoked") {
+            throw ValidationException("该消费已撤销，请勿重复操作")
+        }
+        if (record[ConsumptionRecords.paymentStatus] != "success") {
+            throw ValidationException("该消费仍有微信尾款未支付，不能撤销")
+        }
+
+        val userId = record[ConsumptionRecords.userId]
+        val now = LocalDateTime.now()
+        val principalUsed = record[ConsumptionRecords.principalUsed]
+        val bonusUsed = record[ConsumptionRecords.bonusUsed]
+        val pointsUsed = record[ConsumptionRecords.pointsUsed]
+        val pointsEarned = record[ConsumptionRecords.pointsEarned]
+
+        // 1. 退还钱包余额（本金 + 赠送余额），乐观锁口径与消费扣款一致
+        val balanceRefunded: BigDecimal
+        val bonusRefunded: BigDecimal
+        if (principalUsed > BigDecimal.ZERO || bonusUsed > BigDecimal.ZERO) {
+            val wallet = UserWallets.selectAll()
+                .where { UserWallets.userId eq userId }
+                .toList()
+                .firstOrNull()
+                ?: throw ValidationException("客户钱包不存在，无法退还余额")
+
+            val balanceBefore = wallet[UserWallets.balance]
+            val bonusBefore = wallet[UserWallets.bonusBalance]
+            val balanceAfter = balanceBefore.add(principalUsed)
+            val bonusAfter = bonusBefore.add(bonusUsed)
+            val updated = UserWallets.update({
+                (UserWallets.userId eq userId) and (UserWallets.version eq wallet[UserWallets.version])
+            }) {
+                it[UserWallets.balance] = balanceAfter
+                it[UserWallets.bonusBalance] = bonusAfter
+                it[UserWallets.version] = wallet[UserWallets.version] + 1
+                it[UserWallets.updatedAt] = now
+            }
+            if (updated == 0) throw ConflictException("客户余额已被其他操作变更，请重新提交")
+
+            recordWalletTransaction(
+                userId = userId,
+                changeType = "consume_revoke",
+                amount = principalUsed,
+                balanceBefore = balanceBefore,
+                balanceAfter = balanceAfter,
+                bonusAmount = bonusUsed,
+                bonusBefore = bonusBefore,
+                bonusAfter = bonusAfter,
+                reason = "消费撤销退款（消费单 $id，操作人：$operator）",
+                operatorName = operator,
+                relatedId = id
+            )
+            balanceRefunded = principalUsed
+            bonusRefunded = bonusUsed
+        } else {
+            balanceRefunded = BigDecimal.ZERO
+            bonusRefunded = BigDecimal.ZERO
+        }
+
+        // 2. 汇总本单触发的推荐奖励（退款已完成，同一事务内即使校验失败也会整体回滚）。
+        //    积分与赠送余额的受益人不一定是推荐人（被推荐人也会拿注册奖励），
+        //    因此以积分流水/资金流水的 user_id 为准，而不是奖励记录上的 referrer_id。
+        val referralRewards = ReferralRewards.selectAll()
+            .where { ReferralRewards.consumptionRecordId eq id }
+            .toList()
+            .filter { it[ReferralRewards.status] == "granted" }
+
+        val referralPointsByUser = PointsRecords.selectAll()
+            .where {
+                (PointsRecords.sourceId eq id) and
+                    (PointsRecords.sourceType inList ReferralRewardService.REFERRAL_SOURCE_TYPES)
+            }
+            .toList()
+            .groupBy { it[PointsRecords.userId] }
+            .mapValues { (_, rows) -> rows.sumOf { it[PointsRecords.changeAmount] } }
+            .filterValues { it > 0 }
+
+        val referralBonusByUser = WalletTransactions.selectAll()
+            .where {
+                (WalletTransactions.relatedId eq id) and
+                    (WalletTransactions.changeType eq "referral_reward")
+            }
+            .toList()
+            .groupBy { it[WalletTransactions.userId] }
+            .mapValues { (_, rows) ->
+                rows.fold(BigDecimal.ZERO) { acc, row -> acc.add(row[WalletTransactions.bonusAmount]) }
+            }
+            .filterValues { it > BigDecimal.ZERO }
+
+        // 3. 扣回额度前置校验：余额不足时整单拒绝，避免扣成负数
+        val pointsClawback = referralPointsByUser.toMutableMap()
+        if (pointsEarned > 0) pointsClawback.merge(userId, pointsEarned, Int::plus)
+        pointsClawback.forEach { (targetUserId, amount) ->
+            val balance = readPointsBalance(targetUserId)
+            if (balance < amount) {
+                throw ValidationException(
+                    "用户 $targetUserId 当前积分 $balance 分，不足以扣回本单发放的 $amount 分，不能撤销"
+                )
+            }
+        }
+        referralBonusByUser.forEach { (referrerId, amount) ->
+            val bonus = UserWallets.selectAll()
+                .where { UserWallets.userId eq referrerId }
+                .toList()
+                .firstOrNull()
+                ?.get(UserWallets.bonusBalance) ?: BigDecimal.ZERO
+            if (bonus < amount) {
+                throw ValidationException(
+                    "推荐人（用户 $referrerId）赠送余额 ${bonus.money()} 元，不足以扣回本单发放的 ${amount.money()} 元奖励，不能撤销"
+                )
+            }
+        }
+
+        // 4. 积分：返还本单抵扣消耗的积分，扣回本单发放的消费积分与推荐积分
+        if (pointsUsed > 0) {
+            pointsService.addPoints(
+                userId = userId,
+                amount = pointsUsed,
+                sourceType = "points_revoke",
+                description = "消费撤销返还积分抵扣（消费单 $id）",
+                sourceId = id
+            )
+        }
+        if (pointsEarned > 0) {
+            pointsService.addPoints(
+                userId = userId,
+                amount = -pointsEarned,
+                sourceType = "consumption_revoke",
+                description = "消费撤销扣回消费积分（消费单 $id）",
+                sourceId = id
+            )
+        }
+        referralPointsByUser.forEach { (referrerId, amount) ->
+            pointsService.addPoints(
+                userId = referrerId,
+                amount = -amount,
+                sourceType = "referral_revoke",
+                description = "消费撤销扣回推荐奖励积分（消费单 $id）",
+                sourceId = id
+            )
+        }
+
+        // 5. 推荐赠送余额扣回（每个推荐人独立走一次乐观锁 + 资金流水）
+        referralBonusByUser.forEach { (referrerId, amount) ->
+            val wallet = UserWallets.selectAll()
+                .where { UserWallets.userId eq referrerId }
+                .toList()
+                .firstOrNull()
+                ?: throw ValidationException("推荐人（用户 $referrerId）钱包不存在，无法扣回赠送余额奖励")
+            val balance = wallet[UserWallets.balance]
+            val bonusBefore = wallet[UserWallets.bonusBalance]
+            val bonusAfter = bonusBefore.subtract(amount)
+            val updated = UserWallets.update({
+                (UserWallets.userId eq referrerId) and (UserWallets.version eq wallet[UserWallets.version])
+            }) {
+                it[UserWallets.bonusBalance] = bonusAfter
+                it[UserWallets.version] = wallet[UserWallets.version] + 1
+                it[UserWallets.updatedAt] = now
+            }
+            if (updated == 0) throw ConflictException("推荐人余额已被其他操作变更，请重新提交")
+
+            recordWalletTransaction(
+                userId = referrerId,
+                changeType = "referral_revoke",
+                amount = BigDecimal.ZERO,
+                balanceBefore = balance,
+                balanceAfter = balance,
+                bonusAmount = amount.negate(),
+                bonusBefore = bonusBefore,
+                bonusAfter = bonusAfter,
+                reason = "消费撤销扣回推荐赠送余额（消费单 $id，操作人：$operator）",
+                operatorName = operator,
+                relatedId = id
+            )
+        }
+
+        // 6. 推荐奖励记录置为已撤销；首消奖励被回退时，推荐关系恢复为「未首消」
+        if (referralRewards.isNotEmpty()) {
+            ReferralRewards.update({ ReferralRewards.consumptionRecordId eq id }) {
+                it[ReferralRewards.status] = "revoked"
+            }
+            if (referralRewards.any { it[ReferralRewards.stage] == "first_consumption" }) {
+                val relationId = referralRewards.first()[ReferralRewards.relationId]
+                ReferralRelations.update({ ReferralRelations.id eq relationId }) {
+                    it[ReferralRelations.firstConsumedAt] = null
+                    it[ReferralRelations.rewardStatus] = "pending"
+                }
+            }
+        } else if (record[ConsumptionRecords.pointsEarned] > 0) {
+            logger.debug("[Consumption] 消费单 $id 无关联推荐奖励记录，跳过推荐奖励回退。")
+        }
+
+        // 7. 优惠券恢复为未使用，并回退模板使用量
+        val userCouponId = record[ConsumptionRecords.userCouponId]
+        var couponRestored = false
+        if (userCouponId != null) {
+            val coupon = UserCoupons.selectAll()
+                .where { UserCoupons.id eq userCouponId }
+                .toList()
+                .singleOrNull()
+            if (coupon != null) {
+                UserCoupons.update({ UserCoupons.id eq userCouponId }) {
+                    it[UserCoupons.status] = "unused"
+                    it[UserCoupons.usedAt] = null
+                    it[UserCoupons.appointmentId] = null
+                }
+                val templateId = coupon[UserCoupons.templateId]
+                val template = CouponTemplates.selectAll()
+                    .where { CouponTemplates.id eq templateId }
+                    .toList()
+                    .singleOrNull()
+                if (template != null) {
+                    val used = template[CouponTemplates.usedQuantity]
+                    CouponTemplates.update({ CouponTemplates.id eq templateId }) {
+                        it[CouponTemplates.usedQuantity] = (used - 1).coerceAtLeast(0)
+                    }
+                }
+                couponRestored = true
+            }
+        }
+
+        // 8. 预约从「已完成」退回「已确认」，客户可重新改约或取消
+        val appointmentId = record[ConsumptionRecords.appointmentId]
+        val appointmentRestored = appointmentId != null && Appointments.update({
+            (Appointments.id eq appointmentId) and (Appointments.status eq "completed")
+        }) {
+            it[Appointments.status] = "confirmed"
+        } > 0
+
+        // 9. 递减累计消费（只减累计值，等级保持不降，降级由年度重评任务负责）
+        val userLevel = UserMemberLevels.selectAll()
+            .where { UserMemberLevels.userId eq userId }
+            .toList()
+            .firstOrNull()
+        if (userLevel != null) {
+            val accumulated = userLevel[UserMemberLevels.accumulatedConsumption]
+                .subtract(record[ConsumptionRecords.amount])
+                .max(BigDecimal.ZERO)
+            UserMemberLevels.update({ UserMemberLevels.userId eq userId }) {
+                it[UserMemberLevels.accumulatedConsumption] = accumulated
+                it[UserMemberLevels.updatedAt] = now
+            }
+        }
+
+        // 10. 消费记录置为已撤销
+        ConsumptionRecords.update({ ConsumptionRecords.id eq id }) {
+            it[ConsumptionRecords.status] = "revoked"
+        }
+
+        val refundTotal = balanceRefunded.add(bonusRefunded).money()
+        sendNotification(
+            userId = userId,
+            title = "消费已撤销",
+            content = buildString {
+                append("消费单 #$id 已撤销")
+                if (refundTotal > BigDecimal.ZERO) append("，${refundTotal} 元已退回账户余额")
+                if (pointsUsed > 0) append("，返还积分抵扣消耗的 $pointsUsed 积分")
+                if (pointsEarned > 0) append("，扣回本单发放的 $pointsEarned 积分")
+                if (couponRestored) append("，使用的优惠券已恢复为未使用")
+                append("。")
+            },
+            msgType = "consumption",
+            relatedId = id
+        )
+
+        RevokeConsumptionResult(
+            recordId = id,
+            refundedPrincipal = balanceRefunded.toDouble(),
+            refundedBonus = bonusRefunded.toDouble(),
+            pointsReturned = pointsUsed,
+            pointsDeducted = pointsEarned,
+            referralPointsRevoked = referralPointsByUser.values.sum(),
+            referralBonusRevoked = referralBonusByUser.values.fold(BigDecimal.ZERO, BigDecimal::add).toDouble(),
+            couponRestored = couponRestored,
+            appointmentRestored = appointmentRestored
         )
     }
 
@@ -1193,4 +1500,26 @@ data class ConsumptionListResponse(
     val total: Long,
     val page: Int,
     val pageSize: Int
+)
+
+/** 消费撤销的回滚结果，供前端提示具体退了什么、扣了什么。 */
+@Serializable
+data class RevokeConsumptionResult(
+    val recordId: Long,
+    /** 退还的充值本金（元） */
+    val refundedPrincipal: Double,
+    /** 退还的赠送余额（元） */
+    val refundedBonus: Double,
+    /** 返还的积分抵扣消耗积分 */
+    val pointsReturned: Int,
+    /** 扣回的消费积分 */
+    val pointsDeducted: Int,
+    /** 扣回的推荐奖励积分（推荐人账户） */
+    val referralPointsRevoked: Int,
+    /** 扣回的推荐赠送余额（元） */
+    val referralBonusRevoked: Double,
+    /** 优惠券是否已恢复为未使用 */
+    val couponRestored: Boolean,
+    /** 关联预约是否已退回「已确认」 */
+    val appointmentRestored: Boolean
 )

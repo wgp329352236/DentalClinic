@@ -3,11 +3,11 @@ import { Page, useVbenModal } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
 import { formatDateTime } from '@vben/utils';
 
-import { Button, Tag } from 'ant-design-vue';
+import { Button, message, Modal, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getClinics } from '#/api/clinic';
-import { getConsumptions } from '#/api/consumption';
+import { getConsumptions, revokeConsumption } from '#/api/consumption';
 
 import ConsumptionCreateModal from './create-modal.vue';
 import ConsumptionDetailModal from './detail-modal.vue';
@@ -16,6 +16,7 @@ import ConsumptionResultModal from './result-modal.vue';
 const statusMap: Record<string, { color: string; text: string }> = {
   failed: { color: 'red', text: '失败' },
   refunded: { color: 'orange', text: '已退款' },
+  revoked: { color: 'default', text: '已撤销' },
   success: { color: 'green', text: '已完成' },
 };
 
@@ -121,7 +122,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
       {
         field: 'action',
         title: '操作',
-        width: 70,
+        width: 130,
         fixed: 'right',
         slots: { default: 'action' },
       },
@@ -160,6 +161,30 @@ function onCreateSuccess(settlement: any) {
 
 function onDetail(row: any) {
   detailModalApi.setData({ row }).open();
+}
+
+// 撤销消费：后端在同一事务内反向回滚余额、积分、券、预约与累计消费
+function onRevoke(row: any) {
+  Modal.confirm({
+    title: '撤销消费',
+    content:
+      `确定撤销消费单 #${row.id}（实付 ${Number(row.payAmount).toFixed(2)} 元）？` +
+      '将退还余额、返还/扣回积分、恢复优惠券与预约状态，且不可恢复。',
+    okType: 'danger',
+    async onOk() {
+      const result = await revokeConsumption(row.id);
+      const parts = [
+        `退还本金 ${result.refundedPrincipal.toFixed(2)} 元`,
+        `赠送余额 ${result.refundedBonus.toFixed(2)} 元`,
+        `返还积分 ${result.pointsReturned}`,
+        `扣回积分 ${result.pointsDeducted}`,
+      ];
+      if (result.couponRestored) parts.push('优惠券已恢复');
+      if (result.appointmentRestored) parts.push('预约已退回已确认');
+      message.success(`撤销成功：${parts.join('，')}`);
+      gridApi.query();
+    },
+  });
 }
 </script>
 
@@ -200,6 +225,15 @@ function onDetail(row: any) {
       </template>
       <template #action="{ row }">
         <Button type="link" size="small" @click="onDetail(row)">详情</Button>
+        <Button
+          v-if="row.status === 'success' && row.paymentStatus === 'success'"
+          type="link"
+          size="small"
+          danger
+          @click="onRevoke(row)"
+        >
+          撤销
+        </Button>
       </template>
     </Grid>
   </Page>

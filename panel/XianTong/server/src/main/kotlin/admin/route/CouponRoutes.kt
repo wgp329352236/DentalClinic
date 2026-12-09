@@ -215,6 +215,17 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
                 }
             }
 
+            // POST /api/admin/coupons/user-coupons/{id}/revoke - 撤销一张未使用的已发放优惠券
+            requirePermission("coupon:manage") {
+                post("/user-coupons/{id}/revoke") {
+                    val id = call.parameters["id"]?.toLongOrNull()
+                        ?: throw ValidationException("无效的优惠券记录ID")
+
+                    couponService.revokeUserCoupon(id, call.clinicScope())
+                    call.ok<Unit>(message = "已撤销该优惠券的发放")
+                }
+            }
+
             // POST /api/admin/coupons/scan-redeem - 扫码核销优惠券
             requirePermission("coupon:manage") {
                 post("/scan-redeem") {

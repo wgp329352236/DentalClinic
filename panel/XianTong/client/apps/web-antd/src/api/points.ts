@@ -19,6 +19,11 @@ export async function updatePointsRule(id: number, data: any) {
   return requestClient.put(`/points/rules/${id}`, data);
 }
 
+// 删除积分规则（已被积分流水引用的规则会返回 409，应改为停用）
+export async function deletePointsRule(id: number) {
+  return requestClient.delete(`/points/rules/${id}`);
+}
+
 // ============================================================
 // 积分记录
 // ============================================================

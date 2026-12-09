@@ -5,6 +5,8 @@ import com.dentalclinic.admin.entity.ReferralRelations
 import com.dentalclinic.admin.entity.ReferralRewards
 import com.dentalclinic.admin.entity.UserWallets
 import com.dentalclinic.admin.entity.Users
+import com.dentalclinic.admin.util.NotFoundException
+import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
@@ -15,6 +17,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.r2dbc.andWhere
+import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
@@ -209,6 +212,30 @@ class AdminReferralService : BaseService() {
             pendingRewardCount = pendingRewardCount,
             totalRewardValue = totalRewardValue
         )
+    }
+
+    /**
+     * 删除一条推荐奖励记录。
+     *
+     * 只允许删除尚未发放（status=pending）的记录：已发放的奖励已经把积分/余额打进
+     * 推荐人账户，直接删记录会让账户与流水失去对应关系。需要回收已发放奖励时，
+     * 应撤销对应的消费单（消费撤销会反向扣回推荐积分与赠送余额）。
+     */
+    suspend fun deleteReferralReward(id: Long, scope: ClinicScope): Unit = dbQuery {
+        val reward = ReferralRewards.selectAll()
+            .where { ReferralRewards.id eq id }
+            .toList()
+            .singleOrNull()
+            ?: throw NotFoundException("推荐奖励记录不存在")
+
+        val referrerId = reward[ReferralRewards.referrerId]
+        if (referrerId > 0) requireUserInScope(referrerId, scope)
+
+        if (reward[ReferralRewards.status] == "granted") {
+            throw ValidationException("该奖励已发放，不能删除；如需回收请撤销对应消费单或调整积分/余额")
+        }
+
+        ReferralRewards.deleteWhere { ReferralRewards.id eq id }
     }
 
     /**

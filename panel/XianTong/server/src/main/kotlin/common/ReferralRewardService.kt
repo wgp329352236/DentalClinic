@@ -147,51 +147,15 @@ class ReferralRewardService : BaseService() {
         }
 
         // P1-8: 记录推荐人注册奖励
-        ReferralRewards.insert {
-            it[ReferralRewards.relationId] = relationId
-            it[ReferralRewards.referrerId] = referrerId
-            it[ReferralRewards.refereeId] = refereeId
-            it[ReferralRewards.rewardType] = "points"
-            it[ReferralRewards.rewardValue] = BigDecimal(registrationPoints)
-            it[ReferralRewards.stage] = "registration"
-            it[ReferralRewards.status] = "granted"
-            it[ReferralRewards.grantedAt] = now
-        }
+        recordReward(relationId, referrerId, refereeId, "points", BigDecimal(registrationPoints), "registration", consumptionRecordId, now)
 
         // P1-8: 记录被推荐人注册奖励
-        ReferralRewards.insert {
-            it[ReferralRewards.relationId] = relationId
-            it[ReferralRewards.referrerId] = referrerId
-            it[ReferralRewards.refereeId] = refereeId
-            it[ReferralRewards.rewardType] = "points"
-            it[ReferralRewards.rewardValue] = BigDecimal(refereeRegistrationPoints)
-            it[ReferralRewards.stage] = "registration"
-            it[ReferralRewards.status] = "granted"
-            it[ReferralRewards.grantedAt] = now
-        }
+        recordReward(relationId, referrerId, refereeId, "points", BigDecimal(refereeRegistrationPoints), "registration", consumptionRecordId, now)
 
         // 记录推荐人首消奖励：积分与余额分两条流水，便于用户端展示真实奖励明细。
-        ReferralRewards.insert {
-            it[ReferralRewards.relationId] = relationId
-            it[ReferralRewards.referrerId] = referrerId
-            it[ReferralRewards.refereeId] = refereeId
-            it[ReferralRewards.rewardType] = "points"
-            it[ReferralRewards.rewardValue] = BigDecimal(points)
-            it[ReferralRewards.stage] = "first_consumption"
-            it[ReferralRewards.status] = "granted"
-            it[ReferralRewards.grantedAt] = now
-        }
+        recordReward(relationId, referrerId, refereeId, "points", BigDecimal(points), "first_consumption", consumptionRecordId, now)
         if (wallet != null) {
-            ReferralRewards.insert {
-                it[ReferralRewards.relationId] = relationId
-                it[ReferralRewards.referrerId] = referrerId
-                it[ReferralRewards.refereeId] = refereeId
-                it[ReferralRewards.rewardType] = "balance"
-                it[ReferralRewards.rewardValue] = bonus
-                it[ReferralRewards.stage] = "first_consumption"
-                it[ReferralRewards.status] = "granted"
-                it[ReferralRewards.grantedAt] = now
-            }
+            recordReward(relationId, referrerId, refereeId, "balance", bonus, "first_consumption", consumptionRecordId, now)
         }
 
         // 标记首消完成，同时作为「后续消费走持续奖励」的判定依据
@@ -285,16 +249,7 @@ class ReferralRewardService : BaseService() {
             return ReferralRewardOutcome.NoReward(referrerId, "本月推荐积分已达上限")
         }
 
-        ReferralRewards.insert {
-            it[ReferralRewards.relationId] = 0
-            it[ReferralRewards.referrerId] = referrerId
-            it[ReferralRewards.refereeId] = refereeId
-            it[ReferralRewards.rewardType] = "points"
-            it[ReferralRewards.rewardValue] = BigDecimal(points)
-            it[ReferralRewards.stage] = "ongoing"
-            it[ReferralRewards.status] = "granted"
-            it[ReferralRewards.grantedAt] = LocalDateTime.now()
-        }
+        recordReward(0, referrerId, refereeId, "points", BigDecimal(points), "ongoing", consumptionRecordId, LocalDateTime.now())
 
         sendNotification(
             userId = referrerId,
@@ -335,16 +290,7 @@ class ReferralRewardService : BaseService() {
             sourceId = consumptionRecordId
         )
 
-        ReferralRewards.insert {
-            it[ReferralRewards.relationId] = 0
-            it[ReferralRewards.referrerId] = referrerId
-            it[ReferralRewards.refereeId] = 0
-            it[ReferralRewards.rewardType] = "points"
-            it[ReferralRewards.rewardValue] = BigDecimal(points)
-            it[ReferralRewards.stage] = "tier"
-            it[ReferralRewards.status] = "granted"
-            it[ReferralRewards.grantedAt] = LocalDateTime.now()
-        }
+        recordReward(0, referrerId, 0, "points", BigDecimal(points), "tier", consumptionRecordId, LocalDateTime.now())
 
         sendNotification(
             userId = referrerId,
@@ -390,6 +336,35 @@ class ReferralRewardService : BaseService() {
         }
 
         return template[CouponTemplates.faceValue]
+    }
+
+    /**
+     * 写入一条已发放的推荐奖励记录。
+     *
+     * 统一带上触发它的消费记录ID：消费撤销时按该列精确找出本笔消费产生的奖励并反向回滚，
+     * 避免了按时间/金额猜测的历史做法。
+     */
+    private suspend fun recordReward(
+        relationId: Long,
+        referrerId: Long,
+        refereeId: Long,
+        rewardType: String,
+        rewardValue: BigDecimal,
+        stage: String,
+        consumptionRecordId: Long?,
+        now: LocalDateTime
+    ) {
+        ReferralRewards.insert {
+            it[ReferralRewards.relationId] = relationId
+            it[ReferralRewards.consumptionRecordId] = consumptionRecordId
+            it[ReferralRewards.referrerId] = referrerId
+            it[ReferralRewards.refereeId] = refereeId
+            it[ReferralRewards.rewardType] = rewardType
+            it[ReferralRewards.rewardValue] = rewardValue
+            it[ReferralRewards.stage] = stage
+            it[ReferralRewards.status] = "granted"
+            it[ReferralRewards.grantedAt] = now
+        }
     }
 
     /**

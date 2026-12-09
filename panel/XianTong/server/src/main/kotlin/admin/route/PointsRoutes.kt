@@ -63,6 +63,17 @@ fun Route.pointsRoutes(pointsService: AdminPointsService) {
                 }
             }
 
+            // DELETE /api/admin/points/rules/{id} - Delete a points rule
+            requirePermission("points:manage") {
+                delete("/rules/{id}") {
+                    val id = call.parameters["id"]?.toLongOrNull()
+                        ?: throw ValidationException("无效的规则ID")
+
+                    pointsService.deletePointsRule(id)
+                    call.ok<Unit>(message = "删除成功")
+                }
+            }
+
             // GET /api/admin/points/records - Get points records with filters
             requirePermission("points:view") {
                 get("/records") {

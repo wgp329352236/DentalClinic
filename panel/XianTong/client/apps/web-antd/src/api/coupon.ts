@@ -76,6 +76,15 @@ export async function scanRedeemCoupon(data: any) {
   );
 }
 
+/**
+ * 撤销一张未使用的已发放优惠券。
+ *
+ * 后端会同步回退模板的已发放数量；已核销的券不允许撤销（需走消费撤销）。
+ */
+export async function revokeCouponRecord(id: number) {
+  return requestClient.post(`/coupons/user-coupons/${id}/revoke`);
+}
+
 // ============================================================
 // 优惠券记录与统计
 // ============================================================

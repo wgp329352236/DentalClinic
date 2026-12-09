@@ -78,6 +78,17 @@ fun Route.referralRoutes(referralService: AdminReferralService) {
                 }
             }
 
+            // DELETE /api/admin/referrals/rewards/{id} - 删除未发放的推荐奖励记录
+            requirePermission("referral:manage") {
+                delete("/rewards/{id}") {
+                    val id = call.parameters["id"]?.toLongOrNull()
+                        ?: throw ValidationException("无效的奖励记录ID")
+
+                    referralService.deleteReferralReward(id, call.clinicScope())
+                    call.ok<Unit>(message = "删除成功")
+                }
+            }
+
             // POST /api/admin/referrals/rewards/grant - 管理员手动发放推荐奖励
             requirePermission("referral:manage") {
                 post("/rewards/grant") {

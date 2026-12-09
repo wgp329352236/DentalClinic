@@ -3,6 +3,8 @@ package com.dentalclinic.admin.service
 import com.dentalclinic.admin.auth.ClinicScope
 import com.dentalclinic.admin.entity.CouponTemplates
 import com.dentalclinic.admin.entity.UserCoupons
+import com.dentalclinic.admin.util.NotFoundException
+import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
@@ -362,6 +364,50 @@ class AdminCouponService : BaseService() {
 
         CouponTemplates.deleteWhere { CouponTemplates.id eq id }
         DeleteCouponResult.Success
+    }
+
+    /**
+     * 撤销一张已发放但未核销的用户优惠券。
+     *
+     * 仅允许撤销「未使用」的券：已核销的券代表一笔已完成的抵扣，撤销会破坏
+     * 消费记录里的 user_coupon_id 引用与模板 used_quantity 口径，应由消费撤销链路处理。
+     * 撤销同时回退模板的 issued_quantity，使库存与在途券数量重新对齐。
+     */
+    suspend fun revokeUserCoupon(id: Long, scope: ClinicScope): Unit = dbQuery {
+        val coupon = UserCoupons.selectAll()
+            .where { UserCoupons.id eq id }
+            .toList()
+            .singleOrNull()
+            ?: throw NotFoundException("优惠券发放记录不存在")
+
+        requireUserInScope(coupon[UserCoupons.userId], scope)
+
+        if (coupon[UserCoupons.status] != "unused") {
+            throw ValidationException(
+                "仅未使用的优惠券可撤销，当前状态为「${couponStatusText(coupon[UserCoupons.status])}」"
+            )
+        }
+
+        UserCoupons.deleteWhere { UserCoupons.id eq id }
+
+        val templateId = coupon[UserCoupons.templateId]
+        val template = CouponTemplates.selectAll()
+            .where { CouponTemplates.id eq templateId }
+            .toList()
+            .singleOrNull()
+        if (template != null) {
+            val issued = template[CouponTemplates.issuedQuantity]
+            CouponTemplates.update({ CouponTemplates.id eq templateId }) {
+                it[CouponTemplates.issuedQuantity] = (issued - 1).coerceAtLeast(0)
+            }
+        }
+    }
+
+    private fun couponStatusText(status: String): String = when (status) {
+        "unused" -> "未使用"
+        "used" -> "已使用"
+        "expired" -> "已过期"
+        else -> status
     }
 
     /**

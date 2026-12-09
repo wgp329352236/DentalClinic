@@ -47,6 +47,7 @@ object SchemaMigration {
                 migratePointsRecordExpiryColumns()
                 migrateProfileCompletePointsUniqueIndex()
                 migrateReferralRelationIndex()
+                migrateReferralRewardConsumptionId()
                 migrateMpBannerActivity()
                 migrateCustomerClinicRelations()
                 migrateDropPrimaryClinicId()
@@ -377,6 +378,17 @@ object SchemaMigration {
                 "ON referral_relation (referee_id) WHERE referrer_id <> referee_id"
         )
         logger.info("[SchemaMigration] referral_relation 唯一索引已替换为部分唯一索引 ref_rel_uk_referee_real。")
+    }
+
+    /**
+     * referral_reward 补 consumption_record_id 列。
+     *
+     * 消费撤销需要精确知道「哪几笔推荐奖励是这笔消费触发的」，才能反向扣回积分与赠送余额。
+     * 历史奖励行无法可靠回填（同一次消费的多笔奖励没有其他共同标识），保持 NULL：
+     * 撤销历史消费时不回退推荐奖励，只回退钱包/积分/券/预约，并在日志中提示。
+     */
+    private suspend fun R2dbcTransaction.migrateReferralRewardConsumptionId() {
+        addColumnIfMissing("referral_reward", "consumption_record_id", "BIGINT NULL")
     }
 
     /**

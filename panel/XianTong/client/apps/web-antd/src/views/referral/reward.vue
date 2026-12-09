@@ -2,10 +2,10 @@
 import { Page } from '@vben/common-ui';
 import { formatDateTime } from '@vben/utils';
 
-import { Tag } from 'ant-design-vue';
+import { Button, message, Modal, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getReferralRewards } from '#/api/referral';
+import { deleteReferralReward, getReferralRewards } from '#/api/referral';
 
 const rewardTypeMap: Record<string, string> = {
   balance: '余额',
@@ -25,7 +25,7 @@ const statusMap: Record<string, { color: string; text: string }> = {
   pending: { color: 'orange', text: '待发放' },
 };
 
-const [Grid] = useVbenVxeGrid({
+const [Grid, gridApi] = useVbenVxeGrid({
   formOptions: {
     schema: [
       {
@@ -102,6 +102,13 @@ const [Grid] = useVbenVxeGrid({
         minWidth: 170,
         formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
       },
+      {
+        field: 'action',
+        title: '操作',
+        width: 90,
+        fixed: 'right',
+        slots: { default: 'action' },
+      },
     ],
     height: 'auto',
     proxyConfig: {
@@ -120,6 +127,20 @@ const [Grid] = useVbenVxeGrid({
     toolbarConfig: { custom: true, refresh: true, search: true, zoom: true },
   },
 });
+
+// 仅未发放的记录可删除；已发放的需通过消费撤销或积分/余额调整回收
+function onDelete(row: any) {
+  Modal.confirm({
+    title: '删除推荐奖励记录',
+    content: `确定删除该条待发放奖励（推荐人：${row.referrerName}，奖励值：${row.rewardValue}）？`,
+    okType: 'danger',
+    async onOk() {
+      await deleteReferralReward(row.id);
+      message.success('删除成功');
+      gridApi.query();
+    },
+  });
+}
 </script>
 
 <template>
@@ -135,6 +156,18 @@ const [Grid] = useVbenVxeGrid({
         <Tag :color="statusMap[row.status]?.color || 'default'">
           {{ statusMap[row.status]?.text || row.status }}
         </Tag>
+      </template>
+      <template #action="{ row }">
+        <Button
+          v-if="row.status === 'pending'"
+          type="link"
+          size="small"
+          danger
+          @click="onDelete(row)"
+        >
+          删除
+        </Button>
+        <span v-else class="opacity-40">-</span>
       </template>
     </Grid>
   </Page>

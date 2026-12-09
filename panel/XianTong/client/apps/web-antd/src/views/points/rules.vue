@@ -2,10 +2,10 @@
 import { Page, useVbenModal } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
 
-import { Button, Tag } from 'ant-design-vue';
+import { Button, message, Modal, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getPointsRules } from '#/api/points';
+import { deletePointsRule, getPointsRules } from '#/api/points';
 
 import PointsRuleModal from './rule-modal.vue';
 
@@ -46,7 +46,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
       {
         field: 'action',
         title: '操作',
-        width: 90,
+        width: 140,
         fixed: 'right',
         slots: { default: 'action' },
       },
@@ -71,6 +71,20 @@ function onCreate() {
 function onEdit(row: any) {
   ruleModalApi.setData({ mode: 'edit', row }).open();
 }
+
+// 已被积分流水引用的规则后端会返回 409，提示改为停用
+function onDelete(row: any) {
+  Modal.confirm({
+    title: '删除积分规则',
+    content: `确定删除规则「${row.ruleName}」（${row.actionType}）？删除后不可恢复；若该规则已产生积分流水，请改为停用。`,
+    okType: 'danger',
+    async onOk() {
+      await deletePointsRule(row.id);
+      message.success('删除成功');
+      gridApi.query();
+    },
+  });
+}
 </script>
 
 <template>
@@ -93,6 +107,9 @@ function onEdit(row: any) {
       </template>
       <template #action="{ row }">
         <Button type="link" size="small" @click="onEdit(row)">编辑</Button>
+        <Button type="link" size="small" danger @click="onDelete(row)">
+          删除
+        </Button>
       </template>
     </Grid>
   </Page>

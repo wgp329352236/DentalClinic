@@ -41,3 +41,8 @@ export async function getReferralStatistics() {
 export async function grantReferralReward(data: any) {
   return requestClient.post('/referrals/rewards/grant', data);
 }
+
+// 删除未发放的推荐奖励记录（已发放的需通过消费撤销或积分/余额调整回收）
+export async function deleteReferralReward(id: number) {
+  return requestClient.delete(`/referrals/rewards/${id}`);
+}

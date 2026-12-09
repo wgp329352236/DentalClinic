@@ -2,10 +2,10 @@
 import { Page, useVbenModal } from '@vben/common-ui';
 import { formatDateTime } from '@vben/utils';
 
-import { Button, Tag } from 'ant-design-vue';
+import { Button, message, Modal, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getCouponRecords } from '#/api/coupon';
+import { getCouponRecords, revokeCouponRecord } from '#/api/coupon';
 
 import RedeemModal from './redeem-modal.vue';
 
@@ -71,6 +71,13 @@ const [Grid, gridApi] = useVbenVxeGrid({
         minWidth: 170,
         formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
       },
+      {
+        field: 'action',
+        title: '操作',
+        width: 90,
+        fixed: 'right',
+        slots: { default: 'action' },
+      },
     ],
     height: 'auto',
     proxyConfig: {
@@ -94,6 +101,20 @@ const [RedeemCouponModal, redeemCouponModalApi] = useVbenModal({
   connectedComponent: RedeemModal,
   destroyOnClose: true,
 });
+
+// 仅未使用的券可撤销；已核销的券需通过消费撤销回收
+function onRevoke(row: any) {
+  Modal.confirm({
+    title: '撤销优惠券发放',
+    content: `确定撤销「${row.couponName}」（券码 ${row.couponCode}）的发放？撤销后该券将从客户账户移除且不可恢复。`,
+    okType: 'danger',
+    async onOk() {
+      await revokeCouponRecord(row.id);
+      message.success('撤销成功');
+      gridApi.query();
+    },
+  });
+}
 </script>
 
 <template>
@@ -107,6 +128,18 @@ const [RedeemCouponModal, redeemCouponModalApi] = useVbenModal({
         <Tag :color="statusMap[row.status]?.color || 'default'">
           {{ statusMap[row.status]?.text || row.status }}
         </Tag>
+      </template>
+      <template #action="{ row }">
+        <Button
+          v-if="row.status === 'unused'"
+          type="link"
+          size="small"
+          danger
+          @click="onRevoke(row)"
+        >
+          撤销
+        </Button>
+        <span v-else class="opacity-40">-</span>
       </template>
     </Grid>
   </Page>

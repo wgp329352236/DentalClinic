@@ -810,6 +810,8 @@ object ReferralRelations : Table("referral_relation") {
 object ReferralRewards : Table("referral_reward") {
     val id = long("id").autoIncrement()
     val relationId = long("relation_id")      // 关联推荐关系
+    /** 触发本笔奖励的消费记录ID；消费撤销时据此精确反向回滚，人工发放为 NULL */
+    val consumptionRecordId = long("consumption_record_id").nullable()
     val referrerId = long("referrer_id")
     val refereeId = long("referee_id")
     val rewardType = varchar("reward_type", 20) // points/balance/coupon

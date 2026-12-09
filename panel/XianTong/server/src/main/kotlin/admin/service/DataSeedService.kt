@@ -768,6 +768,7 @@ object DataSeedService {
             // 消费
             Triple("consumption:list", "查看消费流水", "consumption"),
             Triple("consumption:create", "录入消费", "consumption"),
+            Triple("consumption:revoke", "撤销消费", "consumption"),
             // 充值档位 / 会员等级 / 充值流水
             Triple("recharge:list", "查看充值流水", "recharge"),
             Triple("recharge_tier:list", "查看充值档位", "recharge"),

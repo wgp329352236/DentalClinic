@@ -16,6 +16,7 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.r2dbc.andWhere
+import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
@@ -89,6 +90,33 @@ class AdminPointsService : BaseService() {
                 it[validityMonths] = request.validityMonths
                 it[status] = request.status
             }
+    }
+
+    /**
+     * 删除积分规则。
+     *
+     * 已被积分流水引用（source_type 等于该规则的 actionType）时拒绝物理删除：
+     * 删掉规则会让历史流水失去口径来源，且后续按同一 actionType 查询规则会落空。
+     * 这类规则应改为停用（status=0），而不是删除。
+     */
+    suspend fun deletePointsRule(id: Long): Unit = dbQuery {
+        val rule = PointsRules.selectAll()
+            .where { PointsRules.id eq id }
+            .toList()
+            .singleOrNull()
+            ?: throw NotFoundException("积分规则不存在")
+
+        val actionType = rule[PointsRules.actionType]
+        val referenced = PointsRecords.selectAll()
+            .where { PointsRecords.sourceType eq actionType }
+            .count()
+        if (referenced > 0) {
+            throw ConflictException(
+                "规则类型「$actionType」已被 $referenced 条积分流水引用，无法删除，建议改为停用"
+            )
+        }
+
+        PointsRules.deleteWhere { PointsRules.id eq id }
     }
 
     /**

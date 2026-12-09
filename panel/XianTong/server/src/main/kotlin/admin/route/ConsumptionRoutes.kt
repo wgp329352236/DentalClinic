@@ -50,6 +50,18 @@ fun Route.consumptionRoutes(consumptionService: ConsumptionAdminService) {
                 }
             }
 
+            // POST /api/admin/consumptions/{id}/revoke - 撤销消费并反向回滚全部权益
+            requirePermission("consumption:revoke") {
+                post("/{id}/revoke") {
+                    val id = call.parameters["id"]?.toLongOrNull()
+                        ?: throw ValidationException("无效的消费记录ID")
+                    val principal = call.adminPrincipal()
+
+                    val result = consumptionService.revokeConsumption(id, principal.username, call.clinicScope())
+                    call.ok(result, "撤销成功")
+                }
+            }
+
             // GET /api/admin/consumptions - 分页查询消费流水
             requirePermission("consumption:list") {
                 get {

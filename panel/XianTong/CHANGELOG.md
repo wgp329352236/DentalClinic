@@ -4,6 +4,18 @@
 
 ## 2026-12-09
 
+### 管理端补齐消费/发券/推荐/积分规则的删除与撤销能力（Base + 管理端）
+
+- **改了什么**：
+  1. 新增 `POST /api/admin/consumptions/{id}/revoke`：单事务反向回滚整笔消费——退还本金与赠送余额（写 `consume_revoke` 资金流水）、返还积分抵扣消耗的积分、扣回本单发放的消费积分、按流水回退推荐奖励（积分/赠送余额，写 `referral_revoke`）、优惠券恢复未使用并回退模板 `used_quantity`、预约从 `completed` 退回 `confirmed`、递减 `user_member_level.accumulated_consumption`、消费记录置为 `revoked`，并给客户发送站内信。仅允许 `payment_status=success` 且未撤销的消费；积分或赠送余额不足以扣回时整单拒绝并给中文提示。权限码 `consumption:revoke`（种子目录新增，super_admin 启动时自动授予）。
+  2. 新增 `POST /api/admin/coupons/user-coupons/{id}/revoke`：仅未使用的券可撤销，删除用户券并回退模板 `issued_quantity`；已核销返回 400 并提示走消费撤销。
+  3. 新增 `DELETE /api/admin/referrals/rewards/{id}`：仅 `pending` 奖励可删除，已发放返回 400 并提示通过消费撤销或积分/余额调整回收。
+  4. 新增 `DELETE /api/admin/points/rules/{id}`：已被积分流水（`source_type=action_type`）引用时返回 409，提示改为停用；未被引用才物理删除。
+  5. `referral_reward` 新增 `consumption_record_id` 列（启动迁移 `ADD COLUMN IF NOT EXISTS`），推荐奖励落库时记录触发它的消费单；撤销消费时据此找出本单奖励并标记为 `revoked`，同时把首消关系恢复为未首消。
+  6. 管理端四个列表页补操作入口：消费流水「撤销」、券发放记录「撤销」、推荐奖励「删除」、积分规则「删除」，均带二次确认；消费撤销成功后提示退还/扣回金额与积分。
+- **原因**：此前管理端只能新增不能回退，录错一笔消费或发错一张券后无法纠正；积分规则、推荐奖励也只有增改没有删除，线上数据只能靠人工改库。
+- **影响范围**：仅新增接口与页面按钮；消费撤销按资金流水与积分流水的 `user_id` 判定受益人（被推荐人也有注册奖励，不能按奖励记录上的 `referrer_id` 扣），历史消费若在本次升级前结算则没有 `consumption_record_id`，撤销时不回退推荐奖励。撤销为不可恢复操作，务必先核对流水。
+
 ### 修复业务表主键与 id 序列错乱、积分商城 401 等接口问题（Base）
 
 - **改了什么**：
