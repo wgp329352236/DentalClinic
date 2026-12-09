@@ -18,6 +18,7 @@ Page({
   data: {
     plans: [] as RechargePlan[],
     selectedPlan: null as RechargePlan | null,
+    selectedIndex: -1 as number,
     customAmount: '',
     loading: false
   },
@@ -49,12 +50,13 @@ Page({
   onSelectPlan(e: any) {
     const index = Number(e.currentTarget.dataset.index)
     const plan = this.data.plans[index]
-    this.setData({ selectedPlan: plan, customAmount: '' })
+    if (!plan) return
+    this.setData({ selectedPlan: plan, selectedIndex: index, customAmount: '' })
   },
 
   // 自定义金额输入
   onCustomAmountInput(e: any) {
-    this.setData({ customAmount: e.detail.value, selectedPlan: null })
+    this.setData({ customAmount: e.detail.value, selectedPlan: null, selectedIndex: -1 })
   },
 
   // 确认充值

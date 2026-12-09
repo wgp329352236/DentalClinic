@@ -82,18 +82,34 @@
 
 .plan-item {
   position: relative;
+  overflow: hidden;
   padding: 24rpx 16rpx;
   box-sizing: border-box;
   text-align: center;
   background: #f8fafc;
   border: 2rpx solid #edf1f6;
   border-radius: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(15, 50, 90, 0.03);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.plan-item-hover {
+  background: #f0f6ff;
+  border-color: #91caff;
+  transform: scale(0.98);
 }
 
 .plan-item.selected {
-  background: #edf6ff;
+  background: linear-gradient(145deg, #f0f8ff 0%, #dceeff 100%);
   border-color: #1677ff;
-  box-shadow: 0 4rpx 14rpx rgba(22, 119, 255, 0.12);
+  box-shadow:
+    0 8rpx 22rpx rgba(22, 119, 255, 0.16),
+    inset 0 0 0 2rpx rgba(255, 255, 255, 0.72);
+  transform: translateY(-2rpx);
 }
 
 .plan-check {
@@ -103,12 +119,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38rpx;
-  height: 38rpx;
+  width: 42rpx;
+  height: 42rpx;
   color: #fff;
-  background: #1677ff;
-  border-radius: 0 14rpx 0 14rpx;
-  font-size: 25rpx;
+  background: linear-gradient(135deg, #4096ff, #1677ff);
+  border-radius: 0 14rpx 0 18rpx;
+  box-shadow: 0 4rpx 10rpx rgba(22, 119, 255, 0.22);
+  font-size: 27rpx;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -117,6 +135,11 @@
   font-size: 42rpx;
   font-weight: 700;
   line-height: 1.2;
+  transition: color 0.18s ease;
+}
+
+.plan-item.selected .plan-amount {
+  color: #0958d9;
 }
 
 .plan-gift {
@@ -125,6 +148,10 @@
   font-size: 28rpx;
   font-weight: 500;
   line-height: 1.4;
+}
+
+.plan-item.selected .plan-gift {
+  color: #f5222d;
 }
 
 .plan-ratio {

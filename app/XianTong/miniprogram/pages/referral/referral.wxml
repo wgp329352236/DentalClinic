@@ -139,7 +139,7 @@
           <view class="rule-icon rule-icon-blue">📈</view>
           <view class="rule-content">
             <view class="rule-title">持续奖励</view>
-            <view class="rule-desc">好友后续单笔实付每满1000元，你获得10积分；不足1000元的部分不累计。</view>
+            <view class="rule-desc">好友后续单笔真实支付每满1000元，你获得10积分；赠送余额消费不计入。</view>
           </view>
         </view>
         <view class="rule-item">

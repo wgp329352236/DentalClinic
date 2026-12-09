@@ -15,13 +15,15 @@
     </view>
     <view class="plan-grid">
       <view
-        class="plan-item {{selectedPlan === item ? 'selected' : ''}}"
+        class="plan-item {{selectedIndex === index ? 'selected' : ''}}"
         wx:for="{{plans}}"
         wx:key="amount"
         data-index="{{index}}"
         bindtap="onSelectPlan"
+        hover-class="plan-item-hover"
+        hover-stay-time="80"
       >
-        <view class="plan-check" wx:if="{{selectedPlan === item}}">✓</view>
+        <view class="plan-check" wx:if="{{selectedIndex === index}}">✓</view>
         <view class="plan-amount">¥{{item.amount}}</view>
         <view class="plan-gift">送 ¥{{item.giftedAmount}}</view>
         <view class="plan-ratio">赠送 {{item.giftRatio * 100}}%</view>
