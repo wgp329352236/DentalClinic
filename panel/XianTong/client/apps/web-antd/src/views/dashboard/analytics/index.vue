@@ -331,22 +331,24 @@ onMounted(loadAll);
       </Col>
     </Row>
 
-    <!-- 趋势数据 -->
-    <Card class="mt-4" title="经营趋势">
-      <template #extra>
-        <RadioGroup
-          v-model:value="trendDays"
-          :disabled="trendLoading"
-          button-style="solid"
-          size="small"
-          @change="onTrendDaysChange"
-        >
-          <RadioButton :value="7">近 7 天</RadioButton>
-          <RadioButton :value="30">近 30 天</RadioButton>
-        </RadioGroup>
-      </template>
-      <EchartsUI ref="trendChartRef" height="320px" />
-    </Card>
+    <!-- 趋势数据（间距放在外层 div：ant Card 自带 margin:0 会覆盖 Tailwind 工具类） -->
+    <div class="mt-4">
+      <Card title="经营趋势">
+        <template #extra>
+          <RadioGroup
+            v-model:value="trendDays"
+            :disabled="trendLoading"
+            button-style="solid"
+            size="small"
+            @change="onTrendDaysChange"
+          >
+            <RadioButton :value="7">近 7 天</RadioButton>
+            <RadioButton :value="30">近 30 天</RadioButton>
+          </RadioGroup>
+        </template>
+        <EchartsUI ref="trendChartRef" height="320px" />
+      </Card>
+    </div>
 
     <!-- 门店对比 + 客户来源 -->
     <Row :gutter="[16, 16]" class="mt-4">
@@ -438,20 +440,22 @@ onMounted(loadAll);
     </Row>
 
     <!-- 推荐人 TOP10 -->
-    <Card class="mt-4 mb-4" title="推荐人 TOP10">
-      <Empty
-        v-if="!loading && referrerRows.length === 0"
-        description="暂无推荐记录"
-      />
-      <Table
-        v-else
-        :columns="referrerColumns"
-        :data-source="referrerRows"
-        :loading="loading"
-        :pagination="false"
-        row-key="userId"
-        size="small"
-      />
-    </Card>
+    <div class="mt-4 mb-4">
+      <Card title="推荐人 TOP10">
+        <Empty
+          v-if="!loading && referrerRows.length === 0"
+          description="暂无推荐记录"
+        />
+        <Table
+          v-else
+          :columns="referrerColumns"
+          :data-source="referrerRows"
+          :loading="loading"
+          :pagination="false"
+          row-key="userId"
+          size="small"
+        />
+      </Card>
+    </div>
   </Page>
 </template>

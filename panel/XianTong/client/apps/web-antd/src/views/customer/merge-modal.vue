@@ -92,12 +92,13 @@ const [Modal, modalApi] = useVbenModal({
 
 <template>
   <Modal :title="`合并客户档案：保留 ${targetLabel}`">
-    <Alert
-      class="mb-3"
-      message="合并后不可撤销：被合并的客户档案会被删除，业务数据全部转到保留档案。"
-      show-icon
-      type="warning"
-    />
+    <div class="mb-3">
+      <Alert
+        message="合并后不可撤销：被合并的客户档案会被删除，业务数据全部转到保留档案。"
+        show-icon
+        type="warning"
+      />
+    </div>
     <Form />
   </Modal>
 </template>

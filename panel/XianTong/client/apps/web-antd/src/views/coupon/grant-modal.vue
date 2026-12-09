@@ -107,12 +107,13 @@ const [Modal, modalApi] = useVbenModal({
 
 <template>
   <Modal title="定向发放优惠券" class="w-[560px]">
-    <Alert
-      class="mb-4"
-      message="发放后客户可在小程序优惠券列表中查看，并由前台扫码核销。"
-      show-icon
-      type="info"
-    />
+    <div class="mb-4">
+      <Alert
+        message="发放后客户可在小程序优惠券列表中查看，并由前台扫码核销。"
+        show-icon
+        type="info"
+      />
+    </div>
     <Form />
   </Modal>
 </template>

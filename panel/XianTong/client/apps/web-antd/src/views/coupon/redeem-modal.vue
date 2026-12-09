@@ -47,12 +47,13 @@ const [Modal, modalApi] = useVbenModal({
 
 <template>
   <Modal title="扫码核销优惠券" class="w-[520px]">
-    <Alert
-      class="mb-4"
-      message="使用扫码枪扫描客户小程序券码，或将扫码结果粘贴到下方输入框。"
-      show-icon
-      type="info"
-    />
+    <div class="mb-4">
+      <Alert
+        message="使用扫码枪扫描客户小程序券码，或将扫码结果粘贴到下方输入框。"
+        show-icon
+        type="info"
+      />
+    </div>
     <Form />
   </Modal>
 </template>

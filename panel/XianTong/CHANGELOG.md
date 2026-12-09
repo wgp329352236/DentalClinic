@@ -4,6 +4,23 @@
 
 ## 2026-12-09
 
+### 修复门店签到码接口序列化报错（Base）
+
+- **改了什么**：
+  1. 新增 `ClinicCheckinCodeResponse(clinicId, name, code)`；`GET /api/admin/clinics/{id}/checkin-code` 由 `call.ok(mapOf(...))` 改为返回该 DTO。
+  2. 核对其余 15 处 `ok(mapOf(...))` 均为单一值类型（如 `"id" to id`），无需调整。
+- **原因**：`mapOf` 里混存 `Long` 与 `String` 时 Kotlin 把泛型推断成交叉类型 `Map<String, Comparable<*> & Serializable>`，kotlinx.serialization 无对应序列化器；序列化器按 `ApiResponse<T>` 整体解析，导致错误信息误报为「Serializer for class 'ApiResponse' is not found」，签到码弹窗直接 400。
+- **影响范围**：仅该接口的响应类型；返回字段不变，管理端签到码弹窗无需改动。
+
+### 管理端卡片间距修复（管理端）
+
+- **改了什么**：
+  1. 优惠券统计页：5 张指标卡由 `Row/Col`（4 列 + 1 张孤卡换行）改为 `grid lg:grid-cols-5` 等宽一行，卡片用配置数组 `v-for` 渲染；「各模板使用情况」卡片外包 `div.mt-6`，与指标卡间距 16px → 24px。
+  2. 看板页：「经营趋势」「推荐人 TOP10」两张 Card 的 `mt-4`/`mb-4` 移到外层 `div`。
+  3. 客户合并、优惠券核销、优惠券发放三个弹窗的 Alert 提示，`mb-3`/`mb-4` 移到外层 `div`。
+- **原因**：`ant-design-vue` 的 `resetComponent` 会给 Card/Alert/Tag/Table 根节点注入 `margin: 0`，该样式由 CSS-in-JS 以「未分层」方式插入，按层叠规则优先于 Tailwind v4 位于 `@layer utilities` 的工具类，导致写在 ant 组件上的 `mt-*`/`mb-*` 全部失效（实测 computed `marginTop` 为 0，统计页因此出现指标卡与表格卡片紧贴）。`Row` 的 grid 样式不含 margin 重置，故 `Row class="mt-4"` 正常。
+- **影响范围**：仅管理端三处页面/弹窗的间距与指标卡排布，无接口与数据变更；后续新增页面应避免把间距类直接写在 ant 组件上。
+
 ### 消费积分与推荐奖励改按真实支付计算（Base + 小程序）
 
 - **改了什么**：

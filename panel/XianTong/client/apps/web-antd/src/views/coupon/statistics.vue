@@ -1,18 +1,9 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 
-import {
-  Button,
-  Card,
-  Col,
-  Empty,
-  Row,
-  Statistic,
-  Table,
-  Tag,
-} from 'ant-design-vue';
+import { Button, Card, Empty, Statistic, Table, Tag } from 'ant-design-vue';
 
 import { getCouponStatistics, getCouponTemplates } from '#/api/coupon';
 import type { CouponStatistics, CouponTemplate } from '#/api/coupon';
@@ -32,6 +23,22 @@ const statistics = ref<CouponStatistics>({
   usageRate: 0,
 });
 const templates = ref<CouponTemplate[]>([]);
+
+// 指标卡配置：桌面端等宽一行，避免「整体核销率」单独换行成为孤卡
+const statCards = computed<
+  Array<{ precision?: number; suffix: string; title: string; value: number }>
+>(() => [
+  { title: '优惠券模板', value: statistics.value.totalTemplates, suffix: '个' },
+  { title: '累计发放', value: statistics.value.totalIssued, suffix: '张' },
+  { title: '累计核销', value: statistics.value.totalUsed, suffix: '张' },
+  { title: '剩余可发库存', value: statistics.value.totalRemaining, suffix: '张' },
+  {
+    title: '整体核销率',
+    value: statistics.value.usageRate,
+    suffix: '%',
+    precision: 2,
+  },
+]);
 
 const columns = [
   { dataIndex: 'name', key: 'name', title: '券名称', width: 180 },
@@ -99,92 +106,60 @@ onMounted(loadData);
       <Button :loading="loading" @click="loadData">刷新</Button>
     </template>
 
-    <Row :gutter="[16, 16]">
-      <Col :lg="6" :sm="12" :xs="24">
-        <Card :loading="loading">
-          <Statistic
-            :value="statistics.totalTemplates"
-            suffix="个"
-            title="优惠券模板"
-          />
-        </Card>
-      </Col>
-      <Col :lg="6" :sm="12" :xs="24">
-        <Card :loading="loading">
-          <Statistic
-            :value="statistics.totalIssued"
-            suffix="张"
-            title="累计发放"
-          />
-        </Card>
-      </Col>
-      <Col :lg="6" :sm="12" :xs="24">
-        <Card :loading="loading">
-          <Statistic
-            :value="statistics.totalUsed"
-            suffix="张"
-            title="累计核销"
-          />
-        </Card>
-      </Col>
-      <Col :lg="6" :sm="12" :xs="24">
-        <Card :loading="loading">
-          <Statistic
-            :value="statistics.totalRemaining"
-            suffix="张"
-            title="剩余可发库存"
-          />
-        </Card>
-      </Col>
-      <Col :lg="6" :sm="12" :xs="24">
-        <Card :loading="loading">
-          <Statistic
-            :precision="2"
-            :value="statistics.usageRate"
-            suffix="%"
-            title="整体核销率"
-          />
-        </Card>
-      </Col>
-    </Row>
-
-    <Card class="mt-4" title="各模板使用情况">
-      <Empty
-        v-if="!loading && templates.length === 0"
-        description="暂无优惠券模板"
-      />
-      <Table
-        v-else
-        :columns="columns"
-        :data-source="templates"
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <Card
+        v-for="item in statCards"
+        :key="item.title"
         :loading="loading"
-        :pagination="false"
-        :scroll="{ x: 980 }"
-        row-key="id"
-        size="middle"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'couponType'">
-            <Tag color="blue">
-              {{ couponTypeMap[record.couponType] || record.couponType }}
-            </Tag>
+        <Statistic
+          :precision="item.precision"
+          :suffix="item.suffix"
+          :title="item.title"
+          :value="item.value"
+        />
+      </Card>
+    </div>
+
+    <div class="mt-6">
+      <Card title="各模板使用情况">
+        <Empty
+          v-if="!loading && templates.length === 0"
+          description="暂无优惠券模板"
+        />
+        <Table
+          v-else
+          :columns="columns"
+          :data-source="templates"
+          :loading="loading"
+          :pagination="false"
+          :scroll="{ x: 980 }"
+          row-key="id"
+          size="middle"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'couponType'">
+              <Tag color="blue">
+                {{ couponTypeMap[record.couponType] || record.couponType }}
+              </Tag>
+            </template>
+            <template v-else-if="column.key === 'remaining'">
+              {{ remaining(record) }}
+            </template>
+            <template v-else-if="column.key === 'usageRate'">
+              {{ usageRate(record) }}%
+            </template>
+            <template v-else-if="column.key === 'validTo'">
+              {{ record.validTo?.slice(0, 10) || '-' }}
+            </template>
+            <template v-else-if="column.key === 'status'">
+              <Tag :color="record.status === 1 ? 'green' : 'default'">
+                {{ record.status === 1 ? '启用' : '停用' }}
+              </Tag>
+            </template>
           </template>
-          <template v-else-if="column.key === 'remaining'">
-            {{ remaining(record) }}
-          </template>
-          <template v-else-if="column.key === 'usageRate'">
-            {{ usageRate(record) }}%
-          </template>
-          <template v-else-if="column.key === 'validTo'">
-            {{ record.validTo?.slice(0, 10) || '-' }}
-          </template>
-          <template v-else-if="column.key === 'status'">
-            <Tag :color="record.status === 1 ? 'green' : 'default'">
-              {{ record.status === 1 ? '启用' : '停用' }}
-            </Tag>
-          </template>
-        </template>
-      </Table>
-    </Card>
+        </Table>
+      </Card>
+    </div>
   </Page>
 </template>

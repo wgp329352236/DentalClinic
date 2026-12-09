@@ -31,10 +31,10 @@ fun Route.clinicRoutes(clinicService: ClinicService, checkinCodeService: Checkin
                     val clinic = clinicService.getClinic(id, call.clinicScope())
                     val code = checkinCodeService.issue(id)
                     call.ok(
-                        mapOf(
-                            "clinicId" to id,
-                            "name" to clinic.name,
-                            "code" to code
+                        ClinicCheckinCodeResponse(
+                            clinicId = id,
+                            name = clinic.name,
+                            code = code
                         )
                     )
                 }

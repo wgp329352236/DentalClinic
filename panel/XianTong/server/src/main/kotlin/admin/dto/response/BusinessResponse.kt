@@ -14,6 +14,12 @@ data class ClinicResponse(
     val status: Int, val sortOrder: Int
 )
 
+// 门店签到码（必须用具名 DTO：mapOf 混存 Long/String 会推断出不可序列化的交叉类型）
+@Serializable
+data class ClinicCheckinCodeResponse(
+    val clinicId: Long, val name: String, val code: String
+)
+
 @Serializable
 data class DepartmentResponse(
     val id: Long, val clinicId: Long, val deptName: String, val description: String?
