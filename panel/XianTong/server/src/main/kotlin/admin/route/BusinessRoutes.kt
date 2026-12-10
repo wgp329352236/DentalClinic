@@ -337,8 +337,11 @@ fun Route.customerRoutes(customerService: CustomerService) {
                 }
             }
 
-            // 门店前台为到店客户建档：客户可能没有微信身份，openid 由服务端占位
-            requirePermission("customer:create") {
+            // 门店前台为到店客户建档：客户可能没有微信身份，openid 由服务端占位。
+            // 复用「更新客户信息」权限：RBAC 校验的权限固化在登录签发的 JWT 里，
+            // 若为此单独新增权限码，升级后所有角色（含超级管理员）都必须重新登录才能建档，
+            // 各门店自定义角色还会一直 403 —— 建档与调整同属维护客户档案，复用同一权限。
+            requirePermission("customer:update") {
                 post {
                     val req = call.receive<CreateCustomerRequest>()
                     val id = customerService.createCustomer(req, call.clinicScope())

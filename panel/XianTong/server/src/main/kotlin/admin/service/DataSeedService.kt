@@ -757,7 +757,7 @@ object DataSeedService {
             // 客户
             Triple("customer:list", "查看客户", "customer"),
             Triple("customer:view", "查看客户详情", "customer"),
-            Triple("customer:create", "到店客户建档", "customer"),
+            // 到店建档复用 customer:update：新增权限码会让升级后的存量角色（含旧的 JWT）一直 403
             Triple("customer:update", "更新客户信息", "customer"),
             Triple("customer:delete", "删除客户", "customer"),
             // 客户标签
