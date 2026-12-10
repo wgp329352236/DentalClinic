@@ -2,6 +2,14 @@
 
 本文件按日期倒序记录 XianTong 项目的代码改动，每条包含：改了什么、为什么改、影响范围。
 
+## 2026-12-10
+
+### 修复客户档案合并报「服务器内部错误」（Base）
+
+- **改了什么**：重写 `CustomerIdentityService.mergeReferrals`，不再按条件批量 UPDATE 推荐关系，改为逐条判定——来源作为推荐人的关系逐条改指向保留档案，被推荐人已由保留档案推荐过、或合并后变成自荐的作废并连带删除其推荐奖励；来源作为被推荐人的关系在保留档案已有推荐人时作废，否则改挂到保留档案；最后清理指向已删关系的孤儿奖励以及合并后变成自荐的关系与奖励。`user.referred_by` 的同步口径不变。
+- **原因**：`referral_relation` 上有部分唯一索引 `ref_rel_uk_referee_real`（`referee_id` 唯一，排除自荐行）。来源档案存在多条自荐关系（实测 #87 有两条 `(87,87)`）时，一次性把 `referrer_id` 改成保留档案，会让同一个 `referee_id` 瞬间出现多条真实关系，直接触发 `duplicate key value violates unique constraint "ref_rel_uk_referee_real"`；该原始约束异常不属于 `ConflictException`，落到 StatusPages 兜底分支返回 500，前端只显示「服务器内部错误」。
+- **影响范围**：仅管理端 `POST /api/admin/customers/{id}/merge` 的推荐关系合并逻辑，其余业务数据（预约、消费、充值、钱包、积分、券、标签、门店关系）的合并口径不变。合并后仍保证「同一被推荐人至多只有一个真实推荐人」。
+
 ## 2026-12-09
 
 ### 修复优惠券模板页工具栏按钮紧贴（管理端）

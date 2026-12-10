@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
@@ -426,41 +427,94 @@ object CustomerIdentityService : BaseService() {
      * 推荐关系合并。
      *
      * referee_id 上有部分唯一索引（ref_rel_uk_referee_real，referrer_id <> referee_id），
-     * 所以「来源作为被推荐人」的关系不能无条件改挂：保留档案已经有推荐人时直接作废来源的，
-     * 否则改挂后可能与目标已有关系冲突。合并后变成自己推荐自己的关系与奖励一并删除。
+     * 意味着「每个被推荐人至多只有一个真实推荐人」。因此不能像早期实现那样按条件批量 UPDATE：
+     * - 来源档案存在多条自荐关系时，一次性把 referrer 改成保留档案，会让同一个 referee
+     *   瞬间出现多条真实关系，直接撞唯一索引（生产即表现为「服务器内部错误」）；
+     * - 某位被推荐人同时被来源与保留档案推荐时同样会撞。
+     *
+     * 改为逐条判定：能改挂的改挂，会撞索引或合并后失去意义的作废，并连带清理其推荐奖励；
+     * 最后统一删除合并后变成自荐的关系与奖励。
      */
     private suspend fun mergeReferrals(target: ResultRow, source: ResultRow) {
         val targetId = target[Users.id]
         val sourceId = source[Users.id]
+        val voidedRelationIds = mutableListOf<Long>()
 
-        // 来源作为推荐人：改指向保留档案
-        ReferralRelations.update({ ReferralRelations.referrerId eq sourceId }) {
-            it[ReferralRelations.referrerId] = targetId
+        // 来源作为推荐人：逐条改挂到保留档案；被推荐人已由保留档案推荐过的只能作废
+        val targetRefereeIds = ReferralRelations.selectAll()
+            .where { ReferralRelations.referrerId eq targetId }
+            .toList()
+            .map { it[ReferralRelations.refereeId] }
+            .toSet()
+        ReferralRelations.selectAll()
+            .where { ReferralRelations.referrerId eq sourceId }
+            .toList()
+            .forEach { rel ->
+                val relationId = rel[ReferralRelations.id]
+                val refereeId = rel[ReferralRelations.refereeId]
+                // 自荐（来源推荐自己）与「来源推荐了保留档案」合并后都变成自荐，直接作废
+                if (refereeId == sourceId || refereeId == targetId || refereeId in targetRefereeIds) {
+                    ReferralRelations.deleteWhere { ReferralRelations.id eq relationId }
+                    voidedRelationIds += relationId
+                } else {
+                    ReferralRelations.update({ ReferralRelations.id eq relationId }) {
+                        it[ReferralRelations.referrerId] = targetId
+                    }
+                    ReferralRewards.update({ ReferralRewards.relationId eq relationId }) {
+                        it[ReferralRewards.referrerId] = targetId
+                    }
+                }
+            }
+
+        // 来源作为被推荐人：保留档案已有推荐人时作废来源的，否则改挂到保留档案
+        val targetHasReferrer = ReferralRelations.selectAll()
+            .where {
+                (ReferralRelations.refereeId eq targetId) and (ReferralRelations.referrerId neq targetId)
+            }
+            .count() > 0
+        ReferralRelations.selectAll()
+            .where {
+                (ReferralRelations.refereeId eq sourceId) and (ReferralRelations.referrerId neq sourceId)
+            }
+            .toList()
+            .forEach { rel ->
+                val relationId = rel[ReferralRelations.id]
+                // referrerId == targetId 表示原本就是「保留档案推荐来源」，合并后成自荐，同样作废
+                if (targetHasReferrer || rel[ReferralRelations.referrerId] == targetId) {
+                    ReferralRelations.deleteWhere { ReferralRelations.id eq relationId }
+                    voidedRelationIds += relationId
+                } else {
+                    ReferralRelations.update({ ReferralRelations.id eq relationId }) {
+                        it[ReferralRelations.refereeId] = targetId
+                    }
+                    ReferralRewards.update({ ReferralRewards.relationId eq relationId }) {
+                        it[ReferralRewards.refereeId] = targetId
+                    }
+                }
+            }
+
+        // 作废关系的奖励一并清理，避免留下指向已删关系的孤儿奖励
+        voidedRelationIds.forEach { relationId ->
+            ReferralRewards.deleteWhere { ReferralRewards.relationId eq relationId }
         }
+
+        // 其余奖励兜底改挂（含历史上未关联关系的奖励行）
         ReferralRewards.update({ ReferralRewards.referrerId eq sourceId }) {
             it[ReferralRewards.referrerId] = targetId
         }
-
-        // 来源作为被推荐人：保留档案已有推荐关系时作废，避免撞部分唯一索引
-        val targetHasReferrer = ReferralRelations.selectAll()
-            .where { ReferralRelations.refereeId eq targetId }
-            .count() > 0
-        if (targetHasReferrer) {
-            ReferralRelations.deleteWhere { ReferralRelations.refereeId eq sourceId }
-            ReferralRewards.deleteWhere { ReferralRewards.refereeId eq sourceId }
-        } else {
-            ReferralRelations.update({ ReferralRelations.refereeId eq sourceId }) {
-                it[ReferralRelations.refereeId] = targetId
-            }
-            ReferralRewards.update({ ReferralRewards.refereeId eq sourceId }) {
-                it[ReferralRewards.refereeId] = targetId
-            }
+        ReferralRewards.update({ ReferralRewards.refereeId eq sourceId }) {
+            it[ReferralRewards.refereeId] = targetId
         }
 
-        // 自荐关系与自荐奖励在合并后失去意义
-        ReferralRelations.deleteWhere {
-            (ReferralRelations.referrerId eq targetId) and (ReferralRelations.refereeId eq targetId)
-        }
+        // 合并后变成自荐的关系与奖励一并删除
+        ReferralRelations.selectAll()
+            .where { (ReferralRelations.referrerId eq targetId) and (ReferralRelations.refereeId eq targetId) }
+            .toList()
+            .forEach { selfRel ->
+                val relationId = selfRel[ReferralRelations.id]
+                ReferralRelations.deleteWhere { ReferralRelations.id eq relationId }
+                ReferralRewards.deleteWhere { ReferralRewards.relationId eq relationId }
+            }
         ReferralRewards.deleteWhere {
             (ReferralRewards.referrerId eq targetId) and (ReferralRewards.refereeId eq targetId)
         }
