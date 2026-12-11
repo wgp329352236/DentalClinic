@@ -4,16 +4,22 @@ import com.dentalclinic.admin.auth.ClinicScope
 import com.dentalclinic.admin.entity.PointsRecords
 import com.dentalclinic.admin.entity.PointsRules
 import com.dentalclinic.admin.entity.UserPointsSummary
+import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.admin.util.ConflictException
 import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
+import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.like
+import org.jetbrains.exposed.v1.core.lowerCase
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.r2dbc.andWhere
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
@@ -209,10 +215,66 @@ class AdminPointsService : BaseService() {
     }
 
     /**
+     * 积分流水来源的展示文案。
+     *
+     * sourceType 是内部口径（规则 actionType 与业务写入共用），直接展示英文对运营不友好。
+     * 这里集中做中文化，未知来源统一兜底为「积分变动」，避免各端各写一套字典导致口径漂移。
+     */
+    private fun pointsSourceLabel(sourceType: String): String = when (sourceType) {
+        "consumption" -> "消费积分"
+        "recharge" -> "充值积分"
+        "checkin" -> "每日签到"
+        // 历史/demo 数据遗留别名：规则 actionType 与签到流水旧口径
+        "signup" -> "每日签到"
+        "referral" -> "推荐奖励"
+        "profile_complete" -> "完善资料"
+        "review" -> "就诊评价"
+        "referral_registration" -> "推荐注册奖励"
+        "referral_manual_reward" -> "手动发放推荐奖励"
+        "referral_revoke" -> "推荐奖励扣回"
+        "points_exchange" -> "积分兑换"
+        "points_deduct" -> "积分抵扣"
+        "points_revoke" -> "积分抵扣返还"
+        "consumption_revoke" -> "消费撤销扣回"
+        "points_expired" -> "积分过期"
+        "admin_adjust" -> "管理员调整"
+        "merge" -> "档案合并"
+        else -> "积分变动"
+    }
+
+    /**
+     * 按关键字命中客户 ID：姓名/昵称模糊匹配，完整手机号走盲索引精确匹配，
+     * 纯数字同时按用户 ID 精确匹配（兼容运营按 ID 查账）。
+     *
+     * @param allowedUserIds 受限账号的可见客户范围，null 表示不限
+     */
+    private suspend fun findUserIdsByKeyword(
+        keyword: String,
+        allowedUserIds: List<Long>?
+    ): List<Long> {
+        val pattern = "%${keyword.lowercase()}%"
+        var condition: Op<Boolean> =
+            (Users.nickname.lowerCase() like pattern) or (Users.realName.lowerCase() like pattern)
+        // 手机号密文不可做 LIKE，只支持完整号码精确匹配
+        if (PhoneCipherService.isValidMainlandMobile(keyword)) {
+            condition = condition or (Users.phoneHash eq PhoneCipherService.blindIndex(keyword))
+        }
+        keyword.toLongOrNull()?.let { condition = condition or (Users.id eq it) }
+
+        var userQuery = Users.selectAll().where { condition }
+        if (allowedUserIds != null) {
+            userQuery = userQuery.andWhere { Users.id inList allowedUserIds }
+        }
+        return userQuery.toList().map { it[Users.id] }
+    }
+
+    /**
      * Get points records with filters.
+     *
+     * @param keyword 用户姓名/手机号/用户ID 关键字
      */
     suspend fun getPointsRecords(
-        userId: Long?,
+        keyword: String?,
         sourceType: String?,
         startDate: String?,
         endDate: String?,
@@ -223,63 +285,86 @@ class AdminPointsService : BaseService() {
         if (scope.isEmpty) {
             return@dbQuery PointsRecordsResponse(emptyList(), 0, page, pageSize)
         }
-        if (userId != null) {
-            requireUserInScope(userId, scope)
+
+        // 受限账号先收敛到授权门店客户；关键字结果再与此范围取交集，避免越权看到其他门店客户流水
+        val scopedUserIds: List<Long>? = if (scope.all) null else restrictedScopedUserIds(scope)
+        if (scopedUserIds != null && scopedUserIds.isEmpty()) {
+            return@dbQuery PointsRecordsResponse(emptyList(), 0, page, pageSize)
         }
 
         var query = PointsRecords.selectAll()
 
-            if (userId != null) {
-                query = query.andWhere { PointsRecords.userId eq userId }
-            } else if (!scope.all) {
-                val scopedUserIds = restrictedScopedUserIds(scope)
-                if (scopedUserIds.isEmpty()) {
-                    return@dbQuery PointsRecordsResponse(emptyList(), 0, page, pageSize)
-                }
-                query = query.andWhere { PointsRecords.userId inList scopedUserIds }
+        val trimmedKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
+        if (trimmedKeyword != null) {
+            val matchedUserIds = findUserIdsByKeyword(trimmedKeyword, scopedUserIds)
+            if (matchedUserIds.isEmpty()) {
+                return@dbQuery PointsRecordsResponse(emptyList(), 0, page, pageSize)
             }
+            query = query.andWhere { PointsRecords.userId inList matchedUserIds }
+        } else if (scopedUserIds != null) {
+            query = query.andWhere { PointsRecords.userId inList scopedUserIds }
+        }
 
-            if (sourceType != null) {
-                query = query.andWhere { PointsRecords.sourceType eq sourceType }
-            }
+        if (sourceType != null) {
+            query = query.andWhere { PointsRecords.sourceType eq sourceType }
+        }
 
-            if (startDate != null) {
-                val startDateTime = parseDateFilter(startDate, endOfDay = false)
-                query = query.andWhere { PointsRecords.createdAt greaterEq startDateTime }
-            }
+        if (startDate != null) {
+            val startDateTime = parseDateFilter(startDate, endOfDay = false)
+            query = query.andWhere { PointsRecords.createdAt greaterEq startDateTime }
+        }
 
-            if (endDate != null) {
-                val endDateTime = parseDateFilter(endDate, endOfDay = true)
-                query = query.andWhere { PointsRecords.createdAt lessEq endDateTime }
-            }
+        if (endDate != null) {
+            val endDateTime = parseDateFilter(endDate, endOfDay = true)
+            query = query.andWhere { PointsRecords.createdAt lessEq endDateTime }
+        }
 
-            val total = query.count()
+        val total = query.count()
 
-            val rows = query
-                .orderBy(PointsRecords.createdAt, SortOrder.DESC)
-                .limit(pageSize).offset((page - 1).toLong())
+        val rows = query
+            .orderBy(PointsRecords.createdAt, SortOrder.DESC)
+            .limit(pageSize).offset((page - 1).toLong())
+            .toList()
+
+        // 批量取当页用户，避免逐条查询；手机号与客户列表一致，走密文解密读取
+        val userIds = rows.map { it[PointsRecords.userId] }.distinct()
+        val usersById = if (userIds.isEmpty()) {
+            emptyMap()
+        } else {
+            Users.selectAll()
+                .where { Users.id inList userIds }
                 .toList()
+                .associateBy { it[Users.id] }
+        }
 
-            val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-            val records = rows.map { row ->
-                PointsRecordAdminDto(
-                    id = row[PointsRecords.id],
-                    userId = row[PointsRecords.userId],
-                    changeAmount = row[PointsRecords.changeAmount],
-                    balanceAfter = row[PointsRecords.balanceAfter],
-                    sourceType = row[PointsRecords.sourceType],
-                    description = row[PointsRecords.description],
-                    expiresAt = row[PointsRecords.expiresAt].format(formatter),
-                    createdAt = row[PointsRecords.createdAt].format(formatter)
-                )
-            }
-
-            PointsRecordsResponse(
-                list = records,
-                total = total,
-                page = page,
-                pageSize = pageSize
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+        val records = rows.map { row ->
+            val user = usersById[row[PointsRecords.userId]]
+            PointsRecordAdminDto(
+                id = row[PointsRecords.id],
+                userId = row[PointsRecords.userId],
+                userName = user?.get(Users.realName)?.takeIf { it.isNotBlank() }
+                    ?: user?.get(Users.nickname)?.takeIf { it.isNotBlank() },
+                userPhone = PhoneCipherService.readPhone(
+                    user?.get(Users.phoneCipher),
+                    user?.get(Users.phone)
+                ),
+                changeAmount = row[PointsRecords.changeAmount],
+                balanceAfter = row[PointsRecords.balanceAfter],
+                sourceType = row[PointsRecords.sourceType],
+                sourceLabel = pointsSourceLabel(row[PointsRecords.sourceType]),
+                description = row[PointsRecords.description],
+                expiresAt = row[PointsRecords.expiresAt].format(formatter),
+                createdAt = row[PointsRecords.createdAt].format(formatter)
             )
+        }
+
+        PointsRecordsResponse(
+            list = records,
+            total = total,
+            page = page,
+            pageSize = pageSize
+        )
     }
 }
 
@@ -337,9 +422,14 @@ data class PointsAdjustRequest(
 data class PointsRecordAdminDto(
     val id: Long,
     val userId: Long,
+    /** 真实姓名优先，缺省回退昵称；均为空时由前端回退展示用户 ID */
+    val userName: String?,
+    val userPhone: String?,
     val changeAmount: Int,
     val balanceAfter: Int,
     val sourceType: String,
+    /** sourceType 的中文展示文案 */
+    val sourceLabel: String,
     val description: String?,
     val expiresAt: String,
     val createdAt: String
