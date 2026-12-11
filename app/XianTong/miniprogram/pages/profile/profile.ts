@@ -27,7 +27,7 @@ Page({
    * 每次显示都重新拉取。
    *
    * 不能只读 app.globalData.userInfo：从「编辑资料」返回时全局态里还是改前的旧值，
-   * 用户改完昵称/头像却看不到变化。onShow 在 onLoad 之后必然触发，故 onLoad 只做登录校验。
+   * 用户改完真实姓名/头像却看不到变化。onShow 在 onLoad 之后必然触发，故 onLoad 只做登录校验。
    */
   onShow() {
     const app = getApp<IAppOption>()
@@ -93,7 +93,8 @@ Page({
         const app = getApp<IAppOption>()
         const userInfo: UserInfo = {
           id: d.userId,
-          name: d.nickname || d.realName || '',
+          // 个人中心展示医院就诊所需的真实姓名，昵称不再作为姓名展示兜底
+          name: d.realName || '',
           nickname: d.nickname || '',
           phone: d.phone || '',
           gender: d.gender === 2 ? 'female' : 'male',

@@ -28,7 +28,7 @@ export interface WechatLoginResponse {
   accessToken: string
   refreshToken: string
   isNewUser: boolean
-  /** 微信手机号授权登录后由后端回带（未授权手机号时为空串/缺失），编辑资料页只读使用 */
+  /** 微信手机号授权登录后由后端回带（未授权手机号时为空串/缺失），编辑资料页作为首次填写兜底 */
   phone?: string
 }
 

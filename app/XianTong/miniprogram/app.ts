@@ -24,12 +24,10 @@ interface AppGlobalData {
   /**
    * 微信登录时拿到的手机号（open-type="getPhoneNumber" 授权得到）。
    *
-   * 编辑资料页的手机号只读、取自此处，不允许用户手动改；
-   * 仅在用户重新走微信手机号授权时更新。未授权手机号时为空串。
+   * 编辑资料页优先展示服务端手机号；本值仅在服务端尚未保存手机号时作为兜底，
+   * 用户可直接手工改成实际使用号码。重新走微信手机号授权时也会更新本值。
    */
   wechatPhone: string
-  /** 微信登录时拿到的昵称，用于上报服务端并作为昵称默认值 */
-  wechatNickname: string
   /**
    * 微信登录时取到的头像 URL（本地缓存，不上传服务器）。
    *
@@ -120,7 +118,6 @@ App<IAppOption>({
     token: '',
     clinics: [],
     wechatPhone: '',
-    wechatNickname: '',
     wechatAvatar: '',
     localAvatarPath: '',
     pendingClinicId: null,
@@ -192,11 +189,6 @@ App<IAppOption>({
   // 设置微信登录手机号（更新全局态）
   setWechatPhone(phone: string) {
     this.globalData.wechatPhone = phone || ''
-  },
-
-  // 设置微信登录昵称（更新全局态）
-  setWechatNickname(nickname: string) {
-    this.globalData.wechatNickname = nickname || ''
   },
 
   /**

@@ -156,16 +156,10 @@ Page({
           wx.setStorageSync('refreshToken', result.data.refreshToken)
 
           // 微信登录手机号：授权手机号登录后由后端回带（mock 也回带），
-          // 编辑资料页的手机号只读、取自此处
+          // 编辑资料页在服务端未保存手机号时用它作为首次填写兜底
           const wechatPhone = result.data.phone || ''
           if (wechatPhone) {
             app.setWechatPhone(wechatPhone)
-          }
-
-          // 微信昵称：登录时已随用户资料取到，暂存全局供编辑资料页兜底
-          const wechatNickname = (profile?.userInfo?.nickName || '').trim()
-          if (wechatNickname) {
-            app.setWechatNickname(wechatNickname)
           }
 
           // 微信头像：仅缓存本地供展示，不上传服务器；用户首次选择本地头像后优先用本地
@@ -208,8 +202,7 @@ Page({
           // 消费分享链接/扫码进入携带的推荐码；失败静默，不影响登录主流程
           await this.bindPendingReferral()
 
-          // 新用户引导完善头像昵称：微信新版 getUserProfile 仅返回匿名占位，
-          // 真实资料需在编辑资料页用「头像昵称填写能力」（chooseAvatar + type=nickname）完成
+          // 新用户引导完善头像和真实姓名：微信新版 getUserProfile 仅返回匿名占位
           if (result.data.isNewUser) {
             wx.navigateTo({ url: '/pages/profile-edit/profile-edit' })
           }
@@ -280,7 +273,8 @@ Page({
   buildFallbackUserInfo(profile: WechatProfile): UserInfo {
     return {
       id: 0,
-      name: profile.userInfo.nickName || '微信用户',
+      // 微信昵称不作为个人中心姓名兜底，缺少服务端真实姓名时由手机号/未设置兜底
+      name: '',
       nickname: profile.userInfo.nickName || '微信用户',
       phone: getApp<IAppOption>()?.globalData?.wechatPhone || '',
       gender: profile.userInfo.gender === 2 ? 'female' : 'male',
@@ -302,12 +296,12 @@ Page({
 
   /**
    * 登录成功后把微信昵称补报到服务端。
-   * 服务端已有昵称时视为用户自定义，直接沿用，不反向覆盖。
+   * 仅补报昵称字段，不覆盖个人中心展示用的真实姓名。
    */
   async syncWechatProfile(profile: WechatProfile | null, wechatPhone: string) {
     const nickname = (profile?.userInfo?.nickName || '').trim()
     // 新版微信 getUserProfile 不再弹窗，返回匿名昵称「微信用户」与默认灰头像，
-    // 上报它没有意义（反而会把占位符写进库）；真实昵称改由编辑资料页的填写能力上报
+    // 上报它没有意义（反而会把占位符写进库）
     if (!nickname || nickname === '微信用户') return
 
     const app = getApp<IAppOption>()
@@ -321,7 +315,6 @@ Page({
       const updated: UserInfo = {
         ...base,
         nickname,
-        name: nickname,
         ...(wechatPhone && !base.phone ? { phone: wechatPhone } : {})
       }
       app.setUserInfo(updated)
@@ -356,7 +349,8 @@ Page({
         const d = result.data
         const userInfo: UserInfo = {
           id: d.userId,
-          name: d.nickname || d.realName || '',
+          // 个人中心、首页身份卡统一使用真实姓名，昵称仅作为内部资料字段保留
+          name: d.realName || '',
           nickname: d.nickname || '',
           phone: d.phone || '',
           gender: d.gender === 2 ? 'female' : 'male',

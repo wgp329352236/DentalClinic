@@ -8,10 +8,8 @@ declare global {
       userInfo: UserInfo | null
       token: string
       clinics: any[]
-      /** 微信登录时拿到的手机号（open-type="getPhoneNumber" 授权得到），编辑资料页只读使用 */
+      /** 微信登录时拿到的手机号（open-type="getPhoneNumber" 授权得到），编辑资料页作为首次填写兜底 */
       wechatPhone: string
-      /** 微信登录时拿到的昵称，用于上报服务端并作为昵称默认值 */
-      wechatNickname: string
       /** 微信登录时取到的头像 URL（仅本地缓存，不上传服务器） */
       wechatAvatar: string
       /** 用户首次选择的头像文件路径（保存在小程序本地，之后只读） */
@@ -31,8 +29,6 @@ declare global {
     setToken(token: string): void
     /** 设置微信登录手机号（更新全局态） */
     setWechatPhone(phone: string): void
-    /** 设置微信登录昵称（更新全局态） */
-    setWechatNickname(nickname: string): void
     /** 缓存微信登录头像 URL（只存本地，不上传服务器） */
     setWechatAvatar(avatar: string): void
     /** 记录/清除本地头像文件路径（已保存到小程序本地文件） */

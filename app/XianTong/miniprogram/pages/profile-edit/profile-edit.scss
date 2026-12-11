@@ -18,6 +18,11 @@
   color: #333;
 }
 
+.required-mark {
+  margin-right: 4rpx;
+  color: #e5484d;
+}
+
 .form-value {
   flex: 1;
   display: flex;
@@ -29,25 +34,6 @@
   flex: 1;
   text-align: right;
   font-size: 31rpx;
-}
-
-/* 手机号文本复用 input 占据同一内容区，右边缘与昵称、真实姓名完全一致 */
-.form-phone-text {
-  min-width: 0;
-  overflow: hidden;
-  color: #333 !important;
-  font-size: 31rpx;
-  font-weight: normal !important;
-  font-style: normal;
-  line-height: 1.6;
-  letter-spacing: 0;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.form-phone-text.placeholder {
-  color: #999;
 }
 
 .avatar-preview {
@@ -121,31 +107,40 @@
   }
 }
 
-/* 透明授权按钮覆盖手机号区域，视觉文本不受 button 默认样式影响 */
+/* 手机号输入与微信同步按钮采用独立弹性区域，禁止互相覆盖 */
 .phone-row-value {
-  position: relative;
   width: 100%;
   min-width: 0;
+  gap: 16rpx;
   justify-content: flex-end;
 }
 
-.phone-auth-btn {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 1;
+.phone-input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.phone-input {
   width: 100%;
-  height: 100%;
+  min-width: 0;
+  text-align: right;
+  font-size: 31rpx;
+}
+
+.phone-auth-btn {
+  flex: 0 0 136rpx;
+  width: 136rpx;
+  height: 56rpx;
   min-width: 0;
   margin: 0;
   padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  opacity: 0.01;
-  line-height: 0;
+  border-radius: 28rpx;
+  background: #eaf4ff;
+  color: #1677ff;
+  font-size: 22rpx;
+  line-height: 56rpx;
+  text-align: center;
+  white-space: nowrap;
 
   &::after {
     border: none;

@@ -10,7 +10,6 @@ import { checkLogin } from '../../utils/auth'
 
 Page({
   data: {
-    nickname: '',
     realName: '',
     phone: '',
     gender: null as number | null, // 1=男 2=女；未选择时不提交，避免误判资料已完善
@@ -34,16 +33,11 @@ Page({
         const d = result.data
         const app = getApp<IAppOption>()
 
-        // 服务端已绑定手机号才是积分校验依据；微信授权手机号只用于展示兜底
+        // 服务端已保存手机号优先；未保存时可用微信授权手机号作首次填写兜底
         const wechatPhone = app?.globalData?.wechatPhone || ''
         const phone = d.phone || wechatPhone
 
-        // 昵称优先服务端值，其次微信登录昵称，最后才用手机号后 4 位兜底
-        const wechatNickname = app?.globalData?.wechatNickname || ''
-        const nickname = d.nickname || wechatNickname || this.defaultNickname(phone)
-
         this.setData({
-          nickname,
           realName: d.realName || '',
           phone,
           gender: d.gender ?? null,
@@ -56,13 +50,6 @@ Page({
       console.error('[ProfileEdit] 加载资料失败:', error)
       wx.showToast({ title: '加载失败', icon: 'none' })
     }
-  },
-
-  /** 昵称默认规则：手机号后 4 位；无手机号时回退微信用户名 */
-  defaultNickname(phone: string): string {
-    const trimmed = (phone || '').trim()
-    if (/^1\d{10}$/.test(trimmed)) return trimmed.slice(-4)
-    return ''
   },
 
   /**
@@ -108,7 +95,8 @@ Page({
 
   /**
    * 手机号授权：open-type="getPhoneNumber" 回调，把 code 交后端换取并落库。
-   * 成功后同步全局态 wechatPhone 与本页展示；失败/取消给出轻提示，不影响其他资料编辑。
+   * 成功后同步全局态 wechatPhone 与本页展示；用户仍可在输入框中改成实际使用号码。
+   * 失败/取消给出轻提示，不影响其他资料编辑。
    *
    * 号码命中「门店建档」档案时，后端会把该档案接管成本微信身份、删除当前空号并回带新 token：
    * 此时必须先替换本地 token 再拉资料，否则后续请求仍带着已删除账号的凭证。
@@ -138,12 +126,14 @@ Page({
     }
   },
 
-  onNicknameInput(e: any) {
-    this.setData({ nickname: e.detail.value })
-  },
-
   onRealNameInput(e: any) {
     this.setData({ realName: e.detail.value })
+  },
+
+  /** 手机号支持手工填写；输入时只保留数字，避免空格或符号导致保存失败。 */
+  onPhoneInput(e: any) {
+    const phone = String(e.detail.value || '').replace(/\D/g, '').slice(0, 11)
+    this.setData({ phone })
   },
 
   onAgeInput(e: any) {
@@ -156,16 +146,22 @@ Page({
 
   /**
    * 保存后回读校验（仅开发版/体验版执行）：
-   * 比对本次提交的昵称是否真正落库；头像只存本地，不参与比对。
+   * 比对本次提交的真实姓名和手机号是否真正落库；头像只存本地，不参与比对。
+   * 日志不输出真实姓名和手机号原文，避免敏感信息进入客户端日志。
    */
   verifyProfileSaved(submitted: UpdateProfileParams, data: any) {
-    if (submitted.nickname && data.nickname !== submitted.nickname) {
-      console.error(
-        `[ProfileEdit] 资料回读不一致：昵称 提交=${submitted.nickname} 服务端=${data.nickname ?? 'null'}`
-      )
+    const checks: Array<{ label: string; submitted?: string; saved?: string | null }> = [
+      { label: '真实姓名', submitted: submitted.realName, saved: data.realName },
+      { label: '手机号', submitted: submitted.phone, saved: data.phone }
+    ]
+    const mismatched = checks
+      .filter(item => item.submitted && item.submitted !== item.saved)
+      .map(item => item.label)
+    if (mismatched.length > 0) {
+      console.error(`[ProfileEdit] 资料回读不一致：${mismatched.join('、')}`)
       return
     }
-    console.log('[ProfileEdit] 资料回读一致：', { nickname: data.nickname })
+    console.log('[ProfileEdit] 资料回读一致')
   },
 
   /** 按积分接口口径列出仍未完善的字段，避免只收到笼统的 400 提示。 */
@@ -182,10 +178,18 @@ Page({
   async onSave() {
     if (this.data.submitting) return
 
-    // 积分接口按姓名/手机号/性别/年龄 4 项判断资料是否完善，提前校验其中可手填的 3 项；
-    // 手机号未授权也允许保存，只影响积分领取，不阻断资料落库
+    // 积分接口按姓名/手机号/性别/年龄 4 项判断资料是否完善，本页要求这 4 项全部填写。
     if (!this.data.realName.trim()) {
       wx.showToast({ title: '请填写真实姓名', icon: 'none' })
+      return
+    }
+    const phone = this.data.phone.trim()
+    if (!phone) {
+      wx.showToast({ title: '请填写手机号', icon: 'none' })
+      return
+    }
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      wx.showToast({ title: '请填写正确的手机号', icon: 'none' })
       return
     }
     if (this.data.gender === null) {
@@ -207,8 +211,9 @@ Page({
     try {
       // 头像只存本地，提交时不再携带 avatar
       const payload: UpdateProfileParams = {
-        nickname: this.data.nickname.trim() || undefined,
         realName: this.data.realName.trim(),
+        // 手机号是完整可编辑字段，空值也应提交，确保用户清空后不会继续保留服务端旧号码
+        phone,
         age: Number(age),
         gender: this.data.gender
       }
@@ -221,6 +226,18 @@ Page({
       const latest = latestResult.data
       if (!latest) throw new Error('保存成功，但无法回读资料，请稍后重试')
 
+      // 同步本地身份缓存，返回「我的」页时先展示最新真实姓名和手机号，随后 onShow 再校准。
+      const app = getApp<IAppOption>()
+      const current = app.globalData.userInfo
+      if (current) {
+        app.setUserInfo({
+          ...current,
+          name: latest.realName || '',
+          nickname: latest.nickname || '',
+          phone: latest.phone || ''
+        })
+      }
+
       if (wx.getAccountInfoSync().miniProgram.envVersion !== 'release') {
         this.verifyProfileSaved(payload, latest)
       }
@@ -228,10 +245,8 @@ Page({
       const missing = this.getMissingProfileFields(latest)
       if (missing.length > 0) {
         console.warn('[ProfileEdit] 资料仍不完整，跳过积分领取:', missing)
-        // 必填项已在提交前校验，这里通常只剩未授权手机号
-        const onlyPhone = missing.length === 1 && missing[0] === '手机号'
         wx.showToast({
-          title: onlyPhone ? '资料已保存，授权手机号后可领积分' : `资料已保存，仍缺${missing.join('、')}`,
+          title: `资料已保存，仍缺${missing.join('、')}`,
           icon: 'none',
           duration: 2500
         })
