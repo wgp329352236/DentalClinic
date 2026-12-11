@@ -74,10 +74,35 @@ fun Route.pointsRoutes(pointsService: AdminPointsService) {
                 }
             }
 
+            // GET /api/admin/points/users - 按客户维度聚合的积分记录
+            requirePermission("points:view") {
+                get("/users") {
+                    val keyword = call.request.queryParameters["keyword"]
+                    val sourceType = call.request.queryParameters["sourceType"]
+                    val startDate = call.request.queryParameters["startDate"]
+                    val endDate = call.request.queryParameters["endDate"]
+                    val page = call.request.queryParameters["page"]?.toIntOrNull() ?: 1
+                    val pageSize = call.request.queryParameters["pageSize"]?.toIntOrNull() ?: 20
+
+                    val response = pointsService.getPointsUsers(
+                        keyword = keyword,
+                        sourceType = sourceType,
+                        startDate = startDate,
+                        endDate = endDate,
+                        page = page,
+                        pageSize = pageSize,
+                        scope = call.clinicScope()
+                    )
+
+                    call.ok(response)
+                }
+            }
+
             // GET /api/admin/points/records - Get points records with filters
             requirePermission("points:view") {
                 get("/records") {
                     val keyword = call.request.queryParameters["keyword"]
+                    val userId = call.request.queryParameters["userId"]?.toLongOrNull()
                     val sourceType = call.request.queryParameters["sourceType"]
                     val startDate = call.request.queryParameters["startDate"]
                     val endDate = call.request.queryParameters["endDate"]
@@ -86,6 +111,7 @@ fun Route.pointsRoutes(pointsService: AdminPointsService) {
 
                     val response = pointsService.getPointsRecords(
                         keyword = keyword,
+                        userId = userId,
                         sourceType = sourceType,
                         startDate = startDate,
                         endDate = endDate,

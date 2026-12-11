@@ -28,6 +28,11 @@ export async function deletePointsRule(id: number) {
 // 积分记录
 // ============================================================
 
+// 积分记录（按客户聚合，分页以客户为单位）
+export async function getPointsUsers(params?: any) {
+  return requestClient.get('/points/users', { params });
+}
+
 // 积分记录（分页）
 export async function getPointsRecords(params?: any) {
   return requestClient.get('/points/records', { params });

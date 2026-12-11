@@ -1,9 +1,13 @@
 <script lang="ts" setup>
+import { ref } from 'vue';
+
 import { Page } from '@vben/common-ui';
 import { formatDateTime } from '@vben/utils';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getPointsRecords } from '#/api/points';
+import { getPointsUsers } from '#/api/points';
+
+import PointsRecordsExpand from './records-expand.vue';
 
 // 来源中文化选项：value 与后端积分流水 source_type 口径一致
 const sourceOptions = [
@@ -23,6 +27,13 @@ const sourceOptions = [
   { label: '管理员调整', value: 'admin_adjust' },
   { label: '档案合并', value: 'merge' },
 ];
+
+// 展开明细与主表汇总用同一套筛选条件，筛选变化时通过 key 重新加载
+const activeFilters = ref<{
+  endDate?: string;
+  sourceType?: string;
+  startDate?: string;
+}>({});
 
 const [Grid] = useVbenVxeGrid({
   formOptions: {
@@ -57,7 +68,7 @@ const [Grid] = useVbenVxeGrid({
   },
   gridOptions: {
     columns: [
-      { field: 'id', title: 'ID', width: 80 },
+      { type: 'expand', width: 50, slots: { content: 'expand' } },
       {
         field: 'userName',
         title: '用户姓名',
@@ -71,40 +82,42 @@ const [Grid] = useVbenVxeGrid({
         width: 130,
         formatter: ({ cellValue }: { cellValue: string }) => cellValue || '-',
       },
+      { field: 'currentBalance', title: '当前积分余额', width: 120 },
       {
-        field: 'changeAmount',
-        title: '变动积分',
+        field: 'totalEarned',
+        title: '累计获得',
         width: 100,
-        slots: { default: 'change' },
-      },
-      { field: 'balanceAfter', title: '变动后余额', width: 110 },
-      { field: 'sourceLabel', title: '来源', width: 150 },
-      { field: 'description', title: '描述', minWidth: 160 },
-      {
-        field: 'expiresAt',
-        title: '过期时间',
-        minWidth: 170,
-        formatter: ({ cellValue }: { cellValue: string }) =>
-          formatDateTime(cellValue),
+        slots: { default: 'earned' },
       },
       {
-        field: 'createdAt',
-        title: '创建时间',
+        field: 'totalSpent',
+        title: '累计消耗',
+        width: 100,
+        slots: { default: 'spent' },
+      },
+      { field: 'recordCount', title: '流水条数', width: 100 },
+      {
+        field: 'lastChangeAt',
+        title: '最近变动',
         minWidth: 170,
         formatter: ({ cellValue }: { cellValue: string }) =>
-          formatDateTime(cellValue),
+          cellValue ? formatDateTime(cellValue) : '-',
       },
     ],
     height: 'auto',
+    rowConfig: { keyField: 'userId' },
     proxyConfig: {
       ajax: {
         query: async ({ page }: any, formValues: any) => {
           const [startDate, endDate] = formValues?.dateRange ?? [];
-          const res = await getPointsRecords({
+          const sourceType = formValues?.sourceType || undefined;
+          // 展开明细复用这组条件，保证汇总条数与明细一致
+          activeFilters.value = { startDate, endDate, sourceType };
+          const res = await getPointsUsers({
             page: page.currentPage,
             pageSize: page.pageSize,
             keyword: formValues?.keyword?.trim() || undefined,
-            sourceType: formValues?.sourceType || undefined,
+            sourceType,
             startDate,
             endDate,
           });
@@ -121,12 +134,26 @@ const [Grid] = useVbenVxeGrid({
 <template>
   <Page auto-content-height>
     <Grid table-title="积分记录">
-      <template #change="{ row }">
-        <span
-          :class="row.changeAmount >= 0 ? 'text-green-600' : 'text-red-500'"
-        >
-          {{ row.changeAmount >= 0 ? '+' : '' }}{{ row.changeAmount }}
+      <template #earned="{ row }">
+        <span v-if="row.totalEarned > 0" class="text-green-600">
+          +{{ row.totalEarned }}
         </span>
+        <span v-else class="text-gray-400">0</span>
+      </template>
+      <template #spent="{ row }">
+        <span v-if="row.totalSpent > 0" class="text-red-500">
+          -{{ row.totalSpent }}
+        </span>
+        <span v-else class="text-gray-400">0</span>
+      </template>
+      <template #expand="{ row }">
+        <PointsRecordsExpand
+          :key="`${row.userId}-${activeFilters.sourceType}-${activeFilters.startDate}-${activeFilters.endDate}`"
+          :user-id="row.userId"
+          :source-type="activeFilters.sourceType"
+          :start-date="activeFilters.startDate"
+          :end-date="activeFilters.endDate"
+        />
       </template>
     </Grid>
   </Page>

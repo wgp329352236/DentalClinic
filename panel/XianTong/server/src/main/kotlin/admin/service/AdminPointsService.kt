@@ -10,20 +10,32 @@ import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.security.PhoneCipherService
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.case
+import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.countDistinct
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
+import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.sum
+import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.r2dbc.andWhere
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 import java.time.LocalDateTime
@@ -268,12 +280,55 @@ class AdminPointsService : BaseService() {
         return userQuery.toList().map { it[Users.id] }
     }
 
+    /** 客户显示名：真实姓名优先，缺省回退昵称。 */
+    private fun resolveUserName(user: ResultRow?): String? =
+        user?.get(Users.realName)?.takeIf { it.isNotBlank() }
+            ?: user?.get(Users.nickname)?.takeIf { it.isNotBlank() }
+
     /**
-     * Get points records with filters.
+     * 构造积分流水筛选条件。
      *
-     * @param keyword 用户姓名/手机号/用户ID 关键字
+     * 关键字无命中时返回 null，调用方直接返回空结果；userId 精确查（展开明细）优先于关键字。
+     * 汇总与明细共用同一套条件，保证「汇总条数」与「展开后条数」一致。
      */
-    suspend fun getPointsRecords(
+    private suspend fun buildRecordConditions(
+        userId: Long?,
+        keyword: String?,
+        sourceType: String?,
+        startDate: String?,
+        endDate: String?,
+        scopedUserIds: List<Long>?
+    ): List<Op<Boolean>>? {
+        val conditions = mutableListOf<Op<Boolean>>()
+        if (userId != null) {
+            conditions += PointsRecords.userId eq userId
+        } else {
+            val trimmedKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
+            if (trimmedKeyword != null) {
+                val matchedUserIds = findUserIdsByKeyword(trimmedKeyword, scopedUserIds)
+                if (matchedUserIds.isEmpty()) return null
+                conditions += PointsRecords.userId inList matchedUserIds
+            } else if (scopedUserIds != null) {
+                conditions += PointsRecords.userId inList scopedUserIds
+            }
+        }
+        if (sourceType != null) conditions += PointsRecords.sourceType eq sourceType
+        if (startDate != null) {
+            conditions += PointsRecords.createdAt greaterEq parseDateFilter(startDate, endOfDay = false)
+        }
+        if (endDate != null) {
+            conditions += PointsRecords.createdAt lessEq parseDateFilter(endDate, endOfDay = true)
+        }
+        return conditions
+    }
+
+    /**
+     * 按客户维度聚合积分流水（管理端积分记录主表）。
+     *
+     * 口径与筛选同源：来源/时间条件同时作用于累计获得、累计消耗、流水条数与最近变动时间；
+     * 当前积分余额取 user_points_summary 的全量余额，不受筛选影响。
+     */
+    suspend fun getPointsUsers(
         keyword: String?,
         sourceType: String?,
         startDate: String?,
@@ -281,43 +336,108 @@ class AdminPointsService : BaseService() {
         page: Int,
         pageSize: Int,
         scope: ClinicScope
-    ): PointsRecordsResponse = dbQuery {
-        if (scope.isEmpty) {
-            return@dbQuery PointsRecordsResponse(emptyList(), 0, page, pageSize)
-        }
+    ): PointsUsersResponse = dbQuery {
+        val empty = PointsUsersResponse(emptyList(), 0, page, pageSize)
+        if (scope.isEmpty) return@dbQuery empty
 
         // 受限账号先收敛到授权门店客户；关键字结果再与此范围取交集，避免越权看到其他门店客户流水
         val scopedUserIds: List<Long>? = if (scope.all) null else restrictedScopedUserIds(scope)
-        if (scopedUserIds != null && scopedUserIds.isEmpty()) {
-            return@dbQuery PointsRecordsResponse(emptyList(), 0, page, pageSize)
+        if (scopedUserIds != null && scopedUserIds.isEmpty()) return@dbQuery empty
+
+        val conditions = buildRecordConditions(null, keyword, sourceType, startDate, endDate, scopedUserIds)
+            ?: return@dbQuery empty
+        val condition = conditions.reduceOrNull { acc, op -> acc and op } ?: Op.TRUE
+
+        val earned = case()
+            .When(PointsRecords.changeAmount greater 0, PointsRecords.changeAmount)
+            .Else(0)
+            .sum()
+        val spent = case()
+            .When(PointsRecords.changeAmount less 0, PointsRecords.changeAmount * -1)
+            .Else(0)
+            .sum()
+        val recordCount = PointsRecords.id.count()
+        val lastChangeAt = PointsRecords.createdAt.max()
+        val distinctUsers = PointsRecords.userId.countDistinct()
+
+        val total = PointsRecords
+            .select(distinctUsers)
+            .where(condition)
+            .firstOrNull()?.get(distinctUsers) ?: 0L
+        if (total == 0L) return@dbQuery empty
+
+        val rows = PointsRecords
+            .select(PointsRecords.userId, earned, spent, recordCount, lastChangeAt)
+            .where(condition)
+            .groupBy(PointsRecords.userId)
+            .orderBy(lastChangeAt, SortOrder.DESC)
+            .limit(pageSize)
+            .offset((page - 1).toLong())
+            .toList()
+        if (rows.isEmpty()) {
+            return@dbQuery PointsUsersResponse(emptyList(), total, page, pageSize)
         }
+
+        val userIds = rows.map { it[PointsRecords.userId] }
+        val usersById = Users.selectAll()
+            .where { Users.id inList userIds }
+            .toList()
+            .associateBy { it[Users.id] }
+        val balances = UserPointsSummary.selectAll()
+            .where { UserPointsSummary.userId inList userIds }
+            .toList()
+            .associate { it[UserPointsSummary.userId] to it[UserPointsSummary.totalBalance] }
+
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+        val items = rows.map { row ->
+            val userId = row[PointsRecords.userId]
+            val user = usersById[userId]
+            PointsUserSummaryDto(
+                userId = userId,
+                userName = resolveUserName(user),
+                userPhone = PhoneCipherService.readPhone(
+                    user?.get(Users.phoneCipher),
+                    user?.get(Users.phone)
+                ),
+                currentBalance = balances[userId] ?: 0,
+                totalEarned = row[earned] ?: 0,
+                totalSpent = row[spent] ?: 0,
+                recordCount = row[recordCount] ?: 0L,
+                lastChangeAt = row[lastChangeAt]?.format(formatter) ?: ""
+            )
+        }
+
+        PointsUsersResponse(list = items, total = total, page = page, pageSize = pageSize)
+    }
+
+    /**
+     * Get points records with filters.
+     *
+     * @param userId 指定客户（展开明细用），传入时忽略关键字
+     * @param keyword 用户姓名/手机号/用户ID 关键字
+     */
+    suspend fun getPointsRecords(
+        keyword: String?,
+        userId: Long?,
+        sourceType: String?,
+        startDate: String?,
+        endDate: String?,
+        page: Int,
+        pageSize: Int,
+        scope: ClinicScope
+    ): PointsRecordsResponse = dbQuery {
+        val empty = PointsRecordsResponse(emptyList(), 0, page, pageSize)
+        if (scope.isEmpty) return@dbQuery empty
+        if (userId != null) requireUserInScope(userId, scope)
+
+        val scopedUserIds: List<Long>? = if (scope.all) null else restrictedScopedUserIds(scope)
+        if (scopedUserIds != null && scopedUserIds.isEmpty()) return@dbQuery empty
+
+        val conditions = buildRecordConditions(userId, keyword, sourceType, startDate, endDate, scopedUserIds)
+            ?: return@dbQuery empty
 
         var query = PointsRecords.selectAll()
-
-        val trimmedKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
-        if (trimmedKeyword != null) {
-            val matchedUserIds = findUserIdsByKeyword(trimmedKeyword, scopedUserIds)
-            if (matchedUserIds.isEmpty()) {
-                return@dbQuery PointsRecordsResponse(emptyList(), 0, page, pageSize)
-            }
-            query = query.andWhere { PointsRecords.userId inList matchedUserIds }
-        } else if (scopedUserIds != null) {
-            query = query.andWhere { PointsRecords.userId inList scopedUserIds }
-        }
-
-        if (sourceType != null) {
-            query = query.andWhere { PointsRecords.sourceType eq sourceType }
-        }
-
-        if (startDate != null) {
-            val startDateTime = parseDateFilter(startDate, endOfDay = false)
-            query = query.andWhere { PointsRecords.createdAt greaterEq startDateTime }
-        }
-
-        if (endDate != null) {
-            val endDateTime = parseDateFilter(endDate, endOfDay = true)
-            query = query.andWhere { PointsRecords.createdAt lessEq endDateTime }
-        }
+        conditions.forEach { condition -> query = query.andWhere { condition } }
 
         val total = query.count()
 
@@ -343,8 +463,7 @@ class AdminPointsService : BaseService() {
             PointsRecordAdminDto(
                 id = row[PointsRecords.id],
                 userId = row[PointsRecords.userId],
-                userName = user?.get(Users.realName)?.takeIf { it.isNotBlank() }
-                    ?: user?.get(Users.nickname)?.takeIf { it.isNotBlank() },
+                userName = resolveUserName(user),
                 userPhone = PhoneCipherService.readPhone(
                     user?.get(Users.phoneCipher),
                     user?.get(Users.phone)
@@ -438,6 +557,28 @@ data class PointsRecordAdminDto(
 @Serializable
 data class PointsRecordsResponse(
     val list: List<PointsRecordAdminDto>,
+    val total: Long,
+    val page: Int,
+    val pageSize: Int
+)
+
+/** 积分记录主表：一个客户一行，汇总口径受同一套筛选条件约束。 */
+@Serializable
+data class PointsUserSummaryDto(
+    val userId: Long,
+    val userName: String?,
+    val userPhone: String?,
+    /** 全量积分余额（不受来源/时间筛选影响） */
+    val currentBalance: Int,
+    val totalEarned: Int,
+    val totalSpent: Int,
+    val recordCount: Long,
+    val lastChangeAt: String
+)
+
+@Serializable
+data class PointsUsersResponse(
+    val list: List<PointsUserSummaryDto>,
     val total: Long,
     val page: Int,
     val pageSize: Int
