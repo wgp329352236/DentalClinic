@@ -11,34 +11,6 @@ import java.math.RoundingMode
  */
 internal object ConsumptionDeductCalculator {
 
-    /** 根据积分余额、请求积分、兑换比例与最高抵扣比例计算本笔积分抵扣。 */
-    fun calculatePointsDeduction(
-        payable: BigDecimal,
-        requestedPoints: Int,
-        availablePoints: Int,
-        pointsPerYuan: Int,
-        maxRatioPercent: Int
-    ): PointsDeductionResult {
-        if (requestedPoints <= 0 || availablePoints <= 0 || pointsPerYuan <= 0 || payable <= BigDecimal.ZERO) {
-            return PointsDeductionResult(0, BigDecimal.ZERO)
-        }
-
-        val ratio = BigDecimal(maxRatioPercent.coerceIn(0, 100))
-        val maxPointsByRatio = payable
-            .multiply(ratio)
-            .multiply(BigDecimal(pointsPerYuan))
-            .divide(BigDecimal(100), 0, RoundingMode.DOWN)
-            .toInt()
-
-        val pointsUsed = minOf(requestedPoints, availablePoints, maxPointsByRatio)
-        if (pointsUsed <= 0) return PointsDeductionResult(0, BigDecimal.ZERO)
-
-        val deductAmount = BigDecimal(pointsUsed)
-            .divide(BigDecimal(pointsPerYuan), 2, RoundingMode.DOWN)
-            .moneyDown()
-        return PointsDeductionResult(pointsUsed, deductAmount)
-    }
-
     /** 赠送余额最多可抵扣的金额：应付基数 × 赠送余额最高抵扣比例。 */
     fun calculateGiftDeductCap(payable: BigDecimal, maxRatioPercent: Int): BigDecimal {
         if (payable <= BigDecimal.ZERO || maxRatioPercent <= 0) return BigDecimal.ZERO
@@ -101,11 +73,6 @@ internal object ConsumptionDeductCalculator {
         )
     }
 }
-
-internal data class PointsDeductionResult(
-    val pointsUsed: Int,
-    val deductAmount: BigDecimal
-)
 
 internal data class WalletPaymentSplit(
     val principalUsed: BigDecimal,

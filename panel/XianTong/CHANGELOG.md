@@ -4,6 +4,26 @@
 
 ## 2026-12-13
 
+### 积分抵现金流程下线，积分仅保留消费返积分与权益（Base + 管理端 + 小程序）
+
+- **改了什么**：
+  1. 消费录入不再接受 `usePoints`：移除 `ConsumptionDeductCalculator.calculatePointsDeduction`、`PointsDeductConfig` 及 `POST /api/admin/consumptions` 的积分数量校验；`ConsumptionSettlementDto` 移除 `pointsPerYuan` / `pointsMaxRatioPercent`，`pointsUsed` / `pointsDeduct` 降级为兼容历史记录的只读字段，新消费固定为 0。
+  2. 启动播种 `seedPointsDeductConfigs` 改为 `seedConsumptionAndReferralConfigs`：自动清理 `points.deduct_enabled`、`points.deduct_points_per_yuan`、`points.deduct_max_ratio_percent` 三条废弃配置，只保留赠送余额抵扣比例与推荐活动参数。
+  3. `consumption_record` 的 `points_used` / `points_deduct` 列保留，仅用于历史记录查询与撤销回滚，撤销逻辑仍按原值返还。
+  4. 管理端：消费录入移除「积分抵扣」输入；列表移除积分抵扣列；详情/结算弹窗仅在历史记录有值时展示「历史积分抵扣」。
+  5. 小程序：积分规则页移除积分抵扣说明，mock 流水删除抵扣记录，历史流水来源文案改为「历史积分抵扣」。
+  6. 同步更新《支付抵扣流程与配置》《管理端-测试文档》中的抵扣链路、配置项与测试用例。
+- **原因**：业务调整，积分不再抵扣现金，只用于消费返积分与积分权益。移除兑换汇率与单笔上限配置后，结算链路只保留会员折扣、优惠券、赠送余额与本金/微信支付，减少资损口径与对账复杂度。
+- **影响范围**：新消费不再扣积分抵现；老客户历史消费记录仍可正常查看与撤销回滚。后端编译、管理端类型检查与线上部署验证均通过。
+
+### 新增 lefthook 提交前检查（Base）
+
+- **改了什么**：根目录 [lefthook.yml](file:///Users/wgp/Desktop/DentalClinic/lefthook.yml) 配置 pre-commit：Vue 单文件执行 oxfmt + oxlint + eslint + stylelint，JS/TS 执行 oxfmt + oxlint + eslint，样式执行 oxfmt + stylelint，Markdown 执行 oxfmt，均可 `stage_fixed` 自动修复并重新暂存；后端 Kotlin 编译耗时较长，不在提交阶段执行。
+- **原因**：统一提交前格式化与静态检查口径，避免各端提交风格漂移；后端编译留给手动验证或 CI。
+- **影响范围**：仅本地开发提交阶段；`LEFTHOOK=0` 或 `git commit --no-verify` 可临时跳过。本次 `goods-modal.vue` 已按 oxfmt 规则格式化。
+
+## 2026-12-13
+
 ### 管理端新增积分商城商品配置与核销台（Base + 管理端）
 
 - **改了什么**：
@@ -776,7 +796,7 @@
 
 #### M-1. common/wx 三件套与 mock 降级机制
 
-- **改了什么**：新增 `common/wx/WechatConfig.kt`（104 行，配置解析单一事实源）、`WechatMiniClient.kt`（249 行，code2session、getPhoneNumber、access_token 进程内缓存）、`WechatPayClient.kt`（449 行，JSAPI 统一下单、V3  Authorization 签名、平台证书/回调解密验签）。
+- **改了什么**：新增 `common/wx/WechatConfig.kt`（104 行，配置解析单一事实源）、`WechatMiniClient.kt`（249 行，code2session、getPhoneNumber、access_token 进程内缓存）、`WechatPayClient.kt`（449 行，JSAPI 统一下单、V3 Authorization 签名、平台证书/回调解密验签）。
 - **原因**：此前微信登录与支付全部是硬编码 mock，无法上线。三端配置统一走 `WechatConfig`，取值优先级为**环境变量 > application.yaml > 空串**；appId/appSecret 任一缺失则登录回落 `mock_openid`，支付任一项缺失则充值下单直接模拟支付成功——保证无凭证的本地环境仍可全链路联调，缺失时启动日志打 WARN 明示。
 - **影响范围**：`WechatMiniClient` 的 access_token 用进程内缓存（带过期时间），单实例部署够用；**多实例部署需迁 Redis**，否则各实例各自刷新会撞微信接口频控。`WechatPayClient` 私钥支持 PEM 文本或 `privateKeyPath` 文件两种注入方式。
 

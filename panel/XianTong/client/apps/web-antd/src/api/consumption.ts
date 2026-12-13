@@ -22,19 +22,19 @@ export async function createConsumption(data: any) {
 /**
  * 撤销一笔已结算的消费。
  *
- * 后端在同一事务内反向回滚：退还本金/赠送余额、返还积分抵扣、扣回消费积分与推荐奖励、
+ * 后端在同一事务内反向回滚：退还本金/赠送余额、返还历史积分抵扣、扣回消费积分与推荐奖励、
  * 恢复优惠券、预约从「已完成」退回「已确认」、递减累计消费。
  */
 export async function revokeConsumption(id: number) {
   return requestClient.post<{
-    recordId: number;
-    refundedPrincipal: number;
-    refundedBonus: number;
-    pointsReturned: number;
-    pointsDeducted: number;
-    referralPointsRevoked: number;
-    referralBonusRevoked: number;
-    couponRestored: boolean;
     appointmentRestored: boolean;
+    couponRestored: boolean;
+    pointsDeducted: number;
+    pointsReturned: number;
+    recordId: number;
+    referralBonusRevoked: number;
+    referralPointsRevoked: number;
+    refundedBonus: number;
+    refundedPrincipal: number;
   }>(`/consumptions/${id}/revoke`);
 }

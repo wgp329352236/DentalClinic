@@ -57,8 +57,8 @@ const [Modal, modalApi] = useVbenModal({
         <span class="opacity-60">应付金额：</span>
         ￥{{ record.amount ?? 0 }}
       </div>
-      <div>
-        <span class="opacity-60">积分抵扣：</span>
+      <div v-if="(record.pointsDeduct ?? 0) > 0">
+        <span class="opacity-60">历史积分抵扣：</span>
         -￥{{ record.pointsDeduct ?? 0 }}（{{ record.pointsUsed ?? 0 }} 分）
       </div>
       <div>

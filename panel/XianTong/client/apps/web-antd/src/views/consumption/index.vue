@@ -90,12 +90,6 @@ const [Grid, gridApi] = useVbenVxeGrid({
         width: 90,
         slots: { default: 'deduction' },
       },
-      {
-        field: 'pointsDeduct',
-        title: '积分抵扣',
-        width: 95,
-        slots: { default: 'deduction' },
-      },
       { field: 'payAmount', title: '实付', width: 90 },
       { field: 'balanceUsed', title: '余额合计', width: 100 },
       { field: 'bonusUsed', title: '赠送余额支付', width: 115 },
@@ -117,7 +111,8 @@ const [Grid, gridApi] = useVbenVxeGrid({
         field: 'createdAt',
         title: '消费时间',
         minWidth: 170,
-        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          formatDateTime(cellValue),
       },
       {
         field: 'action',

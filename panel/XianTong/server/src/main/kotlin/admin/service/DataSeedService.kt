@@ -4,11 +4,12 @@ import com.dentalclinic.admin.entity.*
 import com.dentalclinic.common.config.DBConfig
 import com.dentalclinic.common.config.GiftDeductConfig
 import com.dentalclinic.common.config.GlobalConfig
-import com.dentalclinic.common.config.PointsDeductConfig
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
@@ -38,7 +39,7 @@ object DataSeedService {
             seedPointsGoods()
             seedAppointmentConfigs()
             seedReferralActivityConfigs()
-            seedPointsDeductConfigs()
+            seedConsumptionAndReferralConfigs()
             seedMessageTemplates()
             seedBannerActivities()
             seedDemoContent()
@@ -391,14 +392,28 @@ object DataSeedService {
     }
 
     /**
-     * 播种积分抵扣诊疗费配置（需求 3.4.2）。
+     * 播种消费抵扣与推荐活动配置。
      *
-     * 把「是否启用 / 多少积分抵 1 元 / 单笔最高抵扣比例 / 赠送余额最高抵扣比例」落到
-     * admin_system_config，管理端「系统设置 → 系统配置」可直接改。默认按需求值：
-     * 100 积分抵 1 元、积分单笔最高抵 10%、赠送余额单笔最高抵 10%。
+     * 积分抵现金流程已删除，积分只用于消费返积分和积分权益。本方法同时清理旧版本
+     * 遗留的积分抵扣配置，避免管理端继续展示已经无效的开关与比例。
+     *
+     * 当前配置包括赠送余额最高抵扣比例和推荐活动奖励参数，管理端
+     * 「系统设置 → 系统配置」可直接改。
      * 幂等：按 configKey 判重，已存在则跳过（不覆盖管理端调过的值）。
      */
-    private suspend fun seedPointsDeductConfigs() {
+    private suspend fun seedConsumptionAndReferralConfigs() {
+        val deprecatedKeys = listOf(
+            "points.deduct_enabled",
+            "points.deduct_points_per_yuan",
+            "points.deduct_max_ratio_percent"
+        )
+        val removed = AdminSystemConfigs.deleteWhere {
+            AdminSystemConfigs.configKey inList deprecatedKeys
+        }
+        if (removed > 0) {
+            logger.info("[DataSeed]: 已删除 $removed 条废弃的积分抵现金配置")
+        }
+
         data class Cfg(
             val key: String,
             val value: String,
@@ -408,23 +423,6 @@ object DataSeedService {
             val maxValue: Int? = null
         )
         val seeds = listOf(
-            Cfg(
-                key = PointsDeductConfig.KEY_ENABLED,
-                value = "1",
-                desc = "是否启用积分抵扣诊疗费（1=启用，0=关闭）"
-            ),
-            Cfg(
-                key = PointsDeductConfig.KEY_POINTS_PER_YUAN,
-                value = "100",
-                desc = "积分抵扣汇率：多少积分抵 1 元（默认 100，即 1 积分抵 0.01 元）",
-                minValue = 1
-            ),
-            Cfg(
-                key = PointsDeductConfig.KEY_MAX_RATIO_PERCENT,
-                value = "10",
-                desc = "单笔积分最高抵扣应付金额的比例（%，默认 10）",
-                maxValue = 100
-            ),
             Cfg(
                 key = GiftDeductConfig.KEY_MAX_RATIO_PERCENT,
                 value = "10",
@@ -455,24 +453,15 @@ object DataSeedService {
                 .toList()
                 .singleOrNull()
             if (existing != null) {
-                val upgradeOldDefault = seed.key == PointsDeductConfig.KEY_MAX_RATIO_PERCENT &&
-                    existing[AdminSystemConfigs.configValue] == "20" &&
-                    existing[AdminSystemConfigs.updatedBy].isNullOrBlank()
                 val metadataChanged = existing[AdminSystemConfigs.description] != seed.desc ||
                     existing[AdminSystemConfigs.minValue] != seed.minValue ||
                     existing[AdminSystemConfigs.maxValue] != seed.maxValue
-                if (upgradeOldDefault || metadataChanged) {
+                if (metadataChanged) {
                     AdminSystemConfigs.update({ AdminSystemConfigs.configKey eq seed.key }) {
-                        if (upgradeOldDefault) it[configValue] = seed.value
                         it[description] = seed.desc
                         it[minValue] = seed.minValue
                         it[maxValue] = seed.maxValue
                     }
-                }
-                // 旧版本把积分抵扣默认值播成 20%。仅升级仍保持原始默认值、未被管理端编辑的配置，
-                // 避免覆盖管理员主动设置的比例。
-                if (upgradeOldDefault) {
-                    logger.info("[DataSeed]: 升级积分抵扣默认上限为 ${seed.value}%")
                 }
                 continue
             }
@@ -485,7 +474,7 @@ object DataSeedService {
                 it[minValue] = seed.minValue
                 it[maxValue] = seed.maxValue
             }
-            logger.info("[DataSeed]: Created points deduct config: ${seed.key} = ${seed.value}")
+            logger.info("[DataSeed]: Created consumption/referral config: ${seed.key} = ${seed.value}")
         }
     }
 

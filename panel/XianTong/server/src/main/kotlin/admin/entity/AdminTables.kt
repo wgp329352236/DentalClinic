@@ -642,8 +642,8 @@ object ConsumptionRecords : Table("consumption_record") {
     val paidAt = datetime("paid_at").nullable() // 微信尾款支付完成时间
     val payAmount = decimal("pay_amount", 12, 2).default(0.0.toBigDecimal()) // 实付金额
     val pointsEarned = integer("points_earned").default(0) // 获得积分
-    val pointsUsed = integer("points_used").default(0) // 本次抵扣消耗的积分（需求 3.4.2）
-    val pointsDeduct = decimal("points_deduct", 12, 2).default(0.0.toBigDecimal()) // 积分抵扣的金额（元）
+    val pointsUsed = integer("points_used").default(0) // 历史积分抵扣消耗积分；新消费固定为0
+    val pointsDeduct = decimal("points_deduct", 12, 2).default(0.0.toBigDecimal()) // 历史积分抵扣金额；新消费固定为0
     val status = varchar("status", 20).default("success") // success/refunded
     val operatorName = varchar("operator_name", 50).nullable() // 录入操作员（管理端账号）
     val description = text("description").nullable() // 消费说明
