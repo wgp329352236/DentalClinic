@@ -1,42 +1,42 @@
-# EXAMPLE USAGE:
+# Pre-commit 检查：只处理本次暂存的改动，可自动修复的会修好并重新暂存（stage_fixed），
+# 修不了的问题才阻断提交。后端 Kotlin 编译（gradle）耗时较长，不在提交阶段执行，
+# 留给 CI 或手动编译验证。
 #
-#   Refer for explanation to following link:
-#   https://lefthook.dev/configuration/
-#
-# pre-push:
-#   jobs:
-#     - name: packages audit
-#       tags:
-#         - frontend
-#         - security
-#       run: yarn audit
-#
-#     - name: gems audit
-#       tags:
-#         - backend
-#         - security
-#       run: bundle audit
-#
-# pre-commit:
-#   parallel: true
-#   jobs:
-#     - run: yarn eslint {staged_files}
-#       glob: "*.{js,ts,jsx,tsx}"
-#
-#     - name: rubocop
-#       glob: "*.rb"
-#       exclude:
-#         - config/application.rb
-#         - config/routes.rb
-#       run: bundle exec rubocop --force-exclusion -- {all_files}
-#
-#     - name: govet
-#       files: git ls-files -m
-#       glob: "*.go"
-#       run: go vet -- {files}
-#
-#     - script: "hello.js"
-#       runner: node
-#
-#     - script: "hello.go"
-#       runner: go run
+# 本地调试可用的环境变量：
+#   LEFTHOOK=0        跳过全部钩子（git commit --no-verify 亦等效）
+#   LEFTHOOK_VERBOSE=1 输出详细日志
+pre-commit:
+  parallel: true
+  jobs:
+    # 管理端/网站前端 Vue 单文件：格式化 + JS/TS 检查 + 样式检查
+    - name: client-vue
+      root: panel/XianTong/client
+      glob: '**/*.vue'
+      run: pnpm exec oxfmt {staged_files} && pnpm exec oxlint --fix --no-error-on-unmatched-pattern {staged_files} && pnpm exec eslint --cache --fix {staged_files} && pnpm exec stylelint --fix --allow-empty-input {staged_files}
+      stage_fixed: true
+
+    # 管理端/网站前端脚本：格式化 + JS/TS 检查
+    - name: client-script
+      root: panel/XianTong/client
+      glob: '**/*.{js,jsx,ts,tsx}'
+      run: pnpm exec oxfmt {staged_files} && pnpm exec oxlint --fix --no-error-on-unmatched-pattern {staged_files} && pnpm exec eslint --cache --fix {staged_files}
+      stage_fixed: true
+
+    # 管理端/网站前端样式（Vue 单文件内的样式由 client-vue 处理，这里避免重复改写同一文件）
+    - name: client-style
+      root: panel/XianTong/client
+      glob: '**/*.{css,less,scss}'
+      run: pnpm exec oxfmt {staged_files} && pnpm exec stylelint --fix --allow-empty-input {staged_files}
+      stage_fixed: true
+
+    # 全仓库 Markdown（含 doc/ 与根目录 README），复用前端 oxfmt 配置
+    - name: markdown
+      glob: '**/*.md'
+      run: panel/XianTong/client/node_modules/.bin/oxfmt -c panel/XianTong/client/oxfmt.config.ts {staged_files}
+      stage_fixed: true
+
+    # 小程序：改动任意小程序文件时全量跑一次 TS 类型检查（tsc --noEmit）
+    - name: miniprogram-typecheck
+      root: app/XianTong
+      glob: 'miniprogram/**/*.{ts,json,wxml,scss}'
+      run: npm run typecheck

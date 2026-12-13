@@ -55,7 +55,10 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'name',
       label: '商品名称',
       rules: 'required',
-      componentProps: { maxlength: 100, placeholder: '如：口腔检查 / 电动牙刷' },
+      componentProps: {
+        maxlength: 100,
+        placeholder: '如：口腔检查 / 电动牙刷',
+      },
     },
     {
       component: 'Select',
