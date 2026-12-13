@@ -399,7 +399,6 @@ const pointsRecords: MockPointsRecord[] = [
   { id: 8, changeAmount: 100, sourceType: '推荐奖励', description: '推荐好友王**首诊消费', expiresAt: dateOffset(365), createdAt: datetimeAt(-12, '18:00:00') },
   { id: 9, changeAmount: 20, sourceType: '完善资料', description: '完善个人资料奖励', expiresAt: dateOffset(365), createdAt: datetimeAt(-90, '20:15:00') },
   { id: 10, changeAmount: 2, sourceType: '签到积分', description: '每日签到', expiresAt: dateOffset(365), createdAt: datetimeAt(-1, '08:05:00') },
-  { id: 11, changeAmount: -100, sourceType: '积分抵扣', description: '抵扣诊疗费1.00元', expiresAt: '', createdAt: datetimeAt(-25, '15:20:00') },
   { id: 12, changeAmount: -500, sourceType: '积分兑换', description: '兑换超声波洁牙券', expiresAt: '', createdAt: datetimeAt(-8, '20:30:00') },
   { id: 13, changeAmount: -400, sourceType: '积分兑换', description: '兑换儿童涂氟券', expiresAt: '', createdAt: datetimeAt(-40, '19:10:00') }
 ]
