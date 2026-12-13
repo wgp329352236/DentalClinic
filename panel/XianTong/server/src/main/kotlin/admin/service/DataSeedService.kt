@@ -807,7 +807,7 @@ object DataSeedService {
             // 积分
             Triple("points:view", "查看积分", "points"),
             Triple("points:manage", "管理积分", "points"),
-            // 积分商城核销台
+            // 积分商城核销台（商品配置复用 points:view/points:manage，见 route 注释）
             Triple("points_mall:redeem", "积分商城核销", "points"),
             // 推荐活动
             Triple("referral:view", "查看推荐活动", "referral"),
@@ -948,6 +948,7 @@ object DataSeedService {
         ensureMenu(customerOpsDirId, "充值档位", "menu", "/customer-ops/recharge-tier", "/member/tier", "recharge_tier:list", "lucide:layers", 6)
         ensureMenu(customerOpsDirId, "会员等级", "menu", "/customer-ops/member-level", "/member/level", "member_level:list", "lucide:crown", 7)
         ensureMenu(customerOpsDirId, "充值流水", "menu", "/customer-ops/recharge-records", "/recharge/records", "recharge:list", "lucide:credit-card", 8)
+        ensureMenu(customerOpsDirId, "积分商城", "menu", "/customer-ops/points-mall", "/points/mall/index", "points:view", "lucide:shopping-bag", 9)
 
         // 优惠券管理
         val couponDirId = ensureMenu(
@@ -1078,6 +1079,7 @@ object DataSeedService {
             "/clinic-ops", "/clinic-ops/clinic", "/clinic-ops/department", "/clinic-ops/doctor", "/clinic-ops/schedule", "/clinic-ops/appointment", "/clinic-ops/appointment-board",
             "/customer-ops", "/customer-ops/customer", "/customer-ops/customer-tags", "/customer-ops/points-rules", "/customer-ops/points-records",
             "/customer-ops/consumption", "/customer-ops/recharge-tier", "/customer-ops/member-level", "/customer-ops/recharge-records",
+            "/customer-ops/points-mall",
             "/coupon", "/coupon/index", "/coupon/record", "/coupon/statistics",
             "/referral", "/referral/index", "/referral/reward",
             "/content", "/content/activity", "/content/banner", "/content/notice",

@@ -37,3 +37,42 @@ export async function getPointsUsers(params?: any) {
 export async function getPointsRecords(params?: any) {
   return requestClient.get('/points/records', { params });
 }
+
+// ============================================================
+// 积分商城（商品配置 + 核销台）
+// ============================================================
+
+// 商品列表（含下架商品）
+export async function getMallGoods(params?: any) {
+  return requestClient.get('/points-mall/goods', { params });
+}
+
+// 新增商品
+export async function createMallGoods(data: any) {
+  return requestClient.post('/points-mall/goods', data);
+}
+
+// 编辑商品
+export async function updateMallGoods(id: number, data: any) {
+  return requestClient.put(`/points-mall/goods/${id}`, data);
+}
+
+// 快捷上下架
+export async function updateMallGoodsStatus(id: number, status: number) {
+  return requestClient.put(`/points-mall/goods/${id}/status`, { status });
+}
+
+// 删除商品（已被兑换订单引用时后端返回 409，应改为下架）
+export async function deleteMallGoods(id: number) {
+  return requestClient.delete(`/points-mall/goods/${id}`);
+}
+
+// 待核销兑换订单（分页）
+export async function getMallPendingOrders(params?: any) {
+  return requestClient.get('/points-mall/pending-orders', { params });
+}
+
+// 核销兑换订单
+export async function redeemMallOrder(redeemCode: string) {
+  return requestClient.post('/points-mall/redeem', { redeemCode });
+}
