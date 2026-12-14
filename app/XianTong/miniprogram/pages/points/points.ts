@@ -34,7 +34,6 @@ const SOURCE_META: Record<string, { name: string; icon: string }> = {
   checkin: { name: '每日签到', icon: '📅' },
   profile_complete: { name: '完善资料', icon: '📝' },
   points_exchange: { name: '积分兑换', icon: '🎁' },
-  points_deduct: { name: '历史积分抵扣', icon: '🧾' },
   admin_adjust: { name: '系统调整', icon: '⚙️' },
   points_expired: { name: '积分过期', icon: '⏳' }
 }

@@ -48,8 +48,6 @@ export interface ConsumptionDetail {
   bonusUsed?: number
   wechatPaid: number
   pointsEarned: number
-  pointsUsed?: number
-  pointsDeduct?: number
   description?: string
   createdAt: string
 }

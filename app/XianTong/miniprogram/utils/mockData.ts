@@ -838,8 +838,6 @@ interface MockConsumptionRecord {
   balanceUsed: number
   wechatPaid: number
   pointsEarned: number
-  pointsUsed: number
-  pointsDeduct: number
   description: string
   clinicName: string
   appointmentDate: string
@@ -857,8 +855,6 @@ const consumptionRecords: MockConsumptionRecord[] = [
       balanceUsed: detail.balanceUsed,
       wechatPaid: detail.wechatPaid,
       pointsEarned: detail.pointsEarned,
-      pointsUsed: 0,
-      pointsDeduct: 0,
       description: detail.description || record.departmentName || '',
       clinicName: record.clinicName,
       appointmentDate: record.appointmentDate,
@@ -867,10 +863,10 @@ const consumptionRecords: MockConsumptionRecord[] = [
       createdAt: detail.createdAt
     }))
   ),
-  { id: 1001, amount: 298, balanceUsed: 298, wechatPaid: 0, pointsEarned: 2, pointsUsed: 0, pointsDeduct: 0, description: '洁牙套餐（含抛光）', clinicName: '赵西儒口腔旗舰店', appointmentDate: dateOffset(-2), doctorName: '陈晓', departmentName: '洗牙', createdAt: datetimeAt(-2, '10:35:00') },
-  { id: 1002, amount: 600, balanceUsed: 400, wechatPaid: 200, pointsEarned: 6, pointsUsed: 0, pointsDeduct: 0, description: '树脂充填（右上第一磨牙）', clinicName: '文峰宪同口腔门诊部', appointmentDate: dateOffset(-9), doctorName: '刘敏', departmentName: '补牙', createdAt: datetimeAt(-9, '15:20:00') },
-  { id: 1003, amount: 200, balanceUsed: 200, wechatPaid: 0, pointsEarned: 2, pointsUsed: 0, pointsDeduct: 0, description: '儿童全口涂氟', clinicName: '赵氏精工齿科·孙口店', appointmentDate: dateOffset(-16), doctorName: '孙悦', departmentName: '儿童齿科', createdAt: datetimeAt(-16, '11:10:00') },
-  { id: 1004, amount: 300, balanceUsed: 300, wechatPaid: 0, pointsEarned: 3, pointsUsed: 0, pointsDeduct: 0, description: '正畸复诊调整', clinicName: '赵西儒口腔旗舰店', appointmentDate: dateOffset(-25), doctorName: '李静', departmentName: '正畸', createdAt: datetimeAt(-25, '16:45:00') }
+  { id: 1001, amount: 298, balanceUsed: 298, wechatPaid: 0, pointsEarned: 2, description: '洁牙套餐（含抛光）', clinicName: '赵西儒口腔旗舰店', appointmentDate: dateOffset(-2), doctorName: '陈晓', departmentName: '洗牙', createdAt: datetimeAt(-2, '10:35:00') },
+  { id: 1002, amount: 600, balanceUsed: 400, wechatPaid: 200, pointsEarned: 6, description: '树脂充填（右上第一磨牙）', clinicName: '文峰宪同口腔门诊部', appointmentDate: dateOffset(-9), doctorName: '刘敏', departmentName: '补牙', createdAt: datetimeAt(-9, '15:20:00') },
+  { id: 1003, amount: 200, balanceUsed: 200, wechatPaid: 0, pointsEarned: 2, description: '儿童全口涂氟', clinicName: '赵氏精工齿科·孙口店', appointmentDate: dateOffset(-16), doctorName: '孙悦', departmentName: '儿童齿科', createdAt: datetimeAt(-16, '11:10:00') },
+  { id: 1004, amount: 300, balanceUsed: 300, wechatPaid: 0, pointsEarned: 3, description: '正畸复诊调整', clinicName: '赵西儒口腔旗舰店', appointmentDate: dateOffset(-25), doctorName: '李静', departmentName: '正畸', createdAt: datetimeAt(-25, '16:45:00') }
 ]
 
 /** 余额不足、微信尾款待支付的消费，钱包「待支付」页签据此展示 */
@@ -1694,8 +1690,6 @@ class MockApiService {
       balanceUsed: unpaid.balanceUsed,
       wechatPaid: unpaid.wechatPaid,
       pointsEarned,
-      pointsUsed: 0,
-      pointsDeduct: 0,
       description: unpaid.description,
       clinicName: unpaid.clinicName,
       appointmentDate: dateOffset(0),

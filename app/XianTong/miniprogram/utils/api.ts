@@ -412,8 +412,6 @@ export interface ConsumptionRecord {
   /** 消费结算状态；pending 表示余额不足、微信尾款尚未支付 */
   paymentStatus?: 'pending' | 'success' | string
   pointsEarned: number
-  pointsUsed: number
-  pointsDeduct: number
   description?: string
   clinicName?: string
   appointmentDate?: string
@@ -830,8 +828,6 @@ export interface ConsumptionDetail {
   bonusUsed?: number
   wechatPaid: number
   pointsEarned: number
-  pointsUsed?: number
-  pointsDeduct?: number
   description?: string
   createdAt: string
 }
