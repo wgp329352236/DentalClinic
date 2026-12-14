@@ -164,14 +164,13 @@ function onRevoke(row: any) {
     title: '撤销消费',
     content:
       `确定撤销消费单 #${row.id}（实付 ${Number(row.payAmount).toFixed(2)} 元）？` +
-      '将退还余额、返还/扣回积分、恢复优惠券与预约状态，且不可恢复。',
+      '将退还余额、扣回本单消费积分与推荐奖励、恢复优惠券与预约状态，且不可恢复。',
     okType: 'danger',
     async onOk() {
       const result = await revokeConsumption(row.id);
       const parts = [
         `退还本金 ${result.refundedPrincipal.toFixed(2)} 元`,
         `赠送余额 ${result.refundedBonus.toFixed(2)} 元`,
-        `返还积分 ${result.pointsReturned}`,
         `扣回积分 ${result.pointsDeducted}`,
       ];
       if (result.couponRestored) parts.push('优惠券已恢复');

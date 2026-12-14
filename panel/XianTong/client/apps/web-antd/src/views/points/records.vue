@@ -20,8 +20,6 @@ const sourceOptions = [
   { label: '手动发放推荐奖励', value: 'referral_manual_reward' },
   { label: '推荐奖励扣回', value: 'referral_revoke' },
   { label: '积分兑换', value: 'points_exchange' },
-  { label: '积分抵扣', value: 'points_deduct' },
-  { label: '积分抵扣返还', value: 'points_revoke' },
   { label: '消费撤销扣回', value: 'consumption_revoke' },
   { label: '积分过期', value: 'points_expired' },
   { label: '管理员调整', value: 'admin_adjust' },

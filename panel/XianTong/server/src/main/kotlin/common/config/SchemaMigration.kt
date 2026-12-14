@@ -36,6 +36,7 @@ object SchemaMigration {
         try {
             suspendTransaction(DBConfig.database) {
                 migrateConsumptionRecord()
+                migrateRemovePointsDeductionColumns()
                 migrateUserPhoneEncryption()
                 migratePointsRuleUnitAmount()
                 migratePointsRuleUniqueActionType()
@@ -73,8 +74,6 @@ object SchemaMigration {
             addColumnIfMissing("consumption_record", "pay_amount", "DECIMAL(12,2) NOT NULL DEFAULT 0"),
             addColumnIfMissing("consumption_record", "status", "VARCHAR(20) NOT NULL DEFAULT 'success'"),
             addColumnIfMissing("consumption_record", "operator_name", "VARCHAR(50) NULL"),
-            addColumnIfMissing("consumption_record", "points_used", "INTEGER NOT NULL DEFAULT 0"),
-            addColumnIfMissing("consumption_record", "points_deduct", "DECIMAL(12,2) NOT NULL DEFAULT 0"),
             addColumnIfMissing("consumption_record", "principal_used", "DECIMAL(12,2) NOT NULL DEFAULT 0"),
             addColumnIfMissing("consumption_record", "bonus_used", "DECIMAL(12,2) NOT NULL DEFAULT 0"),
             addColumnIfMissing("consumption_record", "payment_status", "VARCHAR(20) NOT NULL DEFAULT 'success'"),
@@ -111,6 +110,36 @@ object SchemaMigration {
             """.trimIndent()
         )
         logger.info("[SchemaMigration] consumption_record 补齐 $added 个字段并回填历史数据。")
+    }
+
+    /**
+     * 开发阶段已确认删除“积分抵现金”能力，旧消费记录中的积分抵扣字段不再保留。
+     * 仅当旧库确实存在这两列时执行一次数据清理，避免每次启动都重算全部用户积分。
+     */
+    private suspend fun R2dbcTransaction.migrateRemovePointsDeductionColumns() {
+        val hasLegacyColumns = columnExists("consumption_record", "points_used") ||
+            columnExists("consumption_record", "points_deduct")
+        if (!hasLegacyColumns) return
+
+        exec("ALTER TABLE consumption_record DROP COLUMN IF EXISTS points_used")
+        exec("ALTER TABLE consumption_record DROP COLUMN IF EXISTS points_deduct")
+
+        // 开发阶段同步清理旧积分抵现金流水，并按剩余流水重算用户积分汇总。
+        exec(
+            "DELETE FROM points_record " +
+                "WHERE source_type IN ('points_deduct', 'points_revoke')"
+        )
+        exec(
+            """
+            UPDATE user_points_summary summary
+            SET total_balance = COALESCE((
+                SELECT SUM(pr.change_amount)
+                FROM points_record pr
+                WHERE pr.user_id = summary.user_id
+            ), 0)
+            """.trimIndent()
+        )
+        logger.info("[SchemaMigration] 已删除积分抵现金字段、旧积分流水并重算积分汇总。")
     }
 
     /**

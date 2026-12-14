@@ -178,8 +178,6 @@ class MedicalRecordService : BaseService() {
                 bonusUsed = row[ConsumptionRecords.bonusUsed].toDouble(),
                 wechatPaid = row[ConsumptionRecords.wechatPaid].toDouble(),
                 pointsEarned = row[ConsumptionRecords.pointsEarned],
-                pointsUsed = row[ConsumptionRecords.pointsUsed],
-                pointsDeduct = row[ConsumptionRecords.pointsDeduct].toDouble(),
                 paymentStatus = row[ConsumptionRecords.paymentStatus],
                 description = row[ConsumptionRecords.description],
                 createdAt = row[ConsumptionRecords.createdAt].format(dateTimeFormatter)
@@ -312,8 +310,6 @@ data class ConsumptionDetailDto(
     val bonusUsed: Double,
     val wechatPaid: Double,
     val pointsEarned: Int,
-    val pointsUsed: Int,
-    val pointsDeduct: Double,
     val paymentStatus: String,
     val description: String?,
     val createdAt: String

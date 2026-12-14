@@ -245,8 +245,6 @@ class AdminPointsService : BaseService() {
         "referral_manual_reward" -> "手动发放推荐奖励"
         "referral_revoke" -> "推荐奖励扣回"
         "points_exchange" -> "积分兑换"
-        "points_deduct" -> "积分抵扣"
-        "points_revoke" -> "积分抵扣返还"
         "consumption_revoke" -> "消费撤销扣回"
         "points_expired" -> "积分过期"
         "admin_adjust" -> "管理员调整"

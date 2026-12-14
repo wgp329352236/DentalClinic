@@ -156,9 +156,6 @@ class ConsumptionAdminService(
             it[ConsumptionRecords.paymentStatus] = paymentStatus
             it[ConsumptionRecords.payAmount] = payAmount
             it[ConsumptionRecords.pointsEarned] = 0
-            // 新消费不再用积分抵扣现金；字段保留用于展示和撤销历史记录。
-            it[ConsumptionRecords.pointsUsed] = 0
-            it[ConsumptionRecords.pointsDeduct] = BigDecimal.ZERO
             it[ConsumptionRecords.status] = "success"
             it[ConsumptionRecords.operatorName] = operator
             it[ConsumptionRecords.description] = request.description
@@ -230,9 +227,6 @@ class ConsumptionAdminService(
             amount = discountedAmount.toDouble(),
             couponName = coupon?.name,
             couponDeduct = couponDeduct.toDouble(),
-            // 兼容旧客户端的只读字段；新消费固定为 0。
-            pointsUsed = 0,
-            pointsDeduct = 0.0,
             payAmount = payAmount.toDouble(),
             balanceUsed = payment.balanceUsed.toDouble(),
             principalUsed = payment.fromBalance.toDouble(),
@@ -310,8 +304,6 @@ class ConsumptionAdminService(
         val userId = record[ConsumptionRecords.userId]
         val payAmount = record[ConsumptionRecords.payAmount]
         val discountedAmount = record[ConsumptionRecords.amount]
-        val pointsUsed = record[ConsumptionRecords.pointsUsed]
-        val pointsDeduct = record[ConsumptionRecords.pointsDeduct]
         val couponDeduct = record[ConsumptionRecords.couponDeduct]
         val balanceUsed = record[ConsumptionRecords.balanceUsed]
         val principalUsed = record[ConsumptionRecords.principalUsed]
@@ -409,8 +401,6 @@ class ConsumptionAdminService(
             discountAmount = record[ConsumptionRecords.discountAmount],
             couponName = couponName,
             couponDeduct = couponDeduct,
-            pointsUsed = pointsUsed,
-            pointsDeduct = pointsDeduct,
             balanceUsed = balanceUsed,
             principalUsed = principalUsed,
             bonusUsed = bonusUsed,
@@ -446,8 +436,8 @@ class ConsumptionAdminService(
     /**
      * 撤销一笔已结算的消费，按结算链路逐项反向回滚。
      *
-     * 回滚项与原结算一一对应：退还本金/赠送余额（写 consume_revoke 流水）→ 返还积分抵扣
-     * 消耗的积分 → 扣回本单发放的消费积分与推荐奖励（积分/赠送余额）→ 优惠券恢复为未使用 →
+     * 回滚项与原结算一一对应：退还本金/赠送余额（写 consume_revoke 流水）→
+     * 扣回本单发放的消费积分与推荐奖励（积分/赠送余额）→ 优惠券恢复为未使用 →
      * 预约从「已完成」退回「已确认」→ 递减累计消费 → 消费记录置为 revoked。
      *
      * 全程单事务：任一校验（积分/赠送余额不足以扣回）不通过就整单拒绝，
@@ -481,7 +471,6 @@ class ConsumptionAdminService(
         val now = LocalDateTime.now()
         val principalUsed = record[ConsumptionRecords.principalUsed]
         val bonusUsed = record[ConsumptionRecords.bonusUsed]
-        val pointsUsed = record[ConsumptionRecords.pointsUsed]
         val pointsEarned = record[ConsumptionRecords.pointsEarned]
 
         // 1. 退还钱包余额（本金 + 赠送余额），乐观锁口径与消费扣款一致
@@ -582,16 +571,7 @@ class ConsumptionAdminService(
             }
         }
 
-        // 4. 积分：返还本单抵扣消耗的积分，扣回本单发放的消费积分与推荐积分
-        if (pointsUsed > 0) {
-            pointsService.addPoints(
-                userId = userId,
-                amount = pointsUsed,
-                sourceType = "points_revoke",
-                description = "消费撤销返还积分抵扣（消费单 $id）",
-                sourceId = id
-            )
-        }
+        // 4. 积分：扣回本单发放的消费积分与推荐积分
         if (pointsEarned > 0) {
             pointsService.addPoints(
                 userId = userId,
@@ -725,7 +705,6 @@ class ConsumptionAdminService(
             content = buildString {
                 append("消费单 #$id 已撤销")
                 if (refundTotal > BigDecimal.ZERO) append("，${refundTotal} 元已退回账户余额")
-                if (pointsUsed > 0) append("，返还积分抵扣消耗的 $pointsUsed 积分")
                 if (pointsEarned > 0) append("，扣回本单发放的 $pointsEarned 积分")
                 if (couponRestored) append("，使用的优惠券已恢复为未使用")
                 append("。")
@@ -738,7 +717,6 @@ class ConsumptionAdminService(
             recordId = id,
             refundedPrincipal = balanceRefunded.toDouble(),
             refundedBonus = bonusRefunded.toDouble(),
-            pointsReturned = pointsUsed,
             pointsDeducted = pointsEarned,
             referralPointsRevoked = referralPointsByUser.values.sum(),
             referralBonusRevoked = referralBonusByUser.values.fold(BigDecimal.ZERO, BigDecimal::add).toDouble(),
@@ -813,8 +791,6 @@ class ConsumptionAdminService(
                 discountAmount = row[ConsumptionRecords.discountAmount].toDouble(),
                 amount = row[ConsumptionRecords.amount].toDouble(),
                 couponDeduct = row[ConsumptionRecords.couponDeduct].toDouble(),
-                pointsUsed = row[ConsumptionRecords.pointsUsed],
-                pointsDeduct = row[ConsumptionRecords.pointsDeduct].toDouble(),
                 payAmount = row[ConsumptionRecords.payAmount].toDouble(),
                 balanceUsed = row[ConsumptionRecords.balanceUsed].toDouble(),
                 principalUsed = row[ConsumptionRecords.principalUsed].toDouble(),
@@ -1196,8 +1172,6 @@ class ConsumptionAdminService(
         discountAmount: BigDecimal,
         couponName: String?,
         couponDeduct: BigDecimal,
-        pointsUsed: Int,
-        pointsDeduct: BigDecimal,
         balanceUsed: BigDecimal,
         principalUsed: BigDecimal,
         bonusUsed: BigDecimal,
@@ -1212,9 +1186,6 @@ class ConsumptionAdminService(
         }
         if (couponDeduct > BigDecimal.ZERO) {
             append("，优惠券「$couponName」抵扣 -${couponDeduct.money()} 元")
-        }
-        if (pointsDeduct > BigDecimal.ZERO) {
-            append("，积分抵扣 -${pointsDeduct.money()} 元（消耗 $pointsUsed 分）")
         }
         append("。")
         if (principalUsed > BigDecimal.ZERO) append("本金余额支付 ${principalUsed.money()} 元，")
@@ -1360,10 +1331,6 @@ data class ConsumptionSettlementDto(
     val amount: Double,
     val couponName: String?,
     val couponDeduct: Double,
-    /** 兼容历史消费的只读字段；新消费固定为 0 */
-    val pointsUsed: Int,
-    /** 兼容历史消费的只读字段；新消费固定为 0 */
-    val pointsDeduct: Double,
     val payAmount: Double,
     val balanceUsed: Double,
     val principalUsed: Double,
@@ -1399,8 +1366,6 @@ data class ConsumptionAdminDto(
     val discountAmount: Double,
     val amount: Double,
     val couponDeduct: Double,
-    val pointsUsed: Int,
-    val pointsDeduct: Double,
     val payAmount: Double,
     val balanceUsed: Double,
     val principalUsed: Double,
@@ -1431,8 +1396,6 @@ data class RevokeConsumptionResult(
     val refundedPrincipal: Double,
     /** 退还的赠送余额（元） */
     val refundedBonus: Double,
-    /** 返还的积分抵扣消耗积分 */
-    val pointsReturned: Int,
     /** 扣回的消费积分 */
     val pointsDeducted: Int,
     /** 扣回的推荐奖励积分（推荐人账户） */

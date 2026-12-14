@@ -23,8 +23,7 @@ internal object ConsumptionDeductCalculator {
     /**
      * 消费积分计算基数：真实资金支付部分 = 充值本金 + 微信支付。
      *
-     * 赠送余额属于营销让利，不产生消费积分；积分抵扣已经减少实际支付金额，
-     * 因此也不计入该基数。
+     * 赠送余额属于营销让利，不产生消费积分。
      */
     fun calculateConsumptionPointsBase(
         principalUsed: BigDecimal,
