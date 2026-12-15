@@ -247,3 +247,11 @@ const [Modal, modalApi] = useVbenModal({
     <Form />
   </Modal>
 </template>
+
+<style scoped>
+/* Ant 开启 showCount 后会把 textarea 包进内联 span 并丢弃传入的 style，导致输入框只占半行，这里强制撑满 */
+:deep(.ant-input-textarea-show-count) {
+  display: block;
+  width: 100%;
+}
+</style>
