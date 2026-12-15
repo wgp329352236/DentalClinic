@@ -304,20 +304,24 @@ object DataSeedService {
      * 播种积分商城默认商品（需求 3.4.2）：
      * - 500 积分兑换口腔检查（服务类，不限量）
      * - 2000 积分兑换电动牙刷（实物类，不限量）
-     * 按 name 幂等：管理端改名后的行不会被重复插入，也不覆盖管理端调价/库存配置。
+     * 按 name 幂等：管理端改名后的行不会被重复插入，也不覆盖管理端调价/库存配置；
+     * 仅在已有商品封面为空时补默认封面，避免运营已上传的图片被播种值覆盖。
+     *
+     * 封面统一用 `/api/v1/files/seed-*.jpg`：这些演示图随 jar 发布，
+     * 启动时由 FileUploadService 释放到上传目录，任何环境都能直接访问。
      */
     private data class PointsGoodsSeed(
         val name: String,
         val goodsType: String,
         val pointsPrice: Int,
         val sortOrder: Int,
-        val description: String
+        val description: String,
+        val coverImage: String? = null
     )
 
     private suspend fun seedPointsGoods() {
-        val existingNames = PointsGoods.selectAll().toList()
-            .map { it[PointsGoods.name] }
-            .toSet()
+        val existingGoods = PointsGoods.selectAll().toList()
+            .associateBy { it[PointsGoods.name] }
 
         val goodsSeeds = listOf(
             PointsGoodsSeed(
@@ -325,7 +329,9 @@ object DataSeedService {
                 goodsType = "service",
                 pointsPrice = 500,
                 sortOrder = 10,
-                description = "需求 3.4.2：500 积分兑换一次口腔检查服务，到店出示核销码即可使用。"
+                description = "需求 3.4.2：500 积分兑换一次口腔检查服务，到店出示核销码即可使用。",
+                // 服务类没有专用图，用门店实景兜底，避免小程序只显示类型占位图标
+                coverImage = "/api/v1/files/seed-clinic1.jpg"
             ),
             PointsGoodsSeed(
                 name = "电动牙刷",
@@ -337,19 +343,41 @@ object DataSeedService {
         )
 
         for (seed in goodsSeeds) {
-            if (seed.name in existingNames) continue
+            if (existingGoods.containsKey(seed.name)) continue
             PointsGoods.insert {
                 it[PointsGoods.name] = seed.name
                 it[PointsGoods.goodsType] = seed.goodsType
                 it[PointsGoods.pointsPrice] = seed.pointsPrice
-                it[PointsGoods.sortOrder] = seed.sortOrder
+                it[PointsGoods.coverImage] = seed.coverImage
                 it[PointsGoods.description] = seed.description
                 it[PointsGoods.totalStock] = -1
+                it[PointsGoods.sortOrder] = seed.sortOrder
                 it[PointsGoods.status] = 1
             }
             logger.info("[DataSeed]: Created points goods: ${seed.name}")
         }
+
+        // 存量封面兜底：种子商品与 demo-data.sql 导入的演示商品，仅在封面为空时补默认图，
+        // 运营已上传/填写的封面不会被覆盖；默认图在小程序与后台两端都能渲染。
+        val coverDefaults = goodsSeeds.mapNotNull { seed ->
+            seed.coverImage?.let { seed.name to it }
+        }.toMap() + legacyGoodsCovers
+        for ((name, cover) in coverDefaults) {
+            val existing = existingGoods[name] ?: continue
+            if (!existing[PointsGoods.coverImage].isNullOrBlank()) continue
+            PointsGoods.update({ PointsGoods.id eq existing[PointsGoods.id] }) {
+                it[coverImage] = cover
+            }
+            logger.info("[DataSeed]: Filled cover image for points goods: $name")
+        }
     }
+
+    /** demo-data.sql 演示商品的默认封面，用于补齐存量空封面（不新增商品行）。 */
+    private val legacyGoodsCovers = mapOf(
+        "超声波洁牙券" to "/api/v1/files/seed-clinic1.jpg",
+        "口腔检查套餐" to "/api/v1/files/seed-clinic2.jpg",
+        "儿童涂氟券" to "/api/v1/files/seed-clinic3.jpg"
+    )
 
     /**
      * 播种预约规则配置（需求 3.2.4）。
@@ -667,7 +695,7 @@ object DataSeedService {
     /**
      * 本地演示内容（仅非生产、且活动与轮播图都为空时）：
      * 3 个活动 + 3 张已绑定活动的轮播图，用于走通「首页轮播 → 活动详情 → 立即预约」。
-     * 图片直接用小程包内的 /images/banner-*.jpg，不依赖后台上传文件。
+     * 图片统一用 `/api/v1/files/seed-banner-*.jpg`，由 jar 内置资源在启动时释放到上传目录。
      */
     private suspend fun seedDemoContent() {
         if (GlobalConfig.isProd) return
@@ -678,17 +706,17 @@ object DataSeedService {
         val seeds = listOf(
             Triple(
                 "暑期正畸特惠 · 隐形矫正立减2000元",
-                "/images/banner-ortho.jpg",
+                "/api/v1/files/seed-banner-ortho.jpg",
                 "暑期矫正专场，隐形矫正立减 2000 元，含免费拍片与方案设计"
             ),
             Triple(
                 "会员充值 · 最高赠送25%",
-                "/images/banner-recharge.jpg",
+                "/api/v1/files/seed-banner-recharge.jpg",
                 "充值最高赠送 25%，余额可用于全门店项目消费"
             ),
             Triple(
                 "新客专享100元口腔检查券",
-                "/images/banner-newcomer.jpg",
+                "/api/v1/files/seed-banner-newcomer.jpg",
                 "首次到院的新客可领取口腔检查券一张，需提前预约"
             )
         )

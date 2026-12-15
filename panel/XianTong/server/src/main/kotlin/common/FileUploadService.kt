@@ -34,6 +34,24 @@ class FileUploadService : BaseService() {
 
     init {
         File(uploadDir).mkdirs()
+        copySeedImages()
+    }
+
+    /**
+     * 把打包在 jar 内的演示图片释放到上传目录（文件名加 seed- 前缀）。
+     *
+     * 种子数据直接引用 `/api/v1/files/seed-xxx.jpg`，全新环境无需手工准备图片；
+     * 目标文件已存在时跳过，避免覆盖运营后来替换的同名文件。
+     */
+    private fun copySeedImages() {
+        SEED_IMAGES.forEach { name ->
+            val target = File(uploadDir, "seed-$name")
+            if (target.exists()) return@forEach
+            javaClass.classLoader.getResourceAsStream("seed-images/$name")?.use { input ->
+                runCatching { target.outputStream().use { output -> input.copyTo(output) } }
+                    .onFailure { logger.warn("释放演示图片失败: $name", it) }
+            }
+        }
     }
 
     /**
@@ -244,6 +262,27 @@ class FileUploadService : BaseService() {
 
         /** 管理端上传没有 C 端用户身份，user_id 约定写 0，归属靠 ownerType 区分 */
         const val ADMIN_OWNER_ID = 0L
+
+        /** 随包发布的演示图片（resources/seed-images），启动时释放为 uploads/seed-&lt;name&gt; */
+        private val SEED_IMAGES = listOf(
+            "avatar.jpg",
+            "banner-newcomer.jpg",
+            "banner-ortho.jpg",
+            "banner-recharge.jpg",
+            "clinic1.jpg",
+            "clinic2.jpg",
+            "clinic3.jpg",
+            "clinic4.jpg",
+            "doctor1.jpg",
+            "doctor2.jpg",
+            "doctor3.jpg",
+            "doctor4.jpg",
+            "doctor5.jpg",
+            "doctor6.jpg",
+            "doctor7.jpg",
+            "doctor8.jpg",
+            "mothers-day.jpg"
+        )
     }
 }
 

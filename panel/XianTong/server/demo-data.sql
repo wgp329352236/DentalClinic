@@ -55,21 +55,21 @@ WHERE c.name IN ('赵西儒口腔旗舰店', '文峰宪同口腔门诊部', '龙
 INSERT INTO doctor (name, title, avatar, introduction, specialties, status)
 SELECT v.name, v.title, v.avatar, v.introduction, v.specialties, 1
 FROM (VALUES
-    ('张伟', '主治医师', '/images/doctor1.jpg',
+    ('张伟', '主治医师', '/api/v1/files/seed-doctor1.jpg',
      '从事口腔临床工作15年，擅长龋齿充填与牙周基础治疗，年接诊2000+人次', '口腔检查,补牙,洗牙'),
-    ('李静', '副主任医师', '/images/doctor2.jpg',
+    ('李静', '副主任医师', '/api/v1/files/seed-doctor2.jpg',
      '口腔正畸专科医师，10年正畸经验，完成隐形矫正病例800余例', '正畸,种植'),
-    ('王强', '主任医师', '/images/doctor3.jpg',
+    ('王强', '主任医师', '/api/v1/files/seed-doctor3.jpg',
      '种植牙专家，完成各类种植手术2000+例，擅长上颌窦提升与即刻种植', '种植,口腔检查'),
-    ('陈晓', '医师', '/images/doctor4.jpg',
+    ('陈晓', '医师', '/api/v1/files/seed-doctor4.jpg',
      '儿童口腔医学硕士，擅长儿童行为诱导、涂氟与窝沟封闭', '儿童齿科,洗牙'),
-    ('刘敏', '主治医师', '/images/doctor5.jpg',
+    ('刘敏', '主治医师', '/api/v1/files/seed-doctor5.jpg',
      '牙周病学硕士，擅长牙周系统治疗与美学树脂修复', '补牙,牙周治疗'),
-    ('赵磊', '副主任医师', '/images/doctor6.jpg',
+    ('赵磊', '副主任医师', '/api/v1/files/seed-doctor6.jpg',
      '正畸与牙周联合治疗方向，擅长成人复杂病例的跨学科方案设计', '正畸,牙周治疗'),
-    ('孙悦', '医师', '/images/doctor7.jpg',
+    ('孙悦', '医师', '/api/v1/files/seed-doctor7.jpg',
      '专注儿童口腔预防与早期矫治，善于安抚低龄儿童就诊情绪', '儿童齿科,洗牙'),
-    ('周涛', '主任医师', '/images/doctor8.jpg',
+    ('周涛', '主任医师', '/api/v1/files/seed-doctor8.jpg',
      '口腔修复与种植双学科背景，专注咬合重建与复杂种植修复', '种植,补牙')
 ) AS v(name, title, avatar, introduction, specialties)
 WHERE NOT EXISTS (SELECT 1 FROM doctor d WHERE d.name = v.name);
@@ -115,11 +115,11 @@ WHERE d.name IN ('张伟', '李静', '王强', '陈晓', '刘敏', '赵磊', '�
 INSERT INTO points_goods (name, goods_type, points_price, cover_image, description, total_stock, exchanged_count, sort_order, status)
 SELECT v.name, v.goods_type, v.points_price, v.cover_image, v.description, v.total_stock, 0, v.sort_order, 1
 FROM (VALUES
-    ('超声波洁牙券', 'service', 500, NULL, '到店出示核销码即可享受一次超声波洁牙', -1, 1),
-    ('口腔检查套餐', 'service', 200, NULL, '含口内检查 + 全口曲面断层片一次', -1, 2),
-    ('儿童涂氟券', 'service', 400, NULL, '12岁以下儿童全口涂氟一次', -1, 3),
-    ('成人护龈牙刷套装', 'item', 300, '/images/goods-toothbrush.jpg', '软毛牙刷3支装，到店自提', 8, 4),
-    ('声波电动牙刷', 'item', 1200, '/images/goods-electric.jpg', '含3个刷头，到店自提', 3, 5)
+    ('超声波洁牙券', 'service', 500, '/api/v1/files/seed-clinic1.jpg', '到店出示核销码即可享受一次超声波洁牙', -1, 1),
+    ('口腔检查套餐', 'service', 200, '/api/v1/files/seed-clinic2.jpg', '含口内检查 + 全口曲面断层片一次', -1, 2),
+    ('儿童涂氟券', 'service', 400, '/api/v1/files/seed-clinic3.jpg', '12岁以下儿童全口涂氟一次', -1, 3),
+    ('成人护龈牙刷套装', 'item', 300, NULL, '软毛牙刷3支装，到店自提', 8, 4),
+    ('声波电动牙刷', 'item', 1200, NULL, '含3个刷头，到店自提', 3, 5)
 ) AS v(name, goods_type, points_price, cover_image, description, total_stock, sort_order)
 WHERE NOT EXISTS (SELECT 1 FROM points_goods g WHERE g.name = v.name);
 
@@ -139,7 +139,7 @@ WHERE NOT EXISTS (SELECT 1 FROM mp_notice n WHERE n.content = v.content);
 INSERT INTO "user" (openid, phone, nickname, real_name, gender, age, avatar, source_type, status, last_login_at)
 SELECT 'mock_openid_demo',
        (SELECT '13800138000' WHERE NOT EXISTS (SELECT 1 FROM "user" WHERE phone = '13800138000')),
-       '小张', '张三', 1, 30, '/images/avatar.jpg',
+       '小张', '张三', 1, 30, '/api/v1/files/seed-avatar.jpg',
        'self', 1, NOW()
 WHERE NOT EXISTS (SELECT 1 FROM "user" u WHERE u.openid = 'mock_openid_demo');
 
@@ -379,11 +379,11 @@ END $$;
 
 -- ---------- 9. 母亲节活动与首页轮播 ----------
 -- 活动按标题去重，轮播图按 activity_id 唯一索引去重。
--- 封面用小程序包内图片 /images/mothers-day.jpg，避免依赖本地上传文件；
+-- 封面用随 jar 发布的演示图（启动时释放到 uploads/seed-mothers-day.jpg），不依赖手工准备文件；
 -- 时间相对当前日期生成，隔很久重跑也仍在前台可见。
 INSERT INTO mp_activity (title, cover_image, summary, content, sort_order, status, start_at, end_at, created_by)
 SELECT '母亲节献礼 · 母女同享口腔护理礼遇',
-       '/images/mothers-day.jpg',
+       '/api/v1/files/seed-mothers-day.jpg',
        '这个母亲节，带上妈妈一起做口腔检查。母女同行第二人半价，另赠康乃馨与口腔护理礼包。',
        E'【母女同行礼】\n女儿与母亲同日到店，第二人基础口腔检查半价。\n\n【洁牙双人套餐】\n双人超声波洁牙 + 抛光 + 口腔检查，原价 596 元，母亲节价 399 元。\n\n【到店即赠】\n参与活动的客户可领取康乃馨一支与口腔护理礼包一份（数量有限，先到先得）。\n\n【参与方式】\n点击下方「立即预约」，选择门店与时间，到店出示本活动页面即可。\n\n温馨提示：优惠不可与店内其他活动同享，具体以门店解释为准。',
        0, 1,
