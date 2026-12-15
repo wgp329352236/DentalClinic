@@ -24,6 +24,10 @@ const title = computed(() =>
 );
 
 const [Form, formApi] = useVbenForm({
+  commonConfig: {
+    labelWidth: 160,
+    labelClass: 'whitespace-nowrap',
+  },
   showDefaultActions: false,
   schema: [
     {
@@ -185,7 +189,7 @@ const [Modal, modalApi] = useVbenModal({
 </script>
 
 <template>
-  <Modal :title="title">
+  <Modal :title="title" class="w-[640px]">
     <Form />
   </Modal>
 </template>

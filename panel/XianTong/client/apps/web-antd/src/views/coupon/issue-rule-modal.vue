@@ -40,6 +40,10 @@ const scenePolicies: Record<
 };
 
 const [Form, formApi] = useVbenForm({
+  commonConfig: {
+    labelWidth: 160,
+    labelClass: 'whitespace-nowrap',
+  },
   showDefaultActions: false,
   schema: [
     {
@@ -252,7 +256,7 @@ const [Modal, modalApi] = useVbenModal({
 </script>
 
 <template>
-  <Modal :title="title" class="w-[600px]">
+  <Modal :title="title" class="w-[640px]">
     <div class="mb-4">
       <Alert
         message="自动发券按场景读取固定规则；修改模板或规则后只影响之后的新券，已发出的券按发券快照核销。"
