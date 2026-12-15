@@ -50,7 +50,19 @@ const [Grid, gridApi] = useVbenVxeGrid({
   gridOptions: {
     columns: [
       { field: 'id', title: 'ID', width: 80 },
-      { field: 'userId', title: '用户ID', width: 100 },
+      {
+        field: 'userName',
+        title: '客户姓名',
+        width: 110,
+        formatter: ({ cellValue, row }: any) =>
+          cellValue || `用户${row.userId}`,
+      },
+      {
+        field: 'userPhone',
+        title: '手机号',
+        width: 130,
+        formatter: ({ cellValue }: { cellValue: string }) => cellValue || '-',
+      },
       { field: 'couponName', title: '券名称', minWidth: 150 },
       { field: 'couponCode', title: '券码', minWidth: 180 },
       {
@@ -63,13 +75,15 @@ const [Grid, gridApi] = useVbenVxeGrid({
         field: 'usedAt',
         title: '使用时间',
         minWidth: 170,
-        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          formatDateTime(cellValue),
       },
       {
         field: 'createdAt',
         title: '发放时间',
         minWidth: 170,
-        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          formatDateTime(cellValue),
       },
       {
         field: 'action',
