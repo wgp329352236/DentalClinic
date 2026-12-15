@@ -11,11 +11,17 @@ import com.dentalclinic.admin.entity.Doctors
 import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.admin.util.ForbiddenException
 import com.dentalclinic.admin.util.NotFoundException
+import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.like
+import org.jetbrains.exposed.v1.core.lowerCase
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.r2dbc.andWhere
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 
 /**
@@ -196,3 +202,32 @@ suspend fun restrictedScopedUserIds(scope: ClinicScope): List<Long> {
         .map { it[CustomerClinicRelations.userId] }
         .distinct()
 }
+
+/**
+ * 按关键字命中客户 ID：姓名/昵称模糊匹配，完整手机号走盲索引精确匹配，
+ * 纯数字同时按用户 ID 精确匹配（兼容运营按 ID 查账）。
+ *
+ * @param allowedUserIds 受限账号的可见客户范围，null 表示不限
+ */
+suspend fun findUserIdsByKeyword(keyword: String, allowedUserIds: List<Long>?): List<Long> {
+    val pattern = "%${keyword.lowercase()}%"
+    var condition: Op<Boolean> =
+        (Users.nickname.lowerCase() like pattern) or (Users.realName.lowerCase() like pattern)
+    // 手机号密文不可做 LIKE，只支持完整号码精确匹配
+    if (PhoneCipherService.isValidMainlandMobile(keyword)) {
+        condition = condition or (Users.phoneHash eq PhoneCipherService.blindIndex(keyword))
+    }
+    keyword.toLongOrNull()?.let { condition = condition or (Users.id eq it) }
+
+    var userQuery = Users.selectAll().where { condition }
+    if (allowedUserIds != null) {
+        userQuery = userQuery.andWhere { Users.id inList allowedUserIds }
+    }
+    return userQuery.toList().map { it[Users.id] }
+}
+
+/** 客户显示名：真实姓名优先，缺省回退昵称。 */
+fun resolveUserName(user: ResultRow?): String? =
+    user?.get(Users.realName)?.takeIf { it.isNotBlank() }
+        ?: user?.get(Users.nickname)?.takeIf { it.isNotBlank() }
+

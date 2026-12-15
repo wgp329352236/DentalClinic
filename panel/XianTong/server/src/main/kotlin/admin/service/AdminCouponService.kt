@@ -17,7 +17,6 @@ import com.dentalclinic.common.CouponUseChannel
 import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -263,9 +262,12 @@ class AdminCouponService : BaseService() {
     }
 
     /**
-     * 分页查询用户优惠券记录（支持按用户/模板/状态筛选）。
+     * 分页查询用户优惠券记录（支持按客户关键字/用户ID/模板/状态筛选）。
+     *
+     * @param keyword 客户姓名/手机号/用户ID 关键字，与 userId 同时传入时以 userId 精确查为准
      */
     suspend fun getUserCoupons(
+        keyword: String?,
         userId: Long?,
         templateId: Long?,
         status: String?,
@@ -273,24 +275,23 @@ class AdminCouponService : BaseService() {
         pageSize: Int,
         scope: ClinicScope
     ): UserCouponsResponse = dbQuery {
+        val empty = UserCouponsResponse(list = emptyList(), total = 0, page = page, pageSize = pageSize)
         if (userId != null) {
             requireUserInScope(userId, scope)
         }
 
         var query = UserCoupons.selectAll()
+        val scopedUserIds = if (scope.all) null else restrictedScopedUserIds(scope)
+        val trimmedKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
 
         if (userId != null) {
             query = query.andWhere { UserCoupons.userId eq userId }
-        } else if (!scope.all) {
-            val scopedUserIds = restrictedScopedUserIds(scope)
-            if (scopedUserIds.isEmpty()) {
-                return@dbQuery UserCouponsResponse(
-                    list = emptyList(),
-                    total = 0,
-                    page = page,
-                    pageSize = pageSize
-                )
-            }
+        } else if (trimmedKeyword != null) {
+            val matchedUserIds = findUserIdsByKeyword(trimmedKeyword, scopedUserIds)
+            if (matchedUserIds.isEmpty()) return@dbQuery empty
+            query = query.andWhere { UserCoupons.userId inList matchedUserIds }
+        } else if (scopedUserIds != null) {
+            if (scopedUserIds.isEmpty()) return@dbQuery empty
             query = query.andWhere { UserCoupons.userId inList scopedUserIds }
         }
         if (templateId != null) {
@@ -634,11 +635,6 @@ class AdminCouponService : BaseService() {
         "expired" -> "已过期"
         else -> status
     }
-
-    /** 客户显示名：真实姓名优先，缺省回退昵称。 */
-    private fun resolveUserName(user: ResultRow?): String? =
-        user?.get(Users.realName)?.takeIf { it.isNotBlank() }
-            ?: user?.get(Users.nickname)?.takeIf { it.isNotBlank() }
 
 }
 

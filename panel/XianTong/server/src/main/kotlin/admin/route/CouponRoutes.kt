@@ -238,12 +238,14 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
             requirePermission("coupon:view") {
                 get("/records") {
                     val userId = call.request.queryParameters["userId"]?.toLongOrNull()
+                    val keyword = call.request.queryParameters["keyword"]
                     val templateId = call.request.queryParameters["templateId"]?.toLongOrNull()
                     val status = call.request.queryParameters["status"]
                     val page = call.request.queryParameters["page"]?.toIntOrNull() ?: 1
                     val pageSize = call.request.queryParameters["pageSize"]?.toIntOrNull() ?: 20
 
                     val response = couponService.getUserCoupons(
+                        keyword = keyword,
                         userId = userId,
                         templateId = templateId,
                         status = status,
