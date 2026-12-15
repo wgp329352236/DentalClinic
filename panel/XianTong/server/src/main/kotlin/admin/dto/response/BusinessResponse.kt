@@ -354,7 +354,7 @@ data class RemarkUpdateRequest(val remark: String? = null)
 @Serializable
 data class CreateCustomerRequest(
     val realName: String? = null,
-    /** 选填：客户不愿留号也能建档，但之后无法按手机号检索到该客户 */
+    /** 必填：用于客户去重、身份识别和手机号搜索；同一手机号全局只能建档一次 */
     val phone: String? = null,
     val gender: Int? = null,
     val age: Int? = null,
@@ -368,8 +368,8 @@ data class CreateCustomerRequest(
 /**
  * 客户资料编辑。
  *
- * [phone] 为 null 表示不修改；传空串表示清除手机号（客户注销号码等场景）；
- * 其余情况按大陆手机号校验后重新加密写入密文与盲索引。
+ * [phone] 必填且不可清空，按大陆手机号校验后重新加密写入密文与盲索引；
+ * 其余字段为 null 表示不修改。
  */
 @Serializable
 data class UpdateCustomerRequest(

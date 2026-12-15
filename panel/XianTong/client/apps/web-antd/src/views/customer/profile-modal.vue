@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 
-import { useVbenModal } from '@vben/common-ui';
+import { useVbenModal, z } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
@@ -41,8 +41,13 @@ const [Form, formApi] = useVbenForm({
       component: 'Input',
       fieldName: 'phone',
       label: '手机号',
-      componentProps: { maxlength: 11, placeholder: '选填' },
-      help: '留空也能建档，但该客户无法按手机号搜索；编辑时清空表示删除号码',
+      rules: z
+        .string()
+        .trim()
+        .min(1, { message: '请填写手机号' })
+        .regex(/^1[3-9]\d{9}$/, { message: '请填写正确的手机号' }),
+      componentProps: { maxlength: 11, placeholder: '请输入11位手机号' },
+      help: '必填，用于客户身份识别和手机号搜索；同一手机号只能建档一次',
     },
     {
       component: 'Select',
@@ -159,8 +164,7 @@ const [Modal, modalApi] = useVbenModal({
     if (mode.value === 'create') {
       await createCustomer({
         realName: values.realName,
-        // 未填手机号时传 null，避免后端把空串当格式错误
-        phone: phone || null,
+        phone,
         gender: values.gender ?? null,
         age: values.age ?? null,
         birthDate: values.birthDate || null,
@@ -172,7 +176,7 @@ const [Modal, modalApi] = useVbenModal({
     } else {
       await updateCustomerProfile(editingId.value, {
         realName: values.realName,
-        // 编辑时始终回传手机号：传空串即清除号码，不清空则重新加密写回
+        // 手机号必填且不可清空，编辑时同样重新校验并加密写回
         phone,
         gender: values.gender ?? null,
         age: values.age ?? null,

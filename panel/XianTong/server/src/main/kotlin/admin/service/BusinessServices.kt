@@ -1652,23 +1652,28 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
      *
      * 建档同时初始化钱包与普通会员等级，并写入首次就诊门店关系：客户列表按门店业务关系收敛，
      * 不写关系的话，录入这条客户的门店自己也查不到它。
+     *
+     * 手机号必填，并沿用 user.phone_hash 全局唯一约束：同一手机号只能对应一条客户档案，
+     * 因此「姓名 + 手机号」组合也不会重复。
      */
     suspend fun createCustomer(req: CreateCustomerRequest, scope: ClinicScope): Long = dbQuery {
         val realName = req.realName?.trim().orEmpty()
         if (realName.isEmpty()) throw ValidationException("客户姓名不能为空")
         if (realName.length > 50) throw ValidationException("客户姓名不能超过 50 个字符")
+        val phone = req.phone?.trim().orEmpty()
+        if (phone.isEmpty()) throw ValidationException("手机号不能为空")
         val clinicId = req.clinicId ?: throw ValidationException("请选择首次就诊门店")
         requireClinicInScope(clinicId, scope)
         validateProfileFields(gender = req.gender, age = req.age)
         val birthDate = parseBirthDate(req.birthDate)
-        val encryptedPhone = req.phone?.takeIf { it.isNotBlank() }?.let { encryptProfilePhone(it) }
+        val encryptedPhone = encryptProfilePhone(phone)
 
         val userId = Users.insert {
             it[Users.openid] = MANUAL_CUSTOMER_OPENID_PREFIX + UUID.randomUUID().toString().replace("-", "")
             // 明文列写入 NULL，只落密文与盲索引
             it[Users.phone] = null
-            it[Users.phoneCipher] = encryptedPhone?.ciphertext
-            it[Users.phoneHash] = encryptedPhone?.blindIndex
+            it[Users.phoneCipher] = encryptedPhone.ciphertext
+            it[Users.phoneHash] = encryptedPhone.blindIndex
             it[Users.realName] = realName
             it[Users.gender] = req.gender
             it[Users.age] = req.age
@@ -1704,7 +1709,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
     }
 
     /**
-     * 编辑客户资料。字段为 null 表示不修改；[UpdateCustomerRequest.phone] 传空串表示清除手机号。
+     * 编辑客户资料。手机号与新增口径一致，必须填写且不可清空；其余字段为 null 表示不修改。
      */
     suspend fun updateProfile(
         userId: Long,
@@ -1718,9 +1723,9 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
             if (it.isEmpty()) throw ValidationException("客户姓名不能为空")
             if (it.length > 50) throw ValidationException("客户姓名不能超过 50 个字符")
         }
-        val phoneInput = req.phone
-        val encryptedPhone = phoneInput?.trim()?.takeIf { it.isNotEmpty() }
-            ?.let { encryptProfilePhone(it, excludeUserId = userId) }
+        val phone = req.phone?.trim().orEmpty()
+        if (phone.isEmpty()) throw ValidationException("手机号不能为空")
+        val encryptedPhone = encryptProfilePhone(phone, excludeUserId = userId)
 
         Users.update({ Users.id eq userId }) {
             if (realName != null) it[Users.realName] = realName
@@ -1728,12 +1733,10 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
             if (req.age != null) it[Users.age] = req.age
             if (req.birthDate != null) it[Users.birthDate] = birthDate
             if (req.remark != null) it[Users.remark] = req.remark.trim().takeIf { v -> v.isNotEmpty() }
-            if (phoneInput != null) {
-                // 空串即清除：密文与盲索引必须一起置空，否则唯一索引会残留旧号码
-                it[Users.phone] = null
-                it[Users.phoneCipher] = encryptedPhone?.ciphertext
-                it[Users.phoneHash] = encryptedPhone?.blindIndex
-            }
+            // 手机号是必填身份信息：编辑时始终重新加密写入，禁止通过空串或 null 清除
+            it[Users.phone] = null
+            it[Users.phoneCipher] = encryptedPhone.ciphertext
+            it[Users.phoneHash] = encryptedPhone.blindIndex
             it[Users.updatedAt] = LocalDateTime.now()
         }
         req.tagIds?.let { replaceUserTags(userId, it) }

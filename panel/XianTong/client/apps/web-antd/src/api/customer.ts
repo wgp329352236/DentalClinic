@@ -24,7 +24,7 @@ export async function createCustomer(data: any) {
   return requestClient.post('/customers', data);
 }
 
-// 编辑客户资料（phone 传空串表示清除手机号，不传表示不修改）
+// 编辑客户资料（手机号必填且不可清空，与新增口径保持一致）
 export async function updateCustomerProfile(id: number, data: any) {
   return requestClient.put(`/customers/${id}/profile`, data);
 }
