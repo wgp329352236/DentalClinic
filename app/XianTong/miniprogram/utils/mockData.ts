@@ -141,8 +141,8 @@ const clinics: MockClinic[] = [
     closeTime: '18:00',
     latitude: 35.962148,
     longitude: 115.873848,
-    image: '/images/clinic1.jpg',
-    coverImage: '/images/clinic1.jpg'
+    image: '/api/v1/files/seed-clinic1.jpg',
+    coverImage: '/api/v1/files/seed-clinic1.jpg'
   },
   {
     id: 2,
@@ -155,8 +155,8 @@ const clinics: MockClinic[] = [
     closeTime: '18:00',
     latitude: 36.054263,
     longitude: 114.395399,
-    image: '/images/clinic2.jpg',
-    coverImage: '/images/clinic2.jpg'
+    image: '/api/v1/files/seed-clinic2.jpg',
+    coverImage: '/api/v1/files/seed-clinic2.jpg'
   },
   {
     id: 3,
@@ -169,8 +169,8 @@ const clinics: MockClinic[] = [
     closeTime: '18:00',
     latitude: 36.098431,
     longitude: 114.305824,
-    image: '/images/clinic3.jpg',
-    coverImage: '/images/clinic3.jpg'
+    image: '/api/v1/files/seed-clinic3.jpg',
+    coverImage: '/api/v1/files/seed-clinic3.jpg'
   },
   {
     id: 4,
@@ -183,8 +183,8 @@ const clinics: MockClinic[] = [
     closeTime: '18:00',
     latitude: 35.969067,
     longitude: 115.874124,
-    image: '/images/clinic4.jpg',
-    coverImage: '/images/clinic4.jpg'
+    image: '/api/v1/files/seed-clinic4.jpg',
+    coverImage: '/api/v1/files/seed-clinic4.jpg'
   },
   {
     id: 5,
@@ -197,8 +197,8 @@ const clinics: MockClinic[] = [
     closeTime: '18:00',
     latitude: 36.021287,
     longitude: 115.85498,
-    image: '/images/clinic1.jpg',
-    coverImage: '/images/clinic1.jpg'
+    image: '/api/v1/files/seed-clinic1.jpg',
+    coverImage: '/api/v1/files/seed-clinic1.jpg'
   }
 ]
 
@@ -221,7 +221,7 @@ const doctors: MockDoctor[] = [
     departmentIds: [1, 2, 3],
     specialties: ['口腔检查', '补牙', '洗牙'],
     introduction: '从事口腔临床工作15年，擅长龋齿充填与牙周基础治疗，年接诊2000+人次',
-    avatar: '/images/doctor1.jpg'
+    avatar: '/api/v1/files/seed-doctor1.jpg'
   },
   {
     id: 2,
@@ -231,7 +231,7 @@ const doctors: MockDoctor[] = [
     departmentIds: [4, 5],
     specialties: ['正畸', '种植'],
     introduction: '口腔正畸专科医师，10年正畸经验，完成隐形矫正病例800余例',
-    avatar: '/images/doctor2.jpg'
+    avatar: '/api/v1/files/seed-doctor2.jpg'
   },
   {
     id: 3,
@@ -241,7 +241,7 @@ const doctors: MockDoctor[] = [
     departmentIds: [1, 5],
     specialties: ['种植', '口腔检查'],
     introduction: '种植牙专家，完成各类种植手术2000+例，擅长上颌窦提升与即刻种植',
-    avatar: '/images/doctor3.jpg'
+    avatar: '/api/v1/files/seed-doctor3.jpg'
   },
   {
     id: 4,
@@ -251,7 +251,7 @@ const doctors: MockDoctor[] = [
     departmentIds: [2, 7],
     specialties: ['儿童齿科', '洗牙'],
     introduction: '儿童口腔医学硕士，擅长儿童行为诱导、涂氟与窝沟封闭',
-    avatar: '/images/doctor4.jpg'
+    avatar: '/api/v1/files/seed-doctor4.jpg'
   },
   {
     id: 5,
@@ -261,7 +261,7 @@ const doctors: MockDoctor[] = [
     departmentIds: [3, 6],
     specialties: ['补牙', '牙周治疗'],
     introduction: '牙周病学硕士，擅长牙周系统治疗与美学树脂修复',
-    avatar: '/images/doctor5.jpg'
+    avatar: '/api/v1/files/seed-doctor5.jpg'
   },
   {
     id: 6,
@@ -271,7 +271,7 @@ const doctors: MockDoctor[] = [
     departmentIds: [4, 6],
     specialties: ['正畸', '牙周治疗'],
     introduction: '正畸与牙周联合治疗方向，擅长成人复杂病例的跨学科方案设计',
-    avatar: '/images/doctor6.jpg'
+    avatar: '/api/v1/files/seed-doctor6.jpg'
   },
   {
     id: 7,
@@ -281,7 +281,7 @@ const doctors: MockDoctor[] = [
     departmentIds: [2, 7],
     specialties: ['儿童齿科', '洗牙'],
     introduction: '专注儿童口腔预防与早期矫治，善于安抚低龄儿童就诊情绪',
-    avatar: '/images/doctor7.jpg'
+    avatar: '/api/v1/files/seed-doctor7.jpg'
   },
   {
     id: 8,
@@ -291,7 +291,7 @@ const doctors: MockDoctor[] = [
     departmentIds: [3, 5],
     specialties: ['种植', '补牙'],
     introduction: '口腔修复与种植双学科背景，专注咬合重建与复杂种植修复',
-    avatar: '/images/doctor8.jpg'
+    avatar: '/api/v1/files/seed-doctor8.jpg'
   }
 ]
 
@@ -336,7 +336,7 @@ let currentUser: UserInfo = {
   phone: '13800138000',
   gender: 'male',
   age: 30,
-  avatar: '/images/avatar.jpg',
+  avatar: '/api/v1/files/seed-avatar.jpg',
   memberLevel: buildMemberLevel(8500),
   registerSource: 'self',
   totalSpent: 8500,
@@ -427,8 +427,8 @@ const pointsGoods: MockPointsGoods[] = [
   { id: 1, name: '超声波洁牙券', goodsType: 'service', pointsPrice: 500, coverImage: null, description: '到店出示核销码即可享受一次超声波洁牙', remainingStock: -1, sortOrder: 1 },
   { id: 2, name: '口腔检查套餐', goodsType: 'service', pointsPrice: 200, coverImage: null, description: '含口内检查 + 全口曲面断层片一次', remainingStock: -1, sortOrder: 2 },
   { id: 3, name: '儿童涂氟券', goodsType: 'service', pointsPrice: 400, coverImage: null, description: '12岁以下儿童全口涂氟一次', remainingStock: -1, sortOrder: 3 },
-  { id: 4, name: '成人护龈牙刷套装', goodsType: 'item', pointsPrice: 300, coverImage: '/images/goods-toothbrush.jpg', description: '软毛牙刷3支装，到店自提', remainingStock: 8, sortOrder: 4 },
-  { id: 5, name: '声波电动牙刷', goodsType: 'item', pointsPrice: 1200, coverImage: '/images/goods-electric.jpg', description: '含3个刷头，到店自提', remainingStock: 3, sortOrder: 5 }
+  { id: 4, name: '成人护龈牙刷套装', goodsType: 'item', pointsPrice: 300, coverImage: null, description: '软毛牙刷3支装，到店自提', remainingStock: 8, sortOrder: 4 },
+  { id: 5, name: '声波电动牙刷', goodsType: 'item', pointsPrice: 1200, coverImage: null, description: '含3个刷头，到店自提', remainingStock: 3, sortOrder: 5 }
 ]
 
 interface MockExchangeOrder {
@@ -1072,7 +1072,7 @@ const banners: Banner[] = [
   {
     id: 1,
     title: '暑期正畸特惠 · 隐形矫正立减2000元',
-    imageUrl: '/images/banner-ortho.jpg',
+    imageUrl: '/api/v1/files/seed-banner-ortho.jpg',
     activityId: 1,
     linkType: 'none',
     linkTarget: ''
@@ -1080,7 +1080,7 @@ const banners: Banner[] = [
   {
     id: 2,
     title: '会员充值 · 最高赠送25%',
-    imageUrl: '/images/banner-recharge.jpg',
+    imageUrl: '/api/v1/files/seed-banner-recharge.jpg',
     activityId: 2,
     linkType: 'none',
     linkTarget: ''
@@ -1088,7 +1088,7 @@ const banners: Banner[] = [
   {
     id: 3,
     title: '新客专享100元口腔检查券',
-    imageUrl: '/images/banner-newcomer.jpg',
+    imageUrl: '/api/v1/files/seed-banner-newcomer.jpg',
     activityId: 3,
     linkType: 'none',
     linkTarget: ''

@@ -14,8 +14,8 @@ const WECHAT_AVATAR_KEY = 'wechatAvatar'
 /** 用户首次选择的头像文件路径（已保存到小程序本地文件，之后只读） */
 const LOCAL_AVATAR_KEY = 'localAvatarPath'
 
-/** 无任何头像时的兜底图（小程序包内资源，不依赖网络） */
-const DEFAULT_AVATAR = '/images/avatar.jpg'
+/** 无任何头像时的兜底图（服务端默认头像，由后端启动时释放到上传目录） */
+const DEFAULT_AVATAR = '/api/v1/files/seed-avatar.jpg'
 
 interface AppGlobalData {
   userInfo: UserInfo | null
@@ -234,7 +234,7 @@ App<IAppOption>({
   getAvatarUrl(serverAvatar = ''): string {
     if (this.globalData.localAvatarPath) return this.globalData.localAvatarPath
     if (this.globalData.wechatAvatar) return this.globalData.wechatAvatar
-    return resolveFileUrl(serverAvatar) || DEFAULT_AVATAR
+    return resolveFileUrl(serverAvatar) || resolveFileUrl(DEFAULT_AVATAR)
   },
 
   // 设置 Token

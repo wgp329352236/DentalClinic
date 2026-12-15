@@ -5,6 +5,7 @@ import {
   getReferralRecords
 } from '../../utils/api'
 import type { ReferralInfo, ReferralReward } from '../../types'
+import { resolveFileUrl } from '../../utils/util'
 
 function rewardPoints(value?: number | null) {
   return typeof value === 'number' && value > 0 ? value : undefined
@@ -171,7 +172,7 @@ Page({
     return {
       title: '邀请你一起守护口腔健康，注册可领新人好礼',
       path: `/pages/index/index?ref=${referralCode || ''}`,
-      imageUrl: '/images/banner-newcomer.jpg'
+      imageUrl: resolveFileUrl('/api/v1/files/seed-banner-newcomer.jpg')
     }
   }
 })

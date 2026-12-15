@@ -12,6 +12,7 @@ import {
   getCurrentLocation,
   mapClinicForDisplay,
   requestSubscribeMessage,
+  resolveFileUrl,
   sortClinicsByDistance
 } from '../../utils/util'
 import type { Clinic, Department, Doctor, TimeSlot } from '../../types'
@@ -335,6 +336,7 @@ Page({
             : String(doctor.specialties || '').split(/[,，、]/).filter(Boolean).join(' · ')
           return {
             ...doctor,
+            avatar: resolveFileUrl(doctor.avatar || ''),
             specialtyText: specialties,
             initial: String(doctor.name || '').charAt(0)
           }

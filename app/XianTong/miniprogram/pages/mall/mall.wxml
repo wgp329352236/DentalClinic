@@ -82,6 +82,8 @@
         class="goods-cover"
         src="{{item.coverImageResolved}}"
         mode="aspectFill"
+        data-id="{{item.id}}"
+        binderror="onCoverError"
         wx:if="{{item.coverImage}}"
       ></image>
       <view class="goods-cover goods-cover-placeholder" wx:else>

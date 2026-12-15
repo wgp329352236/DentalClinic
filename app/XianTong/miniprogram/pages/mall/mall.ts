@@ -256,6 +256,19 @@ Page({
     })
   },
 
+  // 封面加载失败（图片被删、域名未配置或网络异常）时回落类型图标，避免卡片整块裂图
+  onCoverError(e: any) {
+    const id = Number(e.currentTarget.dataset.id)
+    if (!Number.isFinite(id)) return
+    const goods = this.data.goods.map(item =>
+      item.id === id ? { ...item, coverImage: '', coverImageResolved: '' } : item
+    )
+    this.setData({
+      goods,
+      visibleGoods: filterGoods(goods, this.data.activeFilter)
+    })
+  },
+
   goToPoints() {
     wx.navigateTo({ url: '/pages/points/points' })
   },
