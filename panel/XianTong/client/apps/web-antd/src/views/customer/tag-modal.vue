@@ -5,11 +5,8 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
-import {
-  createCustomerTag,
-  updateCustomerTag,
-} from '#/api/customerTag';
+import { useAdminForm } from '#/adapter/form';
+import { createCustomerTag, updateCustomerTag } from '#/api/customerTag';
 
 const emit = defineEmits<{ success: [] }>();
 
@@ -32,7 +29,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建客户标签' : '编辑客户标签',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -47,7 +44,7 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'color',
       label: '颜色',
       defaultValue: 'blue',
-      componentProps: { style: 'width: 100%', options: colorOptions },
+      componentProps: { options: colorOptions },
     },
     {
       component: 'Textarea',

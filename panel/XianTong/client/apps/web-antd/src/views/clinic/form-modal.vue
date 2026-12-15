@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createClinic, updateClinic } from '#/api/clinic';
 
 const emit = defineEmits<{ success: [] }>();
@@ -36,15 +36,19 @@ function toBusinessDayValues(raw: unknown): number[] {
 
 function serializeBusinessDays(raw: unknown): string {
   return [...new Set(toBusinessDayValues(raw))]
-    .sort((a, b) => a - b)
+    .toSorted((a, b) => a - b)
     .join(',');
+}
+
+function isBlank(value: unknown): boolean {
+  return value === null || value === undefined || value === '';
 }
 
 const title = computed(() =>
   mode.value === 'create' ? '新建门诊' : '编辑门诊',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -92,7 +96,6 @@ const [Form, formApi] = useVbenForm({
         mode: 'multiple',
         options: businessDayOptions,
         placeholder: '请选择营业日',
-        style: 'width: 100%',
       },
     },
     {
@@ -115,9 +118,8 @@ const [Form, formApi] = useVbenForm({
         min: -90,
         max: 90,
         precision: 6,
-        step: 0.000001,
+        step: 0.000_001,
         placeholder: '选填，如 31.230416',
-        style: 'width: 100%',
       },
     },
     {
@@ -128,9 +130,8 @@ const [Form, formApi] = useVbenForm({
         min: -180,
         max: 180,
         precision: 6,
-        step: 0.000001,
+        step: 0.000_001,
         placeholder: '选填，如 121.473701',
-        style: 'width: 100%',
       },
     },
     {
@@ -138,7 +139,7 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'sortOrder',
       label: '排序',
       defaultValue: 0,
-      componentProps: { min: 0, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 0, precision: 0 },
     },
     {
       component: 'Select',
@@ -146,7 +147,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '营业中', value: 1 },
           { label: '停用', value: 0 },
@@ -177,10 +177,8 @@ const [Modal, modalApi] = useVbenModal({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
-    const latitude = values.latitude == null || values.latitude === ''
-      ? null
-      : Number(values.latitude);
-    const longitude = values.longitude == null || values.longitude === ''
+    const latitude = isBlank(values.latitude) ? null : Number(values.latitude);
+    const longitude = isBlank(values.longitude)
       ? null
       : Number(values.longitude);
     if ((latitude === null) !== (longitude === null)) {

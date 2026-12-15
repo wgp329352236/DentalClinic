@@ -30,7 +30,7 @@ const [Modal, modalApi] = useVbenModal({
 </script>
 
 <template>
-  <Modal title="录入成功 · 本次结算明细" :footer="false">
+  <Modal title="录入成功 · 本次结算明细" class="w-[520px]" :footer="false">
     <div class="space-y-4 text-sm">
       <!-- 金额结算 -->
       <div>

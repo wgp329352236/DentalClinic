@@ -3,7 +3,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { getAppointments } from '#/api/appointment';
 import { getClinics } from '#/api/clinic';
 import { createConsumption } from '#/api/consumption';
@@ -56,7 +56,7 @@ function couponLabel(item: any) {
   return parts.join(' · ');
 }
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -73,7 +73,6 @@ const [Form, formApi] = useVbenForm({
         placeholder: '请选择客户，可搜索姓名或手机号',
         resultField: 'list',
         showSearch: true,
-        style: 'width: 100%',
         valueField: 'id',
       },
       dependencies: {
@@ -96,7 +95,6 @@ const [Form, formApi] = useVbenForm({
         api: getClinics,
         labelField: 'name',
         placeholder: '请选择门诊',
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -123,7 +121,6 @@ const [Form, formApi] = useVbenForm({
         placeholder: '请先选择客户',
         resultField: 'list',
         shouldFetch: async (params: any) => !!params?.userId,
-        style: 'width: 100%',
         valueField: 'id',
       },
       dependencies: {
@@ -151,7 +148,6 @@ const [Form, formApi] = useVbenForm({
         min: 0.01,
         precision: 2,
         placeholder: '未打折的应收金额',
-        style: 'width: 100%',
       },
     },
     {
@@ -172,7 +168,6 @@ const [Form, formApi] = useVbenForm({
         labelFn: (item: any) => couponLabel(item),
         placeholder: '请先选择客户',
         shouldFetch: async (params: any) => !!params?.userId,
-        style: 'width: 100%',
         valueField: 'id',
       },
       dependencies: {

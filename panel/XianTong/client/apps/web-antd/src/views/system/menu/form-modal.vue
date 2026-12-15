@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createMenu, updateMenu } from '#/api/system';
 
 const emit = defineEmits<{ success: [] }>();
@@ -17,7 +17,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建菜单' : '编辑菜单',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -32,7 +32,6 @@ const [Form, formApi] = useVbenForm({
       label: '类型',
       rules: 'required',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '目录', value: 'directory' },
           { label: '菜单', value: 'menu' },

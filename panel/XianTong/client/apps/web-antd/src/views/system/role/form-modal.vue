@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message, Tree } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createRole, getAllPermissions, updateRole } from '#/api/system';
 
 const emit = defineEmits<{ success: [] }>();
@@ -19,7 +19,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建角色' : '编辑角色',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {

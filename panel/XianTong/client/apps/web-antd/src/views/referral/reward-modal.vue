@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { grantReferralReward } from '#/api/referral';
 
 const emit = defineEmits<{ success: [] }>();
@@ -13,7 +13,7 @@ const emit = defineEmits<{ success: [] }>();
 const relationId = ref<number>(0);
 const relationInfo = ref('');
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -23,7 +23,6 @@ const [Form, formApi] = useVbenForm({
       rules: 'selectRequired',
       defaultValue: 'points',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '积分', value: 'points' },
           { label: '余额', value: 'balance' },
@@ -38,7 +37,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 0.01,
         precision: 2,
-        style: 'width: 100%',
         placeholder: '积分填整数，余额填金额',
       },
     },
@@ -48,7 +46,6 @@ const [Form, formApi] = useVbenForm({
       label: '发放阶段',
       defaultValue: 'manual',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '手动发放', value: 'manual' },
           { label: '注册', value: 'registration' },

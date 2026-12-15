@@ -1,16 +1,17 @@
 <script lang="ts" setup>
+import type { RechargeTier } from '#/api/recharge';
+
 import { computed, ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import {
   createRechargeTier,
   getRechargeTiers,
   updateRechargeTier,
-  type RechargeTier,
 } from '#/api/recharge';
 
 const emit = defineEmits<{ success: [] }>();
@@ -23,7 +24,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建充值档位' : '编辑充值档位',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -46,7 +47,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 0.01,
         precision: 2,
-        style: 'width: 100%',
         placeholder: '达到该金额才适用此档位',
       },
     },
@@ -61,7 +61,6 @@ const [Form, formApi] = useVbenForm({
         max: 1,
         step: 0.01,
         precision: 4,
-        style: 'width: 100%',
         placeholder: '0.10 表示赠送 10%',
       },
     },
@@ -70,7 +69,7 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'sortOrder',
       label: '排序',
       defaultValue: 0,
-      componentProps: { min: 0, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 0, precision: 0 },
     },
     {
       component: 'Select',
@@ -78,7 +77,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },
@@ -119,7 +117,7 @@ const [Modal, modalApi] = useVbenModal({
       message.error('档位名称长度需在 1-30 个字符之间');
       return;
     }
-    if (!Number.isFinite(minAmount) || minAmount <= 0 || minAmount > 999999) {
+    if (!Number.isFinite(minAmount) || minAmount <= 0 || minAmount > 999_999) {
       message.error('充值门槛需为大于 0 且不超过 999999 的数值');
       return;
     }

@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createCouponTemplate, updateCouponTemplate } from '#/api/coupon';
 
 const emit = defineEmits<{ success: [] }>();
@@ -17,7 +17,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建优惠券' : '编辑优惠券',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -34,7 +34,6 @@ const [Form, formApi] = useVbenForm({
       rules: 'selectRequired',
       defaultValue: 'cash',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '现金券', value: 'cash' },
           { label: '折扣券', value: 'discount' },
@@ -50,7 +49,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 0,
         precision: 2,
-        style: 'width: 100%',
         placeholder: '现金券填金额，折扣券填如0.8',
       },
     },
@@ -62,7 +60,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 0,
         precision: 2,
-        style: 'width: 100%',
         placeholder: '满多少可用，0为无门槛',
       },
     },
@@ -77,21 +74,21 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'validFrom',
       label: '生效日期',
       rules: 'selectRequired',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'DatePicker',
       fieldName: 'validTo',
       label: '失效日期',
       rules: 'selectRequired',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'InputNumber',
       fieldName: 'totalQuantity',
       label: '发放总量',
       rules: 'required',
-      componentProps: { min: 1, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 1, precision: 0 },
     },
     {
       component: 'Select',
@@ -99,7 +96,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },

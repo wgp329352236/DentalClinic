@@ -3,7 +3,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createAppointmentByAdmin } from '#/api/appointment';
 import { getClinics } from '#/api/clinic';
 import { getCustomers } from '#/api/customer';
@@ -20,7 +20,7 @@ const timeOptions = Array.from({ length: 24 }, (_, index) => {
   return { label: `${hour}:${minute}`, value: `${hour}:${minute}` };
 });
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -33,7 +33,6 @@ const [Form, formApi] = useVbenForm({
         api: getClinics,
         labelField: 'name',
         placeholder: '请选择门诊',
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -51,7 +50,6 @@ const [Form, formApi] = useVbenForm({
         placeholder: '搜索姓名或手机号选择客户',
         resultField: 'list',
         showSearch: true,
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -67,7 +65,6 @@ const [Form, formApi] = useVbenForm({
         optionFilterProp: 'label',
         placeholder: '请选择医生',
         showSearch: true,
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -81,7 +78,6 @@ const [Form, formApi] = useVbenForm({
         immediate: false,
         labelField: 'name',
         placeholder: '选填，先选门诊后加载',
-        style: 'width: 100%',
         valueField: 'id',
       },
       dependencies: {
@@ -97,7 +93,6 @@ const [Form, formApi] = useVbenForm({
       label: '就诊日期',
       rules: 'required',
       componentProps: {
-        style: 'width: 100%',
         valueFormat: 'YYYY-MM-DD',
         placeholder: '选择就诊日期',
       },
@@ -112,7 +107,6 @@ const [Form, formApi] = useVbenForm({
         optionFilterProp: 'label',
         options: timeOptions,
         placeholder: '具体时段以医生排班为准',
-        style: 'width: 100%',
       },
     },
     {

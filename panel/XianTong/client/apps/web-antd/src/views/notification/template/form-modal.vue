@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import {
   createMessageTemplate,
   updateMessageTemplate,
@@ -22,7 +22,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建消息模板' : '编辑消息模板',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -64,7 +64,8 @@ const [Form, formApi] = useVbenForm({
       rules: 'required',
       componentProps: {
         rows: 4,
-        placeholder: '支持变量占位，如：{name}，您预约的{date} {time}就诊请按时到店',
+        placeholder:
+          '支持变量占位，如：{name}，您预约的{date} {time}就诊请按时到店',
       },
     },
     {
@@ -73,7 +74,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },

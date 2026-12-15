@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { getClinics } from '#/api/clinic';
 import { createUser, getRoleList, updateUser } from '#/api/system';
 
@@ -19,7 +19,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建用户' : '编辑用户',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -58,7 +58,6 @@ const [Form, formApi] = useVbenForm({
         mode: 'multiple',
         placeholder: '请选择角色',
         options: [],
-        style: 'width: 100%',
       },
     },
     {
@@ -74,7 +73,6 @@ const [Form, formApi] = useVbenForm({
         labelField: 'name',
         valueField: 'id',
         placeholder: '不选则无任何门店数据权限',
-        style: 'width: 100%',
       },
       help: '控制该账号可见的门店业务数据；角色拥有「全部门店数据」权限时不生效',
     },

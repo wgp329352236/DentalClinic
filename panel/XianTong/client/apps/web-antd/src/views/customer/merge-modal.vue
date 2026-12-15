@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { Alert, message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { getCustomers, mergeCustomers } from '#/api/customer';
 
 const emit = defineEmits<{ success: [] }>();
@@ -28,7 +28,7 @@ async function fetchCandidates() {
     }));
 }
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -41,7 +41,6 @@ const [Form, formApi] = useVbenForm({
         filterOption: true,
         placeholder: '这些客户的数据会并入当前客户',
         showSearch: true,
-        style: 'width: 100%',
       },
       help: '被合并客户的预约、消费、充值、钱包、积分、优惠券、标签都会转到当前客户名下',
     },

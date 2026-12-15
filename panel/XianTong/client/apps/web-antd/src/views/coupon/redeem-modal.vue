@@ -3,12 +3,12 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { Alert, message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { scanRedeemCoupon } from '#/api/coupon';
 
 const emit = defineEmits<{ success: [] }>();
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -20,7 +20,6 @@ const [Form, formApi] = useVbenForm({
         autofocus: true,
         placeholder: '请扫码，或粘贴券码数据：couponCode|userId|couponId',
         rows: 3,
-        style: 'width: 100%',
       },
     },
     {
@@ -31,7 +30,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 0,
         precision: 2,
-        style: 'width: 100%',
         placeholder: '未扣券前订单金额',
       },
     },
@@ -43,7 +41,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 1,
         precision: 0,
-        style: 'width: 100%',
         placeholder: '选填',
       },
     },

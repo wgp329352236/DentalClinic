@@ -8,7 +8,7 @@ import { IconifyIcon } from '@vben/icons';
 
 import { Image, Input, message, Upload } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createMallGoods, updateMallGoods } from '#/api/points';
 import { uploadImage } from '#/api/upload';
 
@@ -52,7 +52,7 @@ const customRequest: UploadProps['customRequest'] = async (options) => {
   }
 };
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -72,7 +72,6 @@ const [Form, formApi] = useVbenForm({
       defaultValue: 'service',
       help: '服务类到店使用，实物类到店领取',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '服务', value: 'service' },
           { label: '实物', value: 'item' },
@@ -87,7 +86,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 1,
         precision: 0,
-        style: 'width: 100%',
         placeholder: '兑换一次需要的积分',
       },
     },
@@ -97,7 +95,7 @@ const [Form, formApi] = useVbenForm({
       label: '库存总量',
       defaultValue: -1,
       help: '填 -1 表示不限量；限量时不能小于已兑换数量',
-      componentProps: { min: -1, precision: 0, style: 'width: 100%' },
+      componentProps: { min: -1, precision: 0 },
     },
     {
       component: 'InputNumber',
@@ -105,7 +103,7 @@ const [Form, formApi] = useVbenForm({
       label: '排序',
       defaultValue: 0,
       help: '数值越小在小程序中越靠前',
-      componentProps: { min: 0, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 0, precision: 0 },
     },
     {
       component: 'Select',
@@ -114,7 +112,6 @@ const [Form, formApi] = useVbenForm({
       defaultValue: 1,
       help: '下架后小程序商城不再展示该商品',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '上架', value: 1 },
           { label: '下架', value: 0 },

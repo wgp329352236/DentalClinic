@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { getClinics } from '#/api/clinic';
 import { createDoctor, updateDoctor } from '#/api/doctor';
 
@@ -18,7 +18,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建医生' : '编辑医生',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -64,7 +64,6 @@ const [Form, formApi] = useVbenForm({
         labelField: 'name',
         mode: 'multiple',
         placeholder: '可多选',
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -74,7 +73,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '在职', value: 1 },
           { label: '离职', value: 0 },

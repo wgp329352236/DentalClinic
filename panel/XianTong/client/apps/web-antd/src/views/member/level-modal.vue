@@ -1,16 +1,17 @@
 <script lang="ts" setup>
+import type { MemberLevel } from '#/api/member';
+
 import { computed, ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import {
   createMemberLevel,
   getMemberLevels,
   updateMemberLevel,
-  type MemberLevel,
 } from '#/api/member';
 
 const emit = defineEmits<{ success: [] }>();
@@ -23,7 +24,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建会员等级' : '编辑会员等级',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -35,7 +36,6 @@ const [Form, formApi] = useVbenForm({
         min: 1,
         max: 9999,
         precision: 0,
-        style: 'width: 100%',
         placeholder: '1-9999 的整数',
       },
     },
@@ -58,9 +58,8 @@ const [Form, formApi] = useVbenForm({
       rules: 'required',
       componentProps: {
         min: 0,
-        max: 9999999,
+        max: 9_999_999,
         precision: 2,
-        style: 'width: 100%',
         placeholder: '0-9999999',
       },
     },
@@ -75,7 +74,6 @@ const [Form, formApi] = useVbenForm({
         max: 1,
         step: 0.01,
         precision: 2,
-        style: 'width: 100%',
         placeholder: '0.95 表示 95 折，1 表示不打折',
       },
     },
@@ -96,7 +94,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },
@@ -145,7 +142,7 @@ const [Modal, modalApi] = useVbenModal({
     if (
       !Number.isFinite(minConsumption) ||
       minConsumption < 0 ||
-      minConsumption > 9999999
+      minConsumption > 9_999_999
     ) {
       message.error('升级门槛需在 0 ~ 9999999 之间');
       return;

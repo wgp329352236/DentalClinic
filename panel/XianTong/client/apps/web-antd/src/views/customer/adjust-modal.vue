@@ -3,9 +3,9 @@ import { ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
 
-import { message, Modal as AntModal } from 'ant-design-vue';
+import { Modal as AntModal, message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { adjustLevel, adjustPoints, adjustWallet } from '#/api/customer';
 
 const emit = defineEmits<{ success: [] }>();
@@ -13,7 +13,7 @@ const emit = defineEmits<{ success: [] }>();
 const customerId = ref<number>(0);
 const customerInfo = ref('');
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -23,7 +23,6 @@ const [Form, formApi] = useVbenForm({
       defaultValue: 'wallet',
       rules: 'selectRequired',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '余额', value: 'wallet' },
           { label: '会员等级', value: 'level' },
@@ -38,7 +37,6 @@ const [Form, formApi] = useVbenForm({
       rules: 'required',
       componentProps: {
         precision: 2,
-        style: 'width: 100%',
         placeholder: '正数增加，负数扣减',
       },
       dependencies: {
@@ -54,7 +52,6 @@ const [Form, formApi] = useVbenForm({
       label: '目标等级',
       rules: 'selectRequired',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '普通会员', value: 1 },
           { label: '银卡会员', value: 2 },
@@ -76,7 +73,6 @@ const [Form, formApi] = useVbenForm({
       rules: 'required',
       componentProps: {
         precision: 0,
-        style: 'width: 100%',
         placeholder: '正数增加，负数扣减',
       },
       dependencies: {
@@ -114,13 +110,18 @@ const [Modal, modalApi] = useVbenModal({
     const values = await formApi.getValues();
 
     // 二次确认对话框（需求 P0-5 合规：关键操作需二次确认）
-    let confirmTitle = '';
-    let confirmContent = '';
+    let confirmTitle: string;
+    let confirmContent: string;
     if (values.adjustType === 'wallet') {
       confirmTitle = '确认调整余额';
       confirmContent = `即将为客户调整余额 ${values.amount >= 0 ? '+' : ''}${values.amount} 元，原因：${values.reason}。此操作将记入审计日志，是否继续？`;
     } else if (values.adjustType === 'level') {
-      const levelNames: Record<number, string> = { 1: '普通会员', 2: '银卡会员', 3: '金卡会员', 4: '钻石会员' };
+      const levelNames: Record<number, string> = {
+        1: '普通会员',
+        2: '银卡会员',
+        3: '金卡会员',
+        4: '钻石会员',
+      };
       confirmTitle = '确认调整会员等级';
       confirmContent = `即将将客户等级调整为「${levelNames[values.levelCode] || values.levelCode}」，原因：${values.reason}。此操作将记入审计日志，是否继续？`;
     } else {

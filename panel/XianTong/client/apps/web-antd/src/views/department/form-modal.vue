@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { getClinics } from '#/api/clinic';
 import { createDepartment, updateDepartment } from '#/api/department';
 
@@ -18,7 +18,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建科室' : '编辑科室',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -30,7 +30,6 @@ const [Form, formApi] = useVbenForm({
         api: getClinics,
         labelField: 'name',
         valueField: 'id',
-        style: 'width: 100%',
         placeholder: '请选择门诊',
       },
     },

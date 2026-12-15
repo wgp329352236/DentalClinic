@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { getDoctors } from '#/api/doctor';
 import { createSchedule, updateSchedule } from '#/api/schedule';
 
@@ -17,7 +17,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建排班' : '编辑排班',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -29,7 +29,6 @@ const [Form, formApi] = useVbenForm({
         api: getDoctors,
         labelField: 'name',
         valueField: 'id',
-        style: 'width: 100%',
         placeholder: '请选择医生',
       },
     },
@@ -39,7 +38,6 @@ const [Form, formApi] = useVbenForm({
       label: '星期',
       rules: 'selectRequired',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '周一', value: 1 },
           { label: '周二', value: 2 },
@@ -59,7 +57,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         format: 'HH:mm',
         placeholder: '请选择开始时间',
-        style: 'width: 100%',
         valueFormat: 'HH:mm',
       },
     },
@@ -71,7 +68,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         format: 'HH:mm',
         placeholder: '请选择结束时间',
-        style: 'width: 100%',
         valueFormat: 'HH:mm',
       },
     },
@@ -81,7 +77,7 @@ const [Form, formApi] = useVbenForm({
       label: '最大预约数',
       defaultValue: 1,
       rules: 'required',
-      componentProps: { min: 1, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 1, precision: 0 },
     },
     {
       component: 'InputNumber',
@@ -89,7 +85,7 @@ const [Form, formApi] = useVbenForm({
       label: '时段时长(分钟)',
       defaultValue: 30,
       rules: 'required',
-      componentProps: { min: 15, max: 120, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 15, max: 120, precision: 0 },
     },
   ],
 });

@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { Alert, message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import {
   createCouponIssueRule,
   getCouponMemberLevels,
@@ -39,11 +39,7 @@ const scenePolicies: Record<
   },
 };
 
-const [Form, formApi] = useVbenForm({
-  commonConfig: {
-    labelWidth: 130,
-    labelClass: 'whitespace-nowrap',
-  },
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -52,7 +48,6 @@ const [Form, formApi] = useVbenForm({
       label: '发券场景',
       rules: 'selectRequired',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '新用户注册', value: 'registration_new_user' },
           {
@@ -84,7 +79,6 @@ const [Form, formApi] = useVbenForm({
       rules: 'selectRequired',
       help: 'event=业务事件即时触发；schedule=每日定时扫描。',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '业务事件', value: 'event' },
           { label: '定时扫描', value: 'schedule' },
@@ -99,7 +93,6 @@ const [Form, formApi] = useVbenForm({
       rules: 'selectRequired',
       help: 'event=规则版本内一次；annual=每年一次；rolling=每个业务周期一次。',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '事件一次', value: 'event' },
           { label: '每年一次', value: 'annual' },
@@ -119,7 +112,6 @@ const [Form, formApi] = useVbenForm({
         labelFn: (item: any) =>
           `${item.name}（${item.status === 1 ? '启用' : '停用'}，剩余 ${Math.max(0, Number(item.totalQuantity) - Number(item.issuedQuantity))} 张）`,
         placeholder: '请选择优惠券模板',
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -129,7 +121,7 @@ const [Form, formApi] = useVbenForm({
       label: '每次发放数量',
       defaultValue: 1,
       rules: 'required',
-      componentProps: { min: 1, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 1, precision: 0 },
     },
     {
       component: 'InputNumber',
@@ -137,21 +129,21 @@ const [Form, formApi] = useVbenForm({
       label: '提前天数',
       defaultValue: 0,
       help: '生日券可提前 N 天发放，0 表示生日当天。',
-      componentProps: { min: 0, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 0, precision: 0 },
     },
     {
       component: 'InputNumber',
       fieldName: 'inactivityDays',
       label: '未到店天数',
       help: '仅沉睡召回规则需要，例如 90 表示 90 天未到店后发券。',
-      componentProps: { min: 1, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 1, precision: 0 },
     },
     {
       component: 'InputNumber',
       fieldName: 'couponValidDays',
       label: '券有效期（天）',
       help: '选填；例如生日券填 30，表示发券后 30 天内有效。留空则使用优惠券模板有效期。',
-      componentProps: { min: 1, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 1, precision: 0 },
     },
     {
       component: 'ApiSelect',
@@ -163,7 +155,6 @@ const [Form, formApi] = useVbenForm({
         api: getCouponMemberLevels,
         labelFn: (item: any) => `${item.levelName}（Lv${item.levelCode}）`,
         placeholder: '不限等级',
-        style: 'width: 100%',
         valueField: 'levelCode',
       },
     },
@@ -174,19 +165,19 @@ const [Form, formApi] = useVbenForm({
       defaultValue: 1,
       rules: 'required',
       help: '按当前规则版本统计，0 表示当前版本不限。',
-      componentProps: { min: 0, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 0, precision: 0 },
     },
     {
       component: 'DatePicker',
       fieldName: 'validFrom',
       label: '规则开始日期',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'DatePicker',
       fieldName: 'validTo',
       label: '规则结束日期',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'Select',
@@ -194,7 +185,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 0,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },
@@ -256,7 +246,7 @@ const [Modal, modalApi] = useVbenModal({
 </script>
 
 <template>
-  <Modal :title="title" class="w-[600px]">
+  <Modal :title="title">
     <div class="mb-4">
       <Alert
         message="自动发券按场景读取固定规则；修改模板或规则后只影响之后的新券，已发出的券按发券快照核销。"

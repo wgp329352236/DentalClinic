@@ -3,13 +3,13 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { Alert, message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { getCouponTemplates, grantCoupons } from '#/api/coupon';
 import { getCustomers } from '#/api/customer';
 
 const emit = defineEmits<{ success: [] }>();
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -36,7 +36,6 @@ const [Form, formApi] = useVbenForm({
         labelFn: (item: any) =>
           `${item.name}（剩余 ${item.remaining ?? '?'} 张）`,
         placeholder: '请选择要发放的优惠券',
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -57,7 +56,6 @@ const [Form, formApi] = useVbenForm({
         mode: 'multiple',
         placeholder: '搜索并选择客户',
         showSearch: true,
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -79,9 +77,7 @@ const [Modal, modalApi] = useVbenModal({
     if (!valid) return;
 
     const values = await formApi.getValues();
-    const userIds = (values.userIds ?? []).map((id: number | string) =>
-      Number(id),
-    );
+    const userIds = (values.userIds ?? []).map(Number);
     if (userIds.length === 0) {
       message.warning('请至少选择一个客户');
       return;
@@ -106,7 +102,7 @@ const [Modal, modalApi] = useVbenModal({
 </script>
 
 <template>
-  <Modal title="定向发放优惠券" class="w-[560px]">
+  <Modal title="定向发放优惠券">
     <div class="mb-4">
       <Alert
         message="发放后客户可在小程序优惠券列表中查看，并由前台扫码核销。"

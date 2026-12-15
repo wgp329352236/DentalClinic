@@ -8,7 +8,7 @@ import { IconifyIcon } from '@vben/icons';
 
 import { Image, Input, message, Upload } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createActivity, updateActivity } from '#/api/content';
 import { uploadImage } from '#/api/upload';
 
@@ -46,7 +46,7 @@ const customRequest: UploadProps['customRequest'] = async (options) => {
   }
 };
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -86,21 +86,21 @@ const [Form, formApi] = useVbenForm({
       label: '排序',
       defaultValue: 0,
       help: '数值越小越靠前',
-      componentProps: { min: 0, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 0, precision: 0 },
     },
     {
       component: 'DatePicker',
       fieldName: 'startAt',
       label: '开始日期',
       help: '留空表示不限',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'DatePicker',
       fieldName: 'endAt',
       label: '结束日期',
       help: '留空表示不限，填写后当天 23:59:59 前仍有效',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'Select',
@@ -109,7 +109,6 @@ const [Form, formApi] = useVbenForm({
       defaultValue: 1,
       help: '停用后小程序首页对应轮播图同步隐藏',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },

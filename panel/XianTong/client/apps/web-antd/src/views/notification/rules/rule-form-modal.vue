@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createNotificationRule, updateNotificationRule } from '#/api/config';
 
 const emit = defineEmits<{ success: [] }>();
@@ -15,7 +15,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建通知规则' : '编辑通知规则',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -30,7 +30,6 @@ const [Form, formApi] = useVbenForm({
       label: '条件类型',
       rules: 'required',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '任务失败次数', value: 'task_failure' },
           { label: 'DLQ 溢出', value: 'dlq_overflow' },

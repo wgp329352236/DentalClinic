@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createPointsRule, updatePointsRule } from '#/api/points';
 
 const emit = defineEmits<{ success: [] }>();
@@ -17,7 +17,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建积分规则' : '编辑积分规则',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -34,7 +34,6 @@ const [Form, formApi] = useVbenForm({
       rules: 'selectRequired',
       defaultValue: 'earn',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '获取', value: 'earn' },
           { label: '消耗', value: 'consume' },
@@ -57,7 +56,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 1,
         precision: 0,
-        style: 'width: 100%',
         placeholder: '每单位对应积分（须大于0）',
       },
     },
@@ -74,7 +72,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 0,
         precision: 0,
-        style: 'width: 100%',
         placeholder: '留空为不限',
       },
     },
@@ -85,7 +82,6 @@ const [Form, formApi] = useVbenForm({
       componentProps: {
         min: 0,
         precision: 0,
-        style: 'width: 100%',
         placeholder: '留空为不限',
       },
     },
@@ -95,7 +91,7 @@ const [Form, formApi] = useVbenForm({
       label: '有效期(月)',
       defaultValue: 12,
       rules: 'required',
-      componentProps: { min: 1, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 1, precision: 0 },
     },
     {
       component: 'Select',
@@ -103,7 +99,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },

@@ -5,7 +5,7 @@ import { useVbenModal, z } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { getClinics } from '#/api/clinic';
 import {
   createCustomer,
@@ -23,11 +23,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新增客户' : '编辑客户资料',
 );
 
-const [Form, formApi] = useVbenForm({
-  commonConfig: {
-    labelWidth: 130,
-    labelClass: 'whitespace-nowrap',
-  },
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -60,7 +56,6 @@ const [Form, formApi] = useVbenForm({
           { label: '女', value: 2 },
         ],
         placeholder: '选填',
-        style: 'width: 100%',
       },
     },
     {
@@ -72,7 +67,6 @@ const [Form, formApi] = useVbenForm({
         min: 0,
         placeholder: '选填',
         precision: 0,
-        style: 'width: 100%',
       },
     },
     {
@@ -81,7 +75,6 @@ const [Form, formApi] = useVbenForm({
       label: '出生日期',
       help: '用于生日券自动发放；留空则不参与生日券活动。',
       componentProps: {
-        style: 'width: 100%',
         valueFormat: 'YYYY-MM-DD',
       },
     },
@@ -94,7 +87,6 @@ const [Form, formApi] = useVbenForm({
         api: getClinics,
         labelField: 'name',
         placeholder: '客户首次到店的门店',
-        style: 'width: 100%',
         valueField: 'id',
       },
       help: '决定该客户出现在哪些门店的客户列表中',
@@ -109,7 +101,6 @@ const [Form, formApi] = useVbenForm({
         labelField: 'tagName',
         mode: 'multiple',
         placeholder: '选填',
-        style: 'width: 100%',
         valueField: 'id',
       },
     },
@@ -193,7 +184,7 @@ const [Modal, modalApi] = useVbenModal({
 </script>
 
 <template>
-  <Modal :title="title" class="w-[600px]">
+  <Modal :title="title">
     <Form />
   </Modal>
 </template>

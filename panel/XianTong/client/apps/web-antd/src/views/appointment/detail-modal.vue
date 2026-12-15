@@ -6,7 +6,7 @@ import { formatDateTime } from '@vben/utils';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import {
   getAppointmentDetail,
   updateAppointmentStatus,
@@ -30,7 +30,7 @@ function sameValue(left: any, right: any) {
   return (left ?? '') === (right ?? '');
 }
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -38,7 +38,6 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'status',
       label: '预约状态',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '待确认', value: 'pending' },
           { label: '已确认', value: 'confirmed' },
@@ -185,7 +184,9 @@ const [Modal, modalApi] = useVbenModal({
       class="mb-4 rounded border border-orange-200 bg-orange-50 p-3 text-sm"
     >
       <div class="mb-1 font-medium">
-        取消申请：{{ cancelStatusText[info.cancelRequestStatus] || info.cancelRequestStatus }}
+        取消申请：{{
+          cancelStatusText[info.cancelRequestStatus] || info.cancelRequestStatus
+        }}
       </div>
       <div>
         <span class="opacity-60">申请原因：</span>
@@ -197,7 +198,9 @@ const [Modal, modalApi] = useVbenModal({
       </div>
       <div v-if="info.cancelReviewedAt">
         <span class="opacity-60">审核人：</span>
-        {{ info.cancelReviewedByName || `管理员#${info.cancelReviewedBy || '-'}` }}
+        {{
+          info.cancelReviewedByName || `管理员#${info.cancelReviewedBy || '-'}`
+        }}
         <span class="ml-3 opacity-60">审核时间：</span>
         {{ formatDateTime(info.cancelReviewedAt) }}
       </div>

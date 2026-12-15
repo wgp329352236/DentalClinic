@@ -5,7 +5,7 @@ import { useVbenModal } from '@vben/common-ui';
 
 import { message } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createNotice, updateNotice } from '#/api/content';
 
 const emit = defineEmits<{ success: [] }>();
@@ -17,7 +17,7 @@ const title = computed(() =>
   mode.value === 'create' ? '新建公告' : '编辑公告',
 );
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -39,7 +39,6 @@ const [Form, formApi] = useVbenForm({
       label: '跳转类型',
       defaultValue: 'none',
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '不跳转', value: 'none' },
           { label: '小程序页面', value: 'page' },
@@ -65,21 +64,21 @@ const [Form, formApi] = useVbenForm({
       label: '排序',
       defaultValue: 0,
       help: '数值越小越靠前',
-      componentProps: { min: 0, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 0, precision: 0 },
     },
     {
       component: 'DatePicker',
       fieldName: 'startAt',
       label: '生效日期',
       help: '留空表示不限',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'DatePicker',
       fieldName: 'endAt',
       label: '失效日期',
       help: '留空表示不限，填写后当天 23:59:59 前仍生效',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'Select',
@@ -87,7 +86,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },

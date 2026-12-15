@@ -8,7 +8,7 @@ import { IconifyIcon } from '@vben/icons';
 
 import { Image, Input, message, Upload } from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
+import { useAdminForm } from '#/adapter/form';
 import { createBanner, getActivities, updateBanner } from '#/api/content';
 import { uploadImage } from '#/api/upload';
 
@@ -58,12 +58,13 @@ const customRequest: UploadProps['customRequest'] = async (options) => {
 async function loadActivityOptions() {
   const activities = await getActivities();
   const options = activities.map((item) => {
-    const boundByOther = Boolean(item.bannerId) && item.bannerId !== editingId.value;
+    const boundByOther =
+      Boolean(item.bannerId) && item.bannerId !== editingId.value;
     const suffix = boundByOther
       ? '（已占用）'
-      : item.bannerId === editingId.value
+      : (item.bannerId === editingId.value
         ? '（当前轮播图）'
-        : '';
+        : '');
     return {
       disabled: boundByOther,
       label: `${item.title}${suffix}`,
@@ -75,7 +76,7 @@ async function loadActivityOptions() {
   ]);
 }
 
-const [Form, formApi] = useVbenForm({
+const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
   schema: [
     {
@@ -95,7 +96,6 @@ const [Form, formApi] = useVbenForm({
         showSearch: true,
         optionFilterProp: 'label',
         placeholder: '请选择活动',
-        style: 'width: 100%',
         options: [],
       },
     },
@@ -105,21 +105,21 @@ const [Form, formApi] = useVbenForm({
       label: '排序',
       defaultValue: 0,
       help: '数值越小越靠前',
-      componentProps: { min: 0, precision: 0, style: 'width: 100%' },
+      componentProps: { min: 0, precision: 0 },
     },
     {
       component: 'DatePicker',
       fieldName: 'startAt',
       label: '生效日期',
       help: '留空表示不限',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'DatePicker',
       fieldName: 'endAt',
       label: '失效日期',
       help: '留空表示不限，填写后当天 23:59:59 前仍生效',
-      componentProps: { style: 'width: 100%', valueFormat: 'YYYY-MM-DD' },
+      componentProps: { valueFormat: 'YYYY-MM-DD' },
     },
     {
       component: 'Select',
@@ -127,7 +127,6 @@ const [Form, formApi] = useVbenForm({
       label: '状态',
       defaultValue: 1,
       componentProps: {
-        style: 'width: 100%',
         options: [
           { label: '启用', value: 1 },
           { label: '停用', value: 0 },
