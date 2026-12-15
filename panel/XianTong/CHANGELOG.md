@@ -7,13 +7,13 @@
 ### 统一管理端新增/编辑表单宽度并清理冗余样式（管理端）
 
 - **改了什么**：
-  1. 新增统一表单入口 `useAdminForm`（`adapter/form.ts`），集中设置 `labelWidth: 160`，并自动给 Input、Select、ApiSelect、InputNumber、DatePicker 等控件补 `width: 100%`；Switch、Checkbox、Upload 等固定尺寸控件不注入。
+  1. 新增统一表单入口 `useAdminForm`（`adapter/form.ts`），集中设置 `labelWidth: 130`，并自动给 Input、Select、ApiSelect、InputNumber、DatePicker 等控件补 `width: 100%`；Switch、Checkbox、Upload 等固定尺寸控件不注入。
   2. `bootstrap.ts` 通过 `setDefaultModalProps({ class: 'w-[640px]' })` 统一弹窗宽度；删除「定向发放优惠券」560px、「客户资料」600px、「自动发券规则」600px 三处硬编码宽度；「结算明细」显式 520px，二维码类保持 384px，扫码核销保持 520px。
   3. 28 个新增/编辑弹窗由 `useVbenForm` 切换为 `useAdminForm`，删除 103 处字段级 `style: 'width: 100%'`，并移除「自动发券规则」「新增客户」两处独立的 `commonConfig` 覆盖，改为跟随统一值。
   4. 顺带修复这些文件首次被 ESLint 覆盖时命中的存量风格问题（数字分隔符、嵌套三元括号、`import type` 排序、无用初始赋值），均为非功能改动。
 - **原因**：表单宽度此前由三处各自决定——弹窗默认值（520px）、部分弹窗硬编码（560/600px）、字段级 `style`（大量漏写），导致不同页面表单弹窗宽度不一致、同一弹窗内下拉框与输入框右边缘错位。
 - **影响范围**：仅管理端表单渲染层，不涉及接口、校验规则或数据结构；列表页查询表单仍使用 `useVbenForm`，其字段级宽度配置保留不变；后续新增表单只需使用 `useAdminForm` 即自动继承统一宽度。
-- **验证**：`pnpm -F @vben/web-antd run typecheck` 通过；浏览器实测「新增门诊」「新增客户」弹窗宽度均为 640px，全部 label 宽度 160px 且起始位置一致，文本输入框 444px，下拉、数字、日期控件根元素与之等宽，无标签溢出或压住输入框。
+- **验证**：`pnpm -F @vben/web-antd run typecheck` 通过；浏览器实测「新增门诊」「新增客户」弹窗宽度均为 640px，全部 label 宽度 130px 且起始位置一致，文本输入框 474px，下拉、数字、日期控件根元素与之等宽，无标签溢出、换行或压住输入框。
 
 ### 统一修复字数统计文本域只占半行（活动/公告/会员/积分商城，管理端）
 

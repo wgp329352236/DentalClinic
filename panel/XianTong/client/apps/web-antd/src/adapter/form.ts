@@ -91,7 +91,7 @@ function useAdminForm(options: VbenFormProps) {
   return useVbenForm({
     ...options,
     schema: withFullWidth(options.schema),
-    commonConfig: { labelWidth: 160, ...options.commonConfig },
+    commonConfig: { labelWidth: 130, ...options.commonConfig },
   });
 }
 
