@@ -31,9 +31,12 @@ const [Grid, gridApi] = useVbenVxeGrid({
     schema: [
       {
         component: 'Input',
-        componentProps: { placeholder: '用户ID' },
-        fieldName: 'userId',
-        label: '用户ID',
+        componentProps: {
+          allowClear: true,
+          placeholder: '姓名/手机号/用户ID',
+        },
+        fieldName: 'keyword',
+        label: '客户',
       },
       {
         component: 'Input',
