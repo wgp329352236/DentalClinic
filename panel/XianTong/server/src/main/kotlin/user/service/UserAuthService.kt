@@ -4,8 +4,11 @@ import com.dentalclinic.admin.entity.MANUAL_CUSTOMER_OPENID_PREFIX
 import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.admin.entity.UserWallets
 import com.dentalclinic.common.BaseService
+import com.dentalclinic.common.CouponIssuanceService
+import com.dentalclinic.common.CouponIssueRuleService
 import com.dentalclinic.common.CustomerIdentityService
 import com.dentalclinic.common.security.PhoneCipherService
+import com.dentalclinic.common.scheduler.ScheduledNotifier
 import com.dentalclinic.common.wx.WechatApiException
 import com.dentalclinic.common.wx.WechatConfig
 import com.dentalclinic.common.wx.WechatMiniClient
@@ -54,6 +57,7 @@ class UserAuthService : BaseService() {
         val session = resolveSession(code)
         val phone = resolvePhone(phoneCode)
 
+        var registrationCoupon: CouponIssuanceService.IssuedCoupon? = null
         val response = dbQuery {
             // Check if user exists
             val existingRow = Users.selectAll()
@@ -148,6 +152,16 @@ class UserAuthService : BaseService() {
                         it[UserWallets.version] = 0
                     }
 
+                    val couponResult = CouponIssueRuleService.issue(
+                        scene = CouponIssueRuleService.Scene.REGISTRATION_NEW_USER,
+                        eventUser = userId,
+                        beneficiary = userId,
+                        eventKey = "registration:user:$userId"
+                    )
+                    if (couponResult is CouponIssueRuleService.Result.Success && !couponResult.alreadyIssued) {
+                        registrationCoupon = couponResult.coupons.firstOrNull()
+                    }
+
                     isNewUser = true
                 }
             }
@@ -165,6 +179,16 @@ class UserAuthService : BaseService() {
                 // 回带解密后的手机号：前端登录成功后同步到全局态，供编辑资料页只读展示，
                 // 避免再发一次 /profile/me 才能拿到手机号
                 phone = phone
+            )
+        }
+        registrationCoupon?.let { coupon ->
+            ScheduledNotifier.notify(
+                userId = response.userId,
+                templateKey = "registration_coupon",
+                title = "新人券已到账",
+                content = "欢迎加入！${coupon.templateName}已发放至「我的优惠券」，请在 ${coupon.validTo} 前使用。",
+                page = "/pages/coupon/coupon",
+                msgType = "activity"
             )
         }
         logger.info(

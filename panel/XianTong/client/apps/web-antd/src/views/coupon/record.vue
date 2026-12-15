@@ -15,6 +15,17 @@ const statusMap: Record<string, { color: string; text: string }> = {
   used: { color: 'blue', text: '已使用' },
 };
 
+const sceneMap: Record<string, string> = {
+  admin_grant: '后台定向发放',
+  birthday_annual: '生日券',
+  inactive_winback: '沉睡召回券',
+  manual_claim: '用户领取',
+  member_level_upgrade: '会员升级券',
+  registration_new_user: '新用户注册',
+  referral_referee_first_consumption: '推荐新人券',
+  referral_referrer_first_consumption: '推荐奖励券',
+};
+
 const [Grid, gridApi] = useVbenVxeGrid({
   formOptions: {
     schema: [
@@ -65,6 +76,19 @@ const [Grid, gridApi] = useVbenVxeGrid({
       },
       { field: 'couponName', title: '券名称', minWidth: 150 },
       { field: 'couponCode', title: '券码', minWidth: 180 },
+      {
+        field: 'issueScene',
+        title: '发放来源',
+        width: 130,
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          sceneMap[cellValue] || cellValue || '历史发放',
+      },
+      {
+        field: 'issuePeriod',
+        title: '发放周期',
+        width: 110,
+        formatter: ({ cellValue }: { cellValue: string }) => cellValue || '-',
+      },
       {
         field: 'status',
         title: '状态',

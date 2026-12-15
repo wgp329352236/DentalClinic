@@ -60,9 +60,18 @@
       <view class="form-label">年龄</view>
       <input class="form-input" type="number" value="{{age}}" placeholder="请填写年龄" maxlength="3" bindinput="onAgeInput" />
     </view>
+
+    <!-- 出生日期：选填，用于生日券自动发放 -->
+    <view class="form-row">
+      <view class="form-label">出生日期</view>
+      <picker class="form-value clinic-picker" mode="date" value="{{birthDate}}" end="{{maxBirthDate}}" bindchange="onBirthDateChange">
+        <view class="clinic-value {{birthDate ? '' : 'placeholder'}}">{{birthDate || '选填，用于生日券'}}</view>
+        <text class="picker-arrow">›</text>
+      </picker>
+    </view>
   </view>
 
-  <view class="tip text-muted">真实姓名、手机号、性别和年龄为必填项。手机号支持手动填写；微信授权号码与常用号码不一致时，可直接修改为实际使用号码。</view>
+  <view class="tip text-muted">真实姓名、手机号、性别和年龄为必填项；出生日期选填，用于生日券自动发放。手机号支持手动填写，微信授权号码不一致时可直接修改。</view>
 
   <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSave">
     {{submitting ? '保存中...' : '保存'}}

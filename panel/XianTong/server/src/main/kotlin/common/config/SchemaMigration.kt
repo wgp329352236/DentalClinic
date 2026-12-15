@@ -152,6 +152,8 @@ object SchemaMigration {
      * - 唯一索引创建前先检查盲索引重复，存在重复时跳过并告警，避免回滚整批迁移。
      */
     private suspend fun R2dbcTransaction.migrateUserPhoneEncryption() {
+        // Users 实体已包含 birth_date；必须在首次 selectAll 前补列，否则历史库会被 ORM 查询直接中断。
+        addColumnIfMissing("user", "birth_date", "DATE NULL")
         addColumnIfMissing("user", "phone_hash", "VARCHAR(64) NULL")
         addColumnIfMissing("user", "phone_cipher", "TEXT NULL")
         // P2-18: 客户备注字段
@@ -432,6 +434,13 @@ object SchemaMigration {
      */
     private suspend fun R2dbcTransaction.migrateCouponRuleSnapshots() {
         addColumnIfMissing("coupon_template", "version", "INTEGER NOT NULL DEFAULT 1")
+        addColumnIfMissing("user", "birth_date", "DATE NULL")
+        addColumnIfMissing("coupon_issue_rule", "trigger_type", "VARCHAR(20) NOT NULL DEFAULT 'event'")
+        addColumnIfMissing("coupon_issue_rule", "repeat_type", "VARCHAR(20) NOT NULL DEFAULT 'event'")
+        addColumnIfMissing("coupon_issue_rule", "advance_days", "INTEGER NOT NULL DEFAULT 0")
+        addColumnIfMissing("coupon_issue_rule", "min_member_level_code", "INTEGER NULL")
+        addColumnIfMissing("coupon_issue_rule", "inactivity_days", "INTEGER NULL")
+        addColumnIfMissing("coupon_issue_rule", "coupon_valid_days", "INTEGER NULL")
 
         val snapshotColumns = listOf(
             "name_snapshot" to "VARCHAR(100) NULL",
@@ -445,6 +454,7 @@ object SchemaMigration {
             "issue_rule_id" to "BIGINT NULL",
             "issue_rule_version_snapshot" to "INTEGER NULL",
             "issue_scene" to "VARCHAR(64) NULL",
+            "issue_period" to "VARCHAR(32) NULL",
             "issue_key" to "VARCHAR(200) NULL"
         )
         val added = snapshotColumns.count { (column, definition) ->

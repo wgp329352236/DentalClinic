@@ -4,6 +4,7 @@ import com.dentalclinic.admin.auth.ClinicScope
 import com.dentalclinic.admin.entity.Appointments
 import com.dentalclinic.admin.entity.CouponIssueRules
 import com.dentalclinic.admin.entity.CouponTemplates
+import com.dentalclinic.admin.entity.MemberLevels
 import com.dentalclinic.admin.entity.UserCoupons
 import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.admin.util.NotFoundException
@@ -351,6 +352,8 @@ class AdminCouponService : BaseService() {
                     ?: template?.get(CouponTemplates.minConsumption)?.toDouble(),
                 validTo = row[UserCoupons.validToSnapshot]?.format(formatter)
                     ?: template?.get(CouponTemplates.validTo)?.format(formatter),
+                issueScene = row[UserCoupons.issueScene],
+                issuePeriod = row[UserCoupons.issuePeriod],
                 status = row[UserCoupons.status],
                 usedAt = row[UserCoupons.usedAt]?.format(formatter),
                 createdAt = row[UserCoupons.createdAt].format(formatter)
@@ -434,6 +437,12 @@ class AdminCouponService : BaseService() {
                 templateId = row[CouponIssueRules.templateId],
                 templateName = template?.get(CouponTemplates.name) ?: "已删除模板",
                 beneficiaryType = row[CouponIssueRules.beneficiaryType],
+                triggerType = row[CouponIssueRules.triggerType],
+                repeatType = row[CouponIssueRules.repeatType],
+                advanceDays = row[CouponIssueRules.advanceDays],
+                minMemberLevelCode = row[CouponIssueRules.minMemberLevelCode],
+                inactivityDays = row[CouponIssueRules.inactivityDays],
+                couponValidDays = row[CouponIssueRules.couponValidDays],
                 quantity = row[CouponIssueRules.quantity],
                 perUserLimit = row[CouponIssueRules.perUserLimit],
                 enabled = row[CouponIssueRules.enabled],
@@ -444,9 +453,23 @@ class AdminCouponService : BaseService() {
         }
     }
 
-    /** 新建自动发券规则。当前系统只支持两个由业务代码触发的新人/推荐场景。 */
+    /** 发券规则可用的会员等级选项，复用 coupon:view 权限，避免额外依赖会员等级管理权限。 */
+    suspend fun getCouponMemberLevelOptions(): List<CouponMemberLevelOptionDto> = dbQuery {
+        MemberLevels.selectAll()
+            .where { MemberLevels.status eq 1 }
+            .orderBy(MemberLevels.levelCode, SortOrder.ASC)
+            .toList()
+            .map { row ->
+                CouponMemberLevelOptionDto(
+                    levelCode = row[MemberLevels.levelCode],
+                    levelName = row[MemberLevels.levelName]
+                )
+            }
+    }
+
+    /** 新建自动发券规则。场景、触发方式和重复方式由业务触发器约束。 */
     suspend fun createCouponIssueRule(request: CouponIssueRuleRequest): Long = dbQuery {
-        val beneficiary = validateIssueRuleRequest(request)
+        val policy = validateIssueRuleRequest(request)
         val exists = CouponIssueRules.selectAll()
             .where { CouponIssueRules.scene eq request.scene }
             .count() > 0
@@ -455,7 +478,13 @@ class AdminCouponService : BaseService() {
         CouponIssueRules.insert {
             it[scene] = request.scene
             it[templateId] = request.templateId
-            it[beneficiaryType] = beneficiary
+            it[beneficiaryType] = policy.beneficiary
+            it[triggerType] = policy.triggerType
+            it[repeatType] = policy.repeatType
+            it[advanceDays] = request.advanceDays
+            it[minMemberLevelCode] = request.minMemberLevelCode
+            it[inactivityDays] = request.inactivityDays
+            it[couponValidDays] = request.couponValidDays
             it[quantity] = request.quantity
             it[perUserLimit] = request.perUserLimit
             it[enabled] = request.enabled
@@ -472,12 +501,18 @@ class AdminCouponService : BaseService() {
             .toList()
             .singleOrNull()
             ?: throw NotFoundException("发券规则不存在")
-        val beneficiary = validateIssueRuleRequest(request, excludeRuleId = id)
+        val policy = validateIssueRuleRequest(request, excludeRuleId = id)
 
         CouponIssueRules.update({ CouponIssueRules.id eq rule[CouponIssueRules.id] }) {
             it[scene] = request.scene
             it[templateId] = request.templateId
-            it[beneficiaryType] = beneficiary
+            it[beneficiaryType] = policy.beneficiary
+            it[triggerType] = policy.triggerType
+            it[repeatType] = policy.repeatType
+            it[advanceDays] = request.advanceDays
+            it[minMemberLevelCode] = request.minMemberLevelCode
+            it[inactivityDays] = request.inactivityDays
+            it[couponValidDays] = request.couponValidDays
             it[quantity] = request.quantity
             it[perUserLimit] = request.perUserLimit
             it[enabled] = request.enabled
@@ -500,9 +535,27 @@ class AdminCouponService : BaseService() {
     private suspend fun validateIssueRuleRequest(
         request: CouponIssueRuleRequest,
         excludeRuleId: Long? = null
-    ): String {
-        val beneficiary = supportedIssueScenes[request.scene]
+    ): IssueScenePolicy {
+        val policy = supportedIssueScenes[request.scene]
             ?: throw ValidationException("不支持的发券场景：${request.scene}")
+        if (request.triggerType != policy.triggerType) {
+            throw ValidationException("该场景必须使用 ${policy.triggerType} 触发方式")
+        }
+        if (request.repeatType != policy.repeatType) {
+            throw ValidationException("该场景必须使用 ${policy.repeatType} 重复方式")
+        }
+        if (request.advanceDays < 0) throw ValidationException("提前天数不能小于 0")
+        if (request.minMemberLevelCode != null && request.minMemberLevelCode < 1) {
+            throw ValidationException("最低会员等级必须大于 0")
+        }
+        if (request.couponValidDays != null && request.couponValidDays <= 0) {
+            throw ValidationException("券有效期天数必须大于 0")
+        }
+        if (request.scene == CouponIssueRuleService.Scene.INACTIVE_WINBACK &&
+            (request.inactivityDays == null || request.inactivityDays <= 0)
+        ) {
+            throw ValidationException("沉睡召回规则必须填写大于 0 的未到店天数")
+        }
         if (request.quantity <= 0) throw ValidationException("每次发放数量必须大于 0")
         if (request.perUserLimit < 0) throw ValidationException("每人限领数量不能小于 0")
 
@@ -526,7 +579,7 @@ class AdminCouponService : BaseService() {
             .toList()
             .any { it[CouponIssueRules.id] != excludeRuleId }
         if (duplicated) throw ValidationException("该发券场景已存在规则")
-        return beneficiary
+        return policy
     }
 
     private fun parseRuleDate(value: String?, endOfDay: Boolean): LocalDateTime? {
@@ -536,9 +589,43 @@ class AdminCouponService : BaseService() {
             .getOrElse { throw ValidationException("发券规则日期格式应为 yyyy-MM-dd") }
     }
 
+    private data class IssueScenePolicy(
+        val beneficiary: String,
+        val triggerType: String,
+        val repeatType: String
+    )
+
     private val supportedIssueScenes = mapOf(
-        CouponIssueRuleService.Scene.REFEREE_FIRST_CONSUMPTION to CouponIssueRuleService.Beneficiary.EVENT_USER,
-        CouponIssueRuleService.Scene.REFERRER_FIRST_CONSUMPTION to CouponIssueRuleService.Beneficiary.REFERRER
+        CouponIssueRuleService.Scene.REGISTRATION_NEW_USER to IssueScenePolicy(
+            CouponIssueRuleService.Beneficiary.EVENT_USER,
+            CouponIssueRuleService.Trigger.EVENT,
+            CouponIssueRuleService.Repeat.EVENT
+        ),
+        CouponIssueRuleService.Scene.MEMBER_LEVEL_UPGRADE to IssueScenePolicy(
+            CouponIssueRuleService.Beneficiary.EVENT_USER,
+            CouponIssueRuleService.Trigger.EVENT,
+            CouponIssueRuleService.Repeat.ROLLING
+        ),
+        CouponIssueRuleService.Scene.BIRTHDAY_ANNUAL to IssueScenePolicy(
+            CouponIssueRuleService.Beneficiary.EVENT_USER,
+            CouponIssueRuleService.Trigger.SCHEDULE,
+            CouponIssueRuleService.Repeat.ANNUAL
+        ),
+        CouponIssueRuleService.Scene.INACTIVE_WINBACK to IssueScenePolicy(
+            CouponIssueRuleService.Beneficiary.EVENT_USER,
+            CouponIssueRuleService.Trigger.SCHEDULE,
+            CouponIssueRuleService.Repeat.ROLLING
+        ),
+        CouponIssueRuleService.Scene.REFEREE_FIRST_CONSUMPTION to IssueScenePolicy(
+            CouponIssueRuleService.Beneficiary.EVENT_USER,
+            CouponIssueRuleService.Trigger.EVENT,
+            CouponIssueRuleService.Repeat.EVENT
+        ),
+        CouponIssueRuleService.Scene.REFERRER_FIRST_CONSUMPTION to IssueScenePolicy(
+            CouponIssueRuleService.Beneficiary.REFERRER,
+            CouponIssueRuleService.Trigger.EVENT,
+            CouponIssueRuleService.Repeat.EVENT
+        )
     )
 
     private fun couponStatusText(status: String): String = when (status) {
@@ -640,6 +727,12 @@ data class CouponIssueRuleDto(
     val templateId: Long,
     val templateName: String,
     val beneficiaryType: String,
+    val triggerType: String,
+    val repeatType: String,
+    val advanceDays: Int,
+    val minMemberLevelCode: Int?,
+    val inactivityDays: Int?,
+    val couponValidDays: Int?,
     val quantity: Int,
     val perUserLimit: Int,
     val enabled: Int,
@@ -649,9 +742,21 @@ data class CouponIssueRuleDto(
 )
 
 @Serializable
+data class CouponMemberLevelOptionDto(
+    val levelCode: Int,
+    val levelName: String
+)
+
+@Serializable
 data class CouponIssueRuleRequest(
     val scene: String,
     val templateId: Long,
+    val triggerType: String,
+    val repeatType: String,
+    val advanceDays: Int = 0,
+    val minMemberLevelCode: Int? = null,
+    val inactivityDays: Int? = null,
+    val couponValidDays: Int? = null,
     val quantity: Int = 1,
     val perUserLimit: Int = 1,
     val enabled: Int = 0,
@@ -693,6 +798,8 @@ data class UserCouponAdminDto(
     val faceValue: Double? = null,
     val minConsumption: Double? = null,
     val validTo: String? = null,
+    val issueScene: String? = null,
+    val issuePeriod: String? = null,
     val status: String,
     val usedAt: String?,
     val createdAt: String

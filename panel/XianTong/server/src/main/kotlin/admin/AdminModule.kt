@@ -14,6 +14,8 @@ import com.dentalclinic.common.logging.causeChainMessage
 import com.dentalclinic.common.logging.requestIdOrNull
 import com.dentalclinic.common.scheduler.AppointmentReminderService
 import com.dentalclinic.common.scheduler.AutoNoShowService
+import com.dentalclinic.common.scheduler.BirthdayCouponService
+import com.dentalclinic.common.scheduler.CustomerWinbackCouponService
 import com.dentalclinic.common.scheduler.MemberLevelReviewService
 import com.dentalclinic.common.scheduler.NotificationRuleEngine
 import com.dentalclinic.common.scheduler.PointsExpireService
@@ -120,6 +122,8 @@ fun Application.adminModule() {
     // P1 业务定时任务：预约提醒（20:05/10:05）、自动爽约（每小时）、积分过期清零+30天提醒（每日）、会员年度复评（1/1）
     AppointmentReminderService.start()
     AutoNoShowService.start()
+    BirthdayCouponService.start()
+    CustomerWinbackCouponService.start()
     PointsExpireService.start()
     MemberLevelReviewService.start()
     // P1-11: 通知规则执行引擎（每小时）

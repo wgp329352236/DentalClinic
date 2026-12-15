@@ -67,6 +67,16 @@ const [Form, formApi] = useVbenForm({
       },
     },
     {
+      component: 'DatePicker',
+      fieldName: 'birthDate',
+      label: '出生日期',
+      help: '用于生日券自动发放；留空则不参与生日券活动。',
+      componentProps: {
+        style: 'width: 100%',
+        valueFormat: 'YYYY-MM-DD',
+      },
+    },
+    {
       component: 'ApiSelect',
       fieldName: 'clinicId',
       label: '首次就诊门店',
@@ -113,7 +123,9 @@ const [Modal, modalApi] = useVbenModal({
     const data = modalApi.getData<{ mode?: string; row?: any }>();
     mode.value = data?.mode === 'edit' ? 'edit' : 'create';
     // 建档门店只在新增时可填：客户与门店的关系由业务事实产生，事后不可改
-    formApi.updateSchema([{ fieldName: 'clinicId', hide: mode.value === 'edit' }]);
+    formApi.updateSchema([
+      { fieldName: 'clinicId', hide: mode.value === 'edit' },
+    ]);
 
     if (mode.value === 'edit' && data?.row) {
       editingId.value = data.row.id;
@@ -125,6 +137,7 @@ const [Modal, modalApi] = useVbenModal({
         phone: user.phone ?? '',
         gender: user.gender ?? undefined,
         age: user.age ?? undefined,
+        birthDate: user.birthDate || undefined,
         remark: user.remark ?? '',
         tagIds: (user.tags ?? []).map((tag: any) => tag.id),
       });
@@ -146,6 +159,7 @@ const [Modal, modalApi] = useVbenModal({
         phone: phone || null,
         gender: values.gender ?? null,
         age: values.age ?? null,
+        birthDate: values.birthDate || null,
         remark: values.remark || null,
         clinicId: values.clinicId,
         tagIds: values.tagIds || [],
@@ -158,6 +172,7 @@ const [Modal, modalApi] = useVbenModal({
         phone,
         gender: values.gender ?? null,
         age: values.age ?? null,
+        birthDate: values.birthDate || '',
         remark: values.remark || null,
         tagIds: values.tagIds || [],
       });

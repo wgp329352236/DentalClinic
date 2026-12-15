@@ -51,6 +51,12 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
                 }
             }
 
+            requirePermission("coupon:view") {
+                get("/member-levels") {
+                    call.ok(couponService.getCouponMemberLevelOptions())
+                }
+            }
+
             requirePermission("coupon:manage") {
                 post("/issue-rules") {
                     val request = call.receive<com.dentalclinic.admin.service.CouponIssueRuleRequest>()

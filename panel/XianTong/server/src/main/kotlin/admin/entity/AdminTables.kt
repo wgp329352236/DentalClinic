@@ -381,6 +381,7 @@ object Users : Table("user") {
     val realName = varchar("real_name", 50).nullable() // 真实姓名
     val gender = integer("gender").nullable() // 1=男 2=女
     val age = integer("age").nullable()
+    val birthDate = date("birth_date").nullable() // 生日券触发依据；用户未填写时不发券
     val avatar = varchar("avatar", 500).nullable()
     val sourceType = varchar("source_type", 20).default("self") // self/referral/store_entry
     val referredBy = long("referred_by").nullable() // 推荐人ID
@@ -858,9 +859,15 @@ object CouponTemplates : Table("coupon_template") {
  */
 object CouponIssueRules : Table("coupon_issue_rule") {
     val id = long("id").autoIncrement()
-    val scene = varchar("scene", 64) // referral_referee_first_consumption / referral_referrer_first_consumption
+    val scene = varchar("scene", 64) // 注册、升级、生日、召回、推荐首消等受控业务场景
     val templateId = long("template_id")
     val beneficiaryType = varchar("beneficiary_type", 20) // event_user / referrer
+    val triggerType = varchar("trigger_type", 20).default("event") // event / schedule
+    val repeatType = varchar("repeat_type", 20).default("event") // event / annual / rolling
+    val advanceDays = integer("advance_days").default(0) // 生日券等定时规则提前天数
+    val minMemberLevelCode = integer("min_member_level_code").nullable() // 收券人的最低会员等级
+    val inactivityDays = integer("inactivity_days").nullable() // 沉睡召回规则的未到店天数
+    val couponValidDays = integer("coupon_valid_days").nullable() // 发券后相对有效期；空表示使用模板有效期
     val quantity = integer("quantity").default(1)
     val perUserLimit = integer("per_user_limit").default(1) // 0 表示当前规则版本不限
     val enabled = integer("enabled").default(0)
@@ -899,6 +906,7 @@ object UserCoupons : Table("user_coupon") {
     val issueRuleId = long("issue_rule_id").nullable()
     val issueRuleVersionSnapshot = integer("issue_rule_version_snapshot").nullable()
     val issueScene = varchar("issue_scene", 64).nullable()
+    val issuePeriod = varchar("issue_period", 32).nullable() // annual=年份；rolling=本次业务周期
     val issueKey = varchar("issue_key", 200).nullable()
     val createdAt = datetime("created_at").defaultExpression(CurrentTimestamp)
     override val primaryKey = PrimaryKey(id)

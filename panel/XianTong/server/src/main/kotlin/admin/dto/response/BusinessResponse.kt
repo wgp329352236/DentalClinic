@@ -185,6 +185,7 @@ data class CustomerResponse(
     val realName: String?,
     val gender: Int?,
     val age: Int?,
+    val birthDate: String? = null,
     val avatar: String?,
     val balance: Double,
     val bonusBalance: Double,
@@ -287,6 +288,7 @@ data class CustomerInfoDto(
     val realName: String?,
     val gender: Int?,
     val age: Int?,
+    val birthDate: String? = null,
     val avatar: String?,
     /** 关联门店（客户与门店的业务关系），按最近到店时间倒序 */
     val clinics: List<CustomerClinicDto> = emptyList(),
@@ -356,6 +358,7 @@ data class CreateCustomerRequest(
     val phone: String? = null,
     val gender: Int? = null,
     val age: Int? = null,
+    val birthDate: String? = null,
     val remark: String? = null,
     /** 首次就诊门店：客户列表按门店业务关系收敛，不写关系则录入它的门店自己也看不到 */
     val clinicId: Long? = null,
@@ -374,6 +377,8 @@ data class UpdateCustomerRequest(
     val phone: String? = null,
     val gender: Int? = null,
     val age: Int? = null,
+    /** null=不修改；空串=清除出生日期 */
+    val birthDate: String? = null,
     val remark: String? = null,
     /** null 表示不改标签，传数组则整体覆盖 */
     val tagIds: List<Long>? = null

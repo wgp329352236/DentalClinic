@@ -22,6 +22,12 @@ export interface CouponIssueRule {
   templateId: number;
   templateName: string;
   beneficiaryType: 'event_user' | 'referrer' | string;
+  triggerType: 'event' | 'schedule' | string;
+  repeatType: 'annual' | 'event' | 'rolling' | string;
+  advanceDays: number;
+  minMemberLevelCode?: null | number;
+  inactivityDays?: null | number;
+  couponValidDays?: null | number;
   quantity: number;
   perUserLimit: number;
   enabled: number;
@@ -62,6 +68,12 @@ export async function deleteCouponTemplate(id: number) {
 // ============================================================
 export async function getCouponIssueRules() {
   return requestClient.get<CouponIssueRule[]>('/coupons/issue-rules');
+}
+
+export async function getCouponMemberLevels() {
+  return requestClient.get<{ levelCode: number; levelName: string }[]>(
+    '/coupons/member-levels',
+  );
 }
 
 export async function createCouponIssueRule(data: any) {

@@ -21,6 +21,7 @@ import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.CouponRuleValidator
 import com.dentalclinic.common.CouponUseChannel
+import com.dentalclinic.common.CouponIssueRuleService
 import com.dentalclinic.common.security.PhoneCipherService
 import com.dentalclinic.common.ReferralRewardOutcome
 import com.dentalclinic.common.ReferralRewardService
@@ -1025,7 +1026,7 @@ class ConsumptionAdminService(
                 .where { (MemberLevels.levelCode eq DEFAULT_LEVEL_CODE) and (MemberLevels.status eq 1) }
                 .toList()
                 .firstOrNull()
-                ?: return LevelChangeResult(accumulated.toDouble(), null, false)
+                ?: return LevelChangeResult(accumulated.toDouble(), DEFAULT_LEVEL_CODE, null, false)
 
             UserMemberLevels.insert {
                 it[UserMemberLevels.userId] = userId
@@ -1036,8 +1037,16 @@ class ConsumptionAdminService(
 
             // Lv1 是注册默认等级，不算升级
             val upgraded = levelRow[MemberLevels.levelCode] > DEFAULT_LEVEL_CODE
-            if (upgraded) notifyLevelChange(userId, levelRow, accumulated, consumptionRecordId)
-            return LevelChangeResult(accumulated.toDouble(), levelRow[MemberLevels.levelName], upgraded)
+            if (upgraded) {
+                notifyLevelChange(userId, levelRow, accumulated, consumptionRecordId)
+                issueMemberLevelCoupon(userId, levelRow[MemberLevels.levelCode])
+            }
+            return LevelChangeResult(
+                accumulated.toDouble(),
+                levelRow[MemberLevels.levelCode],
+                levelRow[MemberLevels.levelName],
+                upgraded
+            )
         }
 
         val upgradeTo = qualifiedLevel?.takeIf { it[MemberLevels.levelCode] > snapshot.levelCode }
@@ -1054,12 +1063,36 @@ class ConsumptionAdminService(
 
         if (upgradeTo != null) {
             notifyLevelChange(userId, upgradeTo, accumulated, consumptionRecordId)
+            issueMemberLevelCoupon(userId, upgradeTo[MemberLevels.levelCode])
         }
 
         return LevelChangeResult(
             accumulatedConsumption = accumulated.toDouble(),
+            levelCode = upgradeTo?.get(MemberLevels.levelCode) ?: snapshot.levelCode,
             levelName = upgradeTo?.get(MemberLevels.levelName) ?: snapshot.level?.get(MemberLevels.levelName),
             upgraded = upgradeTo != null
+        )
+    }
+
+    /** 会员升级事件发券；未配置规则或未达规则门槛时静默跳过，不阻断消费结算。 */
+    private suspend fun issueMemberLevelCoupon(userId: Long, levelCode: Int) {
+        val result = CouponIssueRuleService.issue(
+            scene = CouponIssueRuleService.Scene.MEMBER_LEVEL_UPGRADE,
+            eventUser = userId,
+            beneficiary = userId,
+            eventKey = "member-upgrade:user:$userId:level:$levelCode",
+            periodKey = levelCode.toString()
+        )
+        if (result !is CouponIssueRuleService.Result.Success || result.alreadyIssued) return
+
+        val coupon = result.coupons.firstOrNull() ?: return
+        ScheduledNotifier.notify(
+            userId = userId,
+            templateKey = "member_upgrade_coupon",
+            title = "会员升级礼已到账",
+            content = "恭喜升级！${coupon.templateName}已发放至「我的优惠券」，有效期至 ${coupon.validTo}。",
+            page = "/pages/coupon/coupon",
+            msgType = "activity"
         )
     }
 
@@ -1220,6 +1253,7 @@ private data class PointsAward(
 /** 累计消费与等级变动结果 */
 private data class LevelChangeResult(
     val accumulatedConsumption: Double,
+    val levelCode: Int,
     val levelName: String?,
     val upgraded: Boolean
 )

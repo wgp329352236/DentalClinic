@@ -58,8 +58,11 @@ object CouponIssuanceService {
         userId: Long,
         quantity: Int = 1,
         issueScene: String? = null,
+        issuePeriod: String? = null,
         issueRule: ResultRow? = null,
         eventKey: String? = null,
+        validFromOverride: LocalDateTime? = null,
+        validToOverride: LocalDateTime? = null,
         requireStarted: Boolean = true,
         now: LocalDateTime = LocalDateTime.now()
     ): Result {
@@ -126,12 +129,13 @@ object CouponIssuanceService {
                 it[UserCoupons.faceValueSnapshot] = template[CouponTemplates.faceValue]
                 it[UserCoupons.minConsumptionSnapshot] = template[CouponTemplates.minConsumption]
                 it[UserCoupons.applicableDepartmentsSnapshot] = template[CouponTemplates.applicableDepartments]
-                it[UserCoupons.validFromSnapshot] = template[CouponTemplates.validFrom]
-                it[UserCoupons.validToSnapshot] = template[CouponTemplates.validTo]
+                it[UserCoupons.validFromSnapshot] = validFromOverride ?: template[CouponTemplates.validFrom]
+                it[UserCoupons.validToSnapshot] = validToOverride ?: template[CouponTemplates.validTo]
                 it[UserCoupons.templateVersionSnapshot] = template[CouponTemplates.version]
                 it[UserCoupons.issueRuleId] = ruleId
                 it[UserCoupons.issueRuleVersionSnapshot] = ruleVersion
                 it[UserCoupons.issueScene] = issueScene
+                it[UserCoupons.issuePeriod] = issuePeriod
                 it[UserCoupons.issueKey] = issueKey
             } get UserCoupons.id
 
@@ -140,7 +144,7 @@ object CouponIssuanceService {
                 couponCode = couponCode,
                 templateName = template[CouponTemplates.name],
                 faceValue = template[CouponTemplates.faceValue].toDouble(),
-                validTo = template[CouponTemplates.validTo].format(COUPON_DATE_TIME_FORMATTER)
+                validTo = (validToOverride ?: template[CouponTemplates.validTo]).format(COUPON_DATE_TIME_FORMATTER)
             )
         }
 

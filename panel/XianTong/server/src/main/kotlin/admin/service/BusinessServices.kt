@@ -1208,6 +1208,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
                 realName = user[Users.realName],
                 gender = user[Users.gender],
                 age = user[Users.age],
+                birthDate = user[Users.birthDate]?.toString(),
                 avatar = user[Users.avatar],
                 balance = wallet?.get(UserWallets.balance)?.toDouble() ?: 0.0,
                 bonusBalance = wallet?.get(UserWallets.bonusBalance)?.toDouble() ?: 0.0,
@@ -1362,6 +1363,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
                 realName = user[Users.realName],
                 gender = user[Users.gender],
                 age = user[Users.age],
+                birthDate = user[Users.birthDate]?.toString(),
                 avatar = user[Users.avatar],
                 status = user[Users.status],
                 clinics = relations.mapNotNull { rel ->
@@ -1658,6 +1660,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         val clinicId = req.clinicId ?: throw ValidationException("请选择首次就诊门店")
         requireClinicInScope(clinicId, scope)
         validateProfileFields(gender = req.gender, age = req.age)
+        val birthDate = parseBirthDate(req.birthDate)
         val encryptedPhone = req.phone?.takeIf { it.isNotBlank() }?.let { encryptProfilePhone(it) }
 
         val userId = Users.insert {
@@ -1669,6 +1672,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
             it[Users.realName] = realName
             it[Users.gender] = req.gender
             it[Users.age] = req.age
+            it[Users.birthDate] = birthDate
             it[Users.remark] = req.remark?.trim()?.takeIf { v -> v.isNotEmpty() }
             it[Users.sourceType] = "store_entry"
             it[Users.status] = 1
@@ -1709,6 +1713,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
     ) = dbQuery {
         requireUserInScope(userId, scope)
         validateProfileFields(gender = req.gender, age = req.age)
+        val birthDate = parseBirthDate(req.birthDate)
         val realName = req.realName?.trim()?.also {
             if (it.isEmpty()) throw ValidationException("客户姓名不能为空")
             if (it.length > 50) throw ValidationException("客户姓名不能超过 50 个字符")
@@ -1721,6 +1726,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
             if (realName != null) it[Users.realName] = realName
             if (req.gender != null) it[Users.gender] = req.gender
             if (req.age != null) it[Users.age] = req.age
+            if (req.birthDate != null) it[Users.birthDate] = birthDate
             if (req.remark != null) it[Users.remark] = req.remark.trim().takeIf { v -> v.isNotEmpty() }
             if (phoneInput != null) {
                 // 空串即清除：密文与盲索引必须一起置空，否则唯一索引会残留旧号码
@@ -1813,6 +1819,16 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
     private fun validateProfileFields(gender: Int?, age: Int?) {
         if (gender != null && gender !in 0..2) throw ValidationException("性别取值非法")
         if (age != null && age !in 0..150) throw ValidationException("年龄需在 0-150 之间")
+    }
+
+    private fun parseBirthDate(raw: String?): LocalDate? {
+        val value = raw?.trim().orEmpty()
+        if (value.isEmpty()) return null
+        return runCatching { LocalDate.parse(value) }.getOrElse {
+            throw ValidationException("出生日期格式应为 yyyy-MM-dd")
+        }.also { date ->
+            if (date.isAfter(LocalDate.now())) throw ValidationException("出生日期不能晚于今天")
+        }
     }
 
     /**

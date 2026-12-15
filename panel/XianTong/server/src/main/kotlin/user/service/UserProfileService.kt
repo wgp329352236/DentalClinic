@@ -16,6 +16,7 @@ import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 import org.slf4j.LoggerFactory
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -80,6 +81,7 @@ class UserProfileService : BaseService() {
             realName = userRow[Users.realName],
             gender = userRow[Users.gender],
             age = userRow[Users.age],
+            birthDate = userRow[Users.birthDate]?.toString(),
             avatar = userRow[Users.avatar],
             balance = walletRow?.get(UserWallets.balance)?.toDouble() ?: 0.0,
             bonusBalance = walletRow?.get(UserWallets.bonusBalance)?.toDouble() ?: 0.0,
@@ -112,6 +114,18 @@ class UserProfileService : BaseService() {
         }
         if (request.age != null && request.age !in 0..150) {
             return ProfileUpdateResult.Error("年龄值无效")
+        }
+        val parsedBirthDate = if (request.birthDate == null) {
+            null
+        } else if (request.birthDate.isBlank()) {
+            null
+        } else {
+            runCatching { LocalDate.parse(request.birthDate) }.getOrElse {
+                return ProfileUpdateResult.Error("出生日期格式应为 yyyy-MM-dd")
+            }
+        }
+        if (parsedBirthDate != null && parsedBirthDate.isAfter(LocalDate.now())) {
+            return ProfileUpdateResult.Error("出生日期不能晚于今天")
         }
         // 空姓名/昵称会让「我的」页顶部落成空白，与手机号一样按格式问题拒绝而不是存空串
         if (request.realName != null && request.realName.isBlank()) {
@@ -146,6 +160,7 @@ class UserProfileService : BaseService() {
                 }
                 if (request.gender != null) it[Users.gender] = request.gender
                 if (request.age != null) it[Users.age] = request.age
+                if (request.birthDate != null) it[Users.birthDate] = parsedBirthDate
                 if (request.avatar != null) it[Users.avatar] = request.avatar
                 if (request.nickname != null) it[Users.nickname] = request.nickname
             }
@@ -198,6 +213,7 @@ class UserProfileService : BaseService() {
             phone = PhoneCipherService.readPhone(user[Users.phoneCipher], user[Users.phone]),
             gender = user[Users.gender],
             age = user[Users.age],
+            birthDate = user[Users.birthDate]?.toString(),
             avatar = user[Users.avatar],
             sourceType = user[Users.sourceType],
             registeredAt = user[Users.createdAt].toString(),
@@ -229,6 +245,7 @@ class UserProfileService : BaseService() {
             it[Users.phoneHash] = PhoneCipherService.deletedBlindIndex(userId)
             it[Users.realName] = anonymizedName
             it[Users.nickname] = anonymizedName
+            it[Users.birthDate] = null
             it[Users.avatar] = null
             it[Users.updatedAt] = LocalDateTime.now()
         } > 0
@@ -263,6 +280,7 @@ data class UpdateProfileRequest(
     val phone: String? = null,
     val gender: Int? = null,
     val age: Int? = null,
+    val birthDate: String? = null,
     val avatar: String? = null,
     val nickname: String? = null
 )
@@ -276,6 +294,7 @@ data class UserProfileDto(
     val realName: String?,
     val gender: Int?,
     val age: Int?,
+    val birthDate: String?,
     val avatar: String?,
     val balance: Double,
     val bonusBalance: Double,
@@ -304,6 +323,7 @@ data class UserDataExportDto(
     val phone: String?,
     val gender: Int?,
     val age: Int?,
+    val birthDate: String?,
     val avatar: String?,
     val sourceType: String,
     val registeredAt: String,

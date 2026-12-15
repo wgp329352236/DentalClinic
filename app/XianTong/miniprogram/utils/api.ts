@@ -73,6 +73,7 @@ export interface UserProfileResponse {
   realName: string | null
   gender: number | null
   age: number | null
+  birthDate: string | null
   avatar: string | null
   balance: number
   bonusBalance: number
@@ -93,6 +94,7 @@ export interface UpdateProfileParams {
   phone?: string
   gender?: number
   age?: number
+  birthDate?: string
   nickname?: string
 }
 
@@ -121,6 +123,7 @@ export interface UserDataExport {
   phone?: string
   gender?: number
   age?: number
+  birthDate?: string
   avatar?: string
   sourceType: string
   registeredAt: string

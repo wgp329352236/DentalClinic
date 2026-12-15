@@ -185,6 +185,7 @@ object CustomerIdentityService : BaseService() {
             if (target[Users.nickname] == null) source[Users.nickname]?.let { v -> it[Users.nickname] = v }
             if (target[Users.gender] == null) source[Users.gender]?.let { v -> it[Users.gender] = v }
             if (target[Users.age] == null) source[Users.age]?.let { v -> it[Users.age] = v }
+            if (target[Users.birthDate] == null) source[Users.birthDate]?.let { v -> it[Users.birthDate] = v }
             if (target[Users.avatar] == null) source[Users.avatar]?.let { v -> it[Users.avatar] = v }
             if (target[Users.remark] == null) source[Users.remark]?.let { v -> it[Users.remark] = v }
             it[Users.updatedAt] = LocalDateTime.now()

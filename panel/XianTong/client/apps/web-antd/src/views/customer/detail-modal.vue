@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import type { CustomerTag } from '#/api/customerTag';
+import type { ReferralTreeNode } from '#/api/referral';
+
 import { ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
@@ -7,12 +10,8 @@ import { formatDateTime } from '@vben/utils';
 import { Button, message, Select, Tag } from 'ant-design-vue';
 
 import { getCustomerDetail, updateCustomerRemark } from '#/api/customer';
-import {
-  getCustomerTags,
-  setUserTags,
-  type CustomerTag,
-} from '#/api/customerTag';
-import { getReferralTree, type ReferralTreeNode } from '#/api/referral';
+import { getCustomerTags, setUserTags } from '#/api/customerTag';
+import { getReferralTree } from '#/api/referral';
 
 const genderMap: Record<number, string> = { 0: '未知', 1: '男', 2: '女' };
 
@@ -45,15 +44,13 @@ function formatTime(value?: null | string) {
 }
 
 // 推荐链路：把树拍平成带缩进层级的列表，扁平展示避免引入递归组件
-const referralRows = ref<
-  { node: ReferralTreeNode; level: number }[]
->([]);
+const referralRows = ref<{ level: number; node: ReferralTreeNode }[]>([]);
 
 /** 将推荐树先序遍历拍平为带层级的列表 */
 function flattenTree(
-  node: ReferralTreeNode | null,
+  node: null | ReferralTreeNode,
   level = 0,
-): { node: ReferralTreeNode; level: number }[] {
+): { level: number; node: ReferralTreeNode }[] {
   if (!node) return [];
   return [
     { node, level },
@@ -140,6 +137,10 @@ async function onSaveRemark() {
         {{ user.age ?? '-' }}
       </div>
       <div>
+        <span class="opacity-60">出生日期：</span>
+        {{ user.birthDate ?? '-' }}
+      </div>
+      <div>
         <span class="opacity-60">余额：</span>
         ￥{{ wallet.balance ?? 0 }}
       </div>
@@ -203,13 +204,20 @@ async function onSaveRemark() {
         </div>
         <div class="rounded bg-gray-50 p-2">
           <div class="text-xs opacity-60">最近到店</div>
-          <div class="truncate font-medium" :title="formatTime(summary.recentVisitAt)">
+          <div
+            class="truncate font-medium"
+            :title="formatTime(summary.recentVisitAt)"
+          >
             {{ formatTime(summary.recentVisitAt) }}
           </div>
         </div>
       </div>
       <div class="mt-2 text-xs opacity-60">
-        最近消费：{{ summary.recentConsumptionAt ? formatTime(summary.recentConsumptionAt) : '暂无消费记录' }}
+        最近消费：{{
+          summary.recentConsumptionAt
+            ? formatTime(summary.recentConsumptionAt)
+            : '暂无消费记录'
+        }}
       </div>
     </div>
 
@@ -255,7 +263,7 @@ async function onSaveRemark() {
         placeholder="选择标签（可多选）"
         style="width: 100%"
       />
-      <div v-if="selectedTagIds.length" class="mt-2">
+      <div v-if="selectedTagIds.length > 0" class="mt-2">
         <Tag
           v-for="tagId in selectedTagIds"
           :key="tagId"
@@ -289,7 +297,7 @@ async function onSaveRemark() {
           备注：{{ item.remark }}
         </div>
       </div>
-      <div v-if="!appointments.length" class="py-2 text-sm text-gray-400">
+      <div v-if="appointments.length === 0" class="py-2 text-sm text-gray-400">
         暂无预约记录
       </div>
     </div>
@@ -314,15 +322,18 @@ async function onSaveRemark() {
           <Tag v-else-if="item.paymentStatus !== 'success'" color="orange">
             待支付
           </Tag>
-          <span class="ml-auto text-xs opacity-50">{{ formatTime(item.createdAt) }}</span>
+          <span class="ml-auto text-xs opacity-50">{{
+            formatTime(item.createdAt)
+          }}</span>
         </div>
         <div class="mt-1 text-xs opacity-60">
           {{ item.clinicName }}
-          <span v-if="item.pointsEarned"> · 获得 {{ item.pointsEarned }} 积分</span>
+          <span v-if="item.pointsEarned">
+            · 获得 {{ item.pointsEarned }} 积分</span>
           <span v-if="item.description"> · {{ item.description }}</span>
         </div>
       </div>
-      <div v-if="!consumptions.length" class="py-2 text-sm text-gray-400">
+      <div v-if="consumptions.length === 0" class="py-2 text-sm text-gray-400">
         暂无消费记录
       </div>
     </div>
@@ -344,12 +355,13 @@ async function onSaveRemark() {
         <div class="min-w-0 flex-1">
           <div>{{ item.description || item.sourceType }}</div>
           <div class="text-xs opacity-50">
-            余额 {{ item.balanceAfter }} · 有效期至 {{ formatDateTime(item.expiresAt) || '-' }}
+            余额 {{ item.balanceAfter }} · 有效期至
+            {{ formatDateTime(item.expiresAt) || '-' }}
           </div>
         </div>
         <span class="text-xs opacity-50">{{ formatTime(item.createdAt) }}</span>
       </div>
-      <div v-if="!pointsRecords.length" class="py-2 text-sm text-gray-400">
+      <div v-if="pointsRecords.length === 0" class="py-2 text-sm text-gray-400">
         暂无积分流水
       </div>
     </div>
@@ -359,24 +371,24 @@ async function onSaveRemark() {
       <div class="mb-2 text-sm font-medium">推荐链路</div>
       <div
         v-for="(row, idx) in referralRows"
-        :key="row.node.userId + '-' + idx"
+        :key="`${row.node.userId}-${idx}`"
         class="flex items-center gap-2 py-1 text-sm"
-        :style="{ paddingLeft: row.level * 20 + 'px' }"
+        :style="{ paddingLeft: `${row.level * 20}px` }"
       >
         <span v-if="row.level > 0" class="text-gray-300">└</span>
         <span class="font-medium">{{ row.node.name }}</span>
         <span v-if="row.node.phone" class="text-gray-400">
           {{ row.node.phone }}
         </span>
-        <Tag v-if="row.level > 0" :color="row.node.converted ? 'green' : 'default'">
+        <Tag
+          v-if="row.level > 0"
+          :color="row.node.converted ? 'green' : 'default'"
+        >
           {{ row.node.converted ? '已首消' : '未首消' }}
         </Tag>
         <span v-if="row.level === 0" class="text-gray-400">（本人）</span>
       </div>
-      <div
-        v-if="referralRows.length <= 1"
-        class="py-2 text-sm text-gray-400"
-      >
+      <div v-if="referralRows.length <= 1" class="py-2 text-sm text-gray-400">
         暂无下级推荐人
       </div>
     </div>

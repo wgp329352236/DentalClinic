@@ -8,12 +8,22 @@ import {
 import type { UpdateProfileParams } from '../../utils/api'
 import { checkLogin } from '../../utils/auth'
 
+function todayString(): string {
+  const date = new Date()
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 Page({
   data: {
     realName: '',
     phone: '',
     gender: null as number | null, // 1=男 2=女；未选择时不提交，避免误判资料已完善
     age: '' as number | string,
+    birthDate: '',
+    maxBirthDate: todayString(),
     // 头像只存本地：本地头像 > 微信登录头像 > 服务端历史头像 > 默认图
     avatar: '',
     // 未设置过本地头像时展示「选择头像」入口；设置后锁定只读
@@ -42,6 +52,7 @@ Page({
           phone,
           gender: d.gender ?? null,
           age: d.age ?? '',
+          birthDate: d.birthDate || '',
           avatar: app.getAvatarUrl(d.avatar || ''),
           canPickAvatar: !app.globalData.localAvatarPath
         })
@@ -140,6 +151,10 @@ Page({
     this.setData({ age: e.detail.value })
   },
 
+  onBirthDateChange(e: any) {
+    this.setData({ birthDate: e.detail.value || '' })
+  },
+
   onGenderChange(e: any) {
     this.setData({ gender: Number(e.detail.value) })
   },
@@ -215,7 +230,8 @@ Page({
         // 手机号是完整可编辑字段，空值也应提交，确保用户清空后不会继续保留服务端旧号码
         phone,
         age: Number(age),
-        gender: this.data.gender
+        gender: this.data.gender,
+        birthDate: this.data.birthDate || undefined
       }
 
       // request.ts 已把 code !== 0 统一 reject，这里只需处理成功路径

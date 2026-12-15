@@ -1,6 +1,9 @@
 package com.dentalclinic.common
 
+import com.dentalclinic.common.scheduler.CouponAutomationPolicy
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -61,6 +64,45 @@ class CouponRulePolicyTest {
         assertEquals(
             BigDecimal.ZERO,
             CouponRulePolicy.calculateDeduct("service", BigDecimal("50.00"), null)
+        )
+    }
+
+    @Test
+    fun `生日券按月和日匹配支持提前目标日期`() {
+        assertEquals(
+            true,
+            CouponAutomationPolicy.isBirthdayTarget(
+                LocalDate.of(1990, 12, 15),
+                LocalDate.of(2026, 12, 15)
+            )
+        )
+        assertEquals(
+            false,
+            CouponAutomationPolicy.isBirthdayTarget(
+                LocalDate.of(1990, 12, 15),
+                LocalDate.of(2026, 12, 14)
+            )
+        )
+    }
+
+    @Test
+    fun `沉睡召回按最近到店时间判断是否满足周期`() {
+        val now = LocalDateTime.of(2026, 12, 15, 10, 0)
+        assertEquals(
+            true,
+            CouponAutomationPolicy.isInactive(
+                now.minusDays(90),
+                now,
+                90
+            )
+        )
+        assertEquals(
+            false,
+            CouponAutomationPolicy.isInactive(
+                now.minusDays(89),
+                now,
+                90
+            )
         )
     }
 }

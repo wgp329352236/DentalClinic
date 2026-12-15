@@ -254,7 +254,11 @@ object DataSeedService {
      */
     private suspend fun seedCouponIssueRules() {
         val legacyTemplates = CouponTemplates.selectAll()
-            .where { CouponTemplates.name inList listOf("推荐新人券", "推荐奖励券") }
+            .where {
+                CouponTemplates.name inList listOf(
+                    "推荐新人券", "推荐奖励券", "新人专享券", "会员升级券", "生日券", "召回券"
+                )
+            }
             .orderBy(CouponTemplates.id, SortOrder.ASC)
             .toList()
             .groupBy { it[CouponTemplates.name] }
@@ -263,7 +267,12 @@ object DataSeedService {
             val scene: String,
             val templateName: String,
             val beneficiaryType: String,
-            val defaultEnabled: Boolean
+            val defaultEnabled: Boolean,
+            val triggerType: String,
+            val repeatType: String,
+            val advanceDays: Int = 0,
+            val inactivityDays: Int? = null,
+            val couponValidDays: Int? = null
         )
 
         val seeds = listOf(
@@ -271,13 +280,53 @@ object DataSeedService {
                 scene = CouponIssueRuleService.Scene.REFEREE_FIRST_CONSUMPTION,
                 templateName = "推荐新人券",
                 beneficiaryType = CouponIssueRuleService.Beneficiary.EVENT_USER,
-                defaultEnabled = true
+                defaultEnabled = true,
+                triggerType = CouponIssueRuleService.Trigger.EVENT,
+                repeatType = CouponIssueRuleService.Repeat.EVENT
             ),
             RuleSeed(
                 scene = CouponIssueRuleService.Scene.REFERRER_FIRST_CONSUMPTION,
                 templateName = "推荐奖励券",
                 beneficiaryType = CouponIssueRuleService.Beneficiary.REFERRER,
-                defaultEnabled = false
+                defaultEnabled = false,
+                triggerType = CouponIssueRuleService.Trigger.EVENT,
+                repeatType = CouponIssueRuleService.Repeat.EVENT
+            ),
+            RuleSeed(
+                scene = CouponIssueRuleService.Scene.REGISTRATION_NEW_USER,
+                templateName = "新人专享券",
+                beneficiaryType = CouponIssueRuleService.Beneficiary.EVENT_USER,
+                defaultEnabled = false,
+                triggerType = CouponIssueRuleService.Trigger.EVENT,
+                repeatType = CouponIssueRuleService.Repeat.EVENT,
+                couponValidDays = 7
+            ),
+            RuleSeed(
+                scene = CouponIssueRuleService.Scene.MEMBER_LEVEL_UPGRADE,
+                templateName = "会员升级券",
+                beneficiaryType = CouponIssueRuleService.Beneficiary.EVENT_USER,
+                defaultEnabled = false,
+                triggerType = CouponIssueRuleService.Trigger.EVENT,
+                repeatType = CouponIssueRuleService.Repeat.ROLLING
+            ),
+            RuleSeed(
+                scene = CouponIssueRuleService.Scene.BIRTHDAY_ANNUAL,
+                templateName = "生日券",
+                beneficiaryType = CouponIssueRuleService.Beneficiary.EVENT_USER,
+                defaultEnabled = false,
+                triggerType = CouponIssueRuleService.Trigger.SCHEDULE,
+                repeatType = CouponIssueRuleService.Repeat.ANNUAL,
+                couponValidDays = 30
+            ),
+            RuleSeed(
+                scene = CouponIssueRuleService.Scene.INACTIVE_WINBACK,
+                templateName = "召回券",
+                beneficiaryType = CouponIssueRuleService.Beneficiary.EVENT_USER,
+                defaultEnabled = false,
+                triggerType = CouponIssueRuleService.Trigger.SCHEDULE,
+                repeatType = CouponIssueRuleService.Repeat.ROLLING,
+                inactivityDays = 90,
+                couponValidDays = 30
             )
         )
         for (seed in seeds) {
@@ -291,6 +340,11 @@ object DataSeedService {
                 it[scene] = seed.scene
                 it[templateId] = selectedTemplateId
                 it[beneficiaryType] = seed.beneficiaryType
+                it[triggerType] = seed.triggerType
+                it[repeatType] = seed.repeatType
+                it[advanceDays] = seed.advanceDays
+                it[inactivityDays] = seed.inactivityDays
+                it[couponValidDays] = seed.couponValidDays
                 it[quantity] = 1
                 it[perUserLimit] = 1
                 it[enabled] = if (seed.defaultEnabled && template[CouponTemplates.status] == 1) 1 else 0
@@ -638,6 +692,26 @@ object DataSeedService {
                 templateKey = "recharge_success",
                 title = "充值成功通知",
                 content = "您的充值已到账，可前往钱包查看余额。"
+            ),
+            MessageTemplateSeed(
+                templateKey = "registration_coupon",
+                title = "新人券已到账",
+                content = "新人专属优惠券已发放至「我的优惠券」，请在有效期内使用。"
+            ),
+            MessageTemplateSeed(
+                templateKey = "birthday_coupon",
+                title = "生日券已到账",
+                content = "您的生日专属优惠券已发放，可在「我的优惠券」中查看。"
+            ),
+            MessageTemplateSeed(
+                templateKey = "member_upgrade_coupon",
+                title = "会员升级礼已到账",
+                content = "会员升级专属优惠券已发放至「我的优惠券」。"
+            ),
+            MessageTemplateSeed(
+                templateKey = "winback_coupon",
+                title = "好久不见，专属优惠券已到账",
+                content = "您的专属召回优惠券已发放，期待再次为您服务。"
             ),
             MessageTemplateSeed(
                 templateKey = "activity_notice",
