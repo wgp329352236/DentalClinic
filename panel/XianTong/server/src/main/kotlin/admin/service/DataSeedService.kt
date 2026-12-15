@@ -1,10 +1,12 @@
 package com.dentalclinic.admin.service
 
 import com.dentalclinic.admin.entity.*
+import com.dentalclinic.common.CouponIssueRuleService
 import com.dentalclinic.common.config.DBConfig
 import com.dentalclinic.common.config.GiftDeductConfig
 import com.dentalclinic.common.config.GlobalConfig
 import kotlinx.coroutines.flow.toList
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -36,6 +38,7 @@ object DataSeedService {
             seedRechargeTiers()
             seedPointsRules()
             seedReferralRewardRules()
+            seedCouponIssueRules()
             seedPointsGoods()
             seedAppointmentConfigs()
             seedReferralActivityConfigs()
@@ -242,6 +245,58 @@ object DataSeedService {
         }
         if (capped > 0) {
             logger.info("[DataSeed]: Set referral monthly limit to $REFERRAL_MONTHLY_POINTS_LIMIT on $capped rule(s).")
+        }
+    }
+
+    /**
+     * 兼容旧数据：首次升级时把历史“按名称识别”的新人券/推荐奖励券迁移为场景规则。
+     * 运行时业务只按 scene 和模板 ID 查询，不再依赖名称；已有规则一律不覆盖运营配置。
+     */
+    private suspend fun seedCouponIssueRules() {
+        val legacyTemplates = CouponTemplates.selectAll()
+            .where { CouponTemplates.name inList listOf("推荐新人券", "推荐奖励券") }
+            .orderBy(CouponTemplates.id, SortOrder.ASC)
+            .toList()
+            .groupBy { it[CouponTemplates.name] }
+
+        data class RuleSeed(
+            val scene: String,
+            val templateName: String,
+            val beneficiaryType: String,
+            val defaultEnabled: Boolean
+        )
+
+        val seeds = listOf(
+            RuleSeed(
+                scene = CouponIssueRuleService.Scene.REFEREE_FIRST_CONSUMPTION,
+                templateName = "推荐新人券",
+                beneficiaryType = CouponIssueRuleService.Beneficiary.EVENT_USER,
+                defaultEnabled = true
+            ),
+            RuleSeed(
+                scene = CouponIssueRuleService.Scene.REFERRER_FIRST_CONSUMPTION,
+                templateName = "推荐奖励券",
+                beneficiaryType = CouponIssueRuleService.Beneficiary.REFERRER,
+                defaultEnabled = false
+            )
+        )
+        for (seed in seeds) {
+            val exists = CouponIssueRules.selectAll()
+                .where { CouponIssueRules.scene eq seed.scene }
+                .count() > 0
+            if (exists) continue
+            val template = legacyTemplates[seed.templateName]?.firstOrNone() ?: continue
+            val selectedTemplateId = template[CouponTemplates.id]
+            CouponIssueRules.insert {
+                it[scene] = seed.scene
+                it[templateId] = selectedTemplateId
+                it[beneficiaryType] = seed.beneficiaryType
+                it[quantity] = 1
+                it[perUserLimit] = 1
+                it[enabled] = if (seed.defaultEnabled && template[CouponTemplates.status] == 1) 1 else 0
+                it[version] = 1
+            }
+            logger.info("[DataSeed]: Created coupon issue rule {} -> template {}", seed.scene, selectedTemplateId)
         }
     }
 
@@ -952,7 +1007,8 @@ object DataSeedService {
         )
         ensureMenu(couponDirId, "优惠券模板", "menu", "/coupon/index", "/coupon/index", "coupon:view", "lucide:ticket", 1)
         ensureMenu(couponDirId, "发放记录", "menu", "/coupon/record", "/coupon/record", "coupon:view", "lucide:list", 2)
-        ensureMenu(couponDirId, "优惠券统计", "menu", "/coupon/statistics", "/coupon/statistics", "coupon:view", "lucide:bar-chart-3", 3)
+        ensureMenu(couponDirId, "发券规则", "menu", "/coupon/issue-rule", "/coupon/issue-rule", "coupon:view", "lucide:settings-2", 3)
+        ensureMenu(couponDirId, "优惠券统计", "menu", "/coupon/statistics", "/coupon/statistics", "coupon:view", "lucide:bar-chart-3", 4)
 
         // 推荐活动
         val referralDirId = ensureMenu(
@@ -1069,7 +1125,7 @@ object DataSeedService {
             "/customer-ops", "/customer-ops/customer", "/customer-ops/customer-tags", "/customer-ops/points-rules", "/customer-ops/points-records",
             "/customer-ops/consumption", "/customer-ops/recharge-tier", "/customer-ops/member-level", "/customer-ops/recharge-records",
             "/customer-ops/points-mall",
-            "/coupon", "/coupon/index", "/coupon/record", "/coupon/statistics",
+            "/coupon", "/coupon/index", "/coupon/record", "/coupon/issue-rule", "/coupon/statistics",
             "/referral", "/referral/index", "/referral/reward",
             "/content", "/content/activity", "/content/banner", "/content/notice",
             "/notification", "/notification/rules", "/notification/history", "/notification/template",

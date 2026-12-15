@@ -86,6 +86,7 @@ fun Application.adminModule() {
                 ReferralRewards,
                 // Coupons
                 CouponTemplates,
+                CouponIssueRules,
                 UserCoupons,
                 // Notifications
                 Notifications,

@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import { useRouter } from 'vue-router';
+
 import { Page, useVbenModal } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
-import { useRouter } from 'vue-router';
 
 import { Button, message, Modal, Tag } from 'ant-design-vue';
 
@@ -140,6 +141,7 @@ async function onDelete(row: any) {
           </Button>
           <Button @click="onGrant()">定向发券</Button>
           <Button @click="onRedeem">扫码核销</Button>
+          <Button @click="router.push('/coupon/issue-rule')">发券规则</Button>
           <Button @click="router.push('/coupon/statistics')">统计</Button>
         </div>
       </template>

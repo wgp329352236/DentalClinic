@@ -49,6 +49,7 @@ object SchemaMigration {
                 migrateProfileCompletePointsUniqueIndex()
                 migrateReferralRelationIndex()
                 migrateReferralRewardConsumptionId()
+                migrateCouponRuleSnapshots()
                 migrateMpBannerActivity()
                 migrateCustomerClinicRelations()
                 migrateDropPrimaryClinicId()
@@ -421,6 +422,61 @@ object SchemaMigration {
     }
 
     /**
+     * 优惠券规则快照迁移。
+     *
+     * 方案 B 将优惠券规则从“每次核销实时读取模板”改为“发券时保存快照”：
+     * - coupon_template 增加 version；
+     * - user_coupon 保存名称、类型、面额、门槛、科室、有效期和版本等快照；
+     * - 历史券使用当前模板一次性回填，此后不再受模板编辑影响；
+     * - issue_key 唯一索引保证新人券/推荐奖励券等自动发放可幂等重试。
+     */
+    private suspend fun R2dbcTransaction.migrateCouponRuleSnapshots() {
+        addColumnIfMissing("coupon_template", "version", "INTEGER NOT NULL DEFAULT 1")
+
+        val snapshotColumns = listOf(
+            "name_snapshot" to "VARCHAR(100) NULL",
+            "coupon_type_snapshot" to "VARCHAR(20) NULL",
+            "face_value_snapshot" to "DECIMAL(12,2) NULL",
+            "min_consumption_snapshot" to "DECIMAL(12,2) NULL",
+            "applicable_departments_snapshot" to "TEXT NULL",
+            "valid_from_snapshot" to "TIMESTAMP NULL",
+            "valid_to_snapshot" to "TIMESTAMP NULL",
+            "template_version_snapshot" to "INTEGER NULL",
+            "issue_rule_id" to "BIGINT NULL",
+            "issue_rule_version_snapshot" to "INTEGER NULL",
+            "issue_scene" to "VARCHAR(64) NULL",
+            "issue_key" to "VARCHAR(200) NULL"
+        )
+        val added = snapshotColumns.count { (column, definition) ->
+            addColumnIfMissing("user_coupon", column, definition)
+        }
+
+        if (added > 0) {
+            // 旧券按迁移时模板一次性快照；之后模板改名、改面额、改门槛都不再影响这些券。
+            exec(
+                """
+                UPDATE user_coupon uc
+                SET name_snapshot = COALESCE(uc.name_snapshot, ct.name),
+                    coupon_type_snapshot = COALESCE(uc.coupon_type_snapshot, ct.coupon_type),
+                    face_value_snapshot = COALESCE(uc.face_value_snapshot, ct.face_value),
+                    min_consumption_snapshot = COALESCE(uc.min_consumption_snapshot, ct.min_consumption),
+                    applicable_departments_snapshot = COALESCE(uc.applicable_departments_snapshot, ct.applicable_departments),
+                    valid_from_snapshot = COALESCE(uc.valid_from_snapshot, ct.valid_from),
+                    valid_to_snapshot = COALESCE(uc.valid_to_snapshot, ct.valid_to),
+                    template_version_snapshot = COALESCE(uc.template_version_snapshot, ct.version)
+                FROM coupon_template ct
+                WHERE uc.template_id = ct.id
+                """.trimIndent()
+            )
+            logger.info("[SchemaMigration] user_coupon 已补齐优惠券规则快照。")
+        }
+
+        if (indexExists("user_coupon", "ucoupon_uk_issue_key")) return
+        exec("CREATE UNIQUE INDEX IF NOT EXISTS ucoupon_uk_issue_key ON user_coupon (issue_key)")
+        logger.info("[SchemaMigration] 已创建 user_coupon.issue_key 唯一索引。")
+    }
+
+    /**
      * mp_banner 补 activity_id 列并建唯一索引（一个轮播图对应一个活动）。
      *
      * 历史轮播图 activity_id 为 NULL：PostgreSQL 唯一索引允许多个 NULL，迁移不会失败；
@@ -632,6 +688,7 @@ object SchemaMigration {
         "admin_permission", "admin_role", "admin_role_menu", "admin_role_permission",
         "admin_system_config", "admin_user_clinic", "admin_user_role",
         "appointment", "clinic", "consumption_record", "coupon_template",
+        "coupon_issue_rule",
         "customer_clinic_relation", "customer_tag", "department", "doctor", "doctor_clinic_rel",
         "doctor_schedule", "member_level", "message_template", "mp_activity", "mp_banner",
         "mp_notice", "notification", "points_exchange_order", "points_goods", "points_record",
@@ -657,6 +714,7 @@ object SchemaMigration {
         BusinessUniqueKey("user_points_summary", "upoints_uk_user_id", listOf("user_id")),
         BusinessUniqueKey("user_tag_rel", "utag_uk_user_tag", listOf("user_id", "tag_id")),
         BusinessUniqueKey("user_coupon", "ucoupon_uk_coupon_code", listOf("coupon_code")),
+        BusinessUniqueKey("coupon_issue_rule", "coupon_issue_rule_uk_scene", listOf("scene")),
         BusinessUniqueKey("recharge_tier", "rtier_uk_min_amount", listOf("min_amount")),
         BusinessUniqueKey("member_level", "mlevel_uk_level_code", listOf("level_code")),
         BusinessUniqueKey("customer_tag", "ctag_uk_tag_name", listOf("tag_name")),

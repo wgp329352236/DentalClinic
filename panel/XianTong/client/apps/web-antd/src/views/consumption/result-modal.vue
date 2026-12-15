@@ -156,6 +156,10 @@ const [Modal, modalApi] = useVbenModal({
             <span class="opacity-60">新客券面值：</span>
             ￥{{ referral.newcomerCouponValue }}
           </div>
+          <div v-if="referral.referrerCouponValue">
+            <span class="opacity-60">推荐奖励券面值：</span>
+            ￥{{ referral.referrerCouponValue }}
+          </div>
           <div v-if="referral.remark" class="col-span-2">
             <span class="opacity-60">备注：</span>
             {{ referral.remark }}

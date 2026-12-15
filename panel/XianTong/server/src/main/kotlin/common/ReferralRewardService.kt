@@ -1,11 +1,9 @@
 package com.dentalclinic.common
 
-import com.dentalclinic.admin.entity.CouponTemplates
 import com.dentalclinic.admin.entity.PointsRecords
 import com.dentalclinic.admin.entity.PointsRules
 import com.dentalclinic.admin.entity.ReferralRelations
 import com.dentalclinic.admin.entity.ReferralRewards
-import com.dentalclinic.admin.entity.UserCoupons
 import com.dentalclinic.admin.entity.UserWallets
 import com.dentalclinic.common.config.ReferralActivityConfig
 import com.dentalclinic.common.scheduler.ScheduledNotifier
@@ -164,13 +162,28 @@ class ReferralRewardService : BaseService() {
             it[ReferralRelations.rewardStatus] = "full"
         }
 
-        val couponValue = grantNewcomerCoupon(refereeId)
+        val rewardEventKey = "first-consumption:${consumptionRecordId ?: relationId}"
+        val couponValue = issueSceneCoupon(
+            scene = CouponIssueRuleService.Scene.REFEREE_FIRST_CONSUMPTION,
+            eventUser = refereeId,
+            beneficiary = refereeId,
+            eventKey = rewardEventKey
+        )
+        val referrerCouponValue = issueSceneCoupon(
+            scene = CouponIssueRuleService.Scene.REFERRER_FIRST_CONSUMPTION,
+            eventUser = refereeId,
+            beneficiary = referrerId,
+            eventKey = rewardEventKey
+        )
 
         // 需求 3.6.1 + P1-7：推荐奖励发放时 → 微信订阅消息，降级站内信
         val totalReferrerPoints = registrationPoints + points
         val rewardContent = buildString {
             append("您推荐的好友已完成首次消费，获得注册奖励 $registrationPoints 积分 + 首消奖励 $points 积分")
             if (wallet != null) append("、${bonus.setScale(2, RoundingMode.HALF_UP)} 元赠送余额")
+            if (referrerCouponValue != null) {
+                append("、${referrerCouponValue.setScale(2, RoundingMode.HALF_UP)} 元推荐奖励券")
+            }
             append("。")
         }
         ScheduledNotifier.notify(
@@ -213,7 +226,8 @@ class ReferralRewardService : BaseService() {
             referrerId = referrerId,
             points = points,
             bonusBalance = if (wallet != null) bonus.toDouble() else 0.0,
-            newcomerCouponValue = couponValue?.toDouble()
+            newcomerCouponValue = couponValue?.toDouble(),
+            referrerCouponValue = referrerCouponValue?.toDouble()
         )
     }
 
@@ -302,40 +316,27 @@ class ReferralRewardService : BaseService() {
     }
 
     /**
-     * 给被推荐人发放新人诊疗券。
+     * 按发券场景发放优惠券。
      *
-     * @return 发放成功返回券面额；模板未配置、已停用或库存发完时返回 null（只告警，不阻断消费结算）。
+     * 规则未配置、停用、活动期不匹配、达到每人上限或库存不足时只记录日志并返回 null，
+     * 不让优惠券配置问题阻断消费结算与积分/余额奖励。
      */
-    private suspend fun grantNewcomerCoupon(refereeId: Long): BigDecimal? {
-        val template = CouponTemplates.selectAll()
-            .where { (CouponTemplates.name eq NEWCOMER_COUPON_NAME) and (CouponTemplates.status eq 1) }
-            .toList()
-            .firstOrNull()
-
-        if (template == null) {
-            logger.warn("[ReferralReward] 未配置启用的「$NEWCOMER_COUPON_NAME」模板，跳过用户 $refereeId 的新人券发放。")
-            return null
+    private suspend fun issueSceneCoupon(
+        scene: String,
+        eventUser: Long,
+        beneficiary: Long,
+        eventKey: String
+    ): BigDecimal? = when (val result = CouponIssueRuleService.issue(
+        scene = scene,
+        eventUser = eventUser,
+        beneficiary = beneficiary,
+        eventKey = eventKey
+    )) {
+        is CouponIssueRuleService.Result.Skipped -> {
+            logger.warn("[ReferralReward] 场景 {} 发券跳过：{}", scene, result.reason)
+            null
         }
-
-        val templateId = template[CouponTemplates.id]
-        val issued = template[CouponTemplates.issuedQuantity]
-        val total = template[CouponTemplates.totalQuantity]
-        if (total > 0 && issued >= total) {
-            logger.warn("[ReferralReward]「$NEWCOMER_COUPON_NAME」库存已发完（$issued/$total），跳过发放。")
-            return null
-        }
-
-        UserCoupons.insert {
-            it[UserCoupons.userId] = refereeId
-            it[UserCoupons.templateId] = templateId
-            it[UserCoupons.couponCode] = "NEW${refereeId}${System.currentTimeMillis().toString().takeLast(8)}"
-            it[UserCoupons.status] = "unused"
-        }
-        CouponTemplates.update({ CouponTemplates.id eq templateId }) {
-            it[CouponTemplates.issuedQuantity] = issued + 1
-        }
-
-        return template[CouponTemplates.faceValue]
+        is CouponIssueRuleService.Result.Success -> result.coupons.firstOrNull()?.faceValue?.toBigDecimal()
     }
 
     /**
@@ -457,9 +458,6 @@ class ReferralRewardService : BaseService() {
             SOURCE_ONGOING
         )
 
-        /** 被推荐人首消后获得的新人券模板名称 */
-        const val NEWCOMER_COUPON_NAME = "推荐新人券"
-
         /** P1-8: 推荐人注册奖励积分 (需求 3.5.2) */
         private const val REGISTRATION_REFERRER_POINTS = 20
 
@@ -530,7 +528,8 @@ sealed class ReferralRewardOutcome {
         val referrerId: Long,
         val points: Int,
         val bonusBalance: Double,
-        val newcomerCouponValue: Double?
+        val newcomerCouponValue: Double?,
+        val referrerCouponValue: Double? = null
     ) : ReferralRewardOutcome()
 
     /** 持续奖励：首消之后按每满 1000 元发 10 积分 */

@@ -19,6 +19,8 @@ import com.dentalclinic.admin.util.ConflictException
 import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
+import com.dentalclinic.common.CouponRuleValidator
+import com.dentalclinic.common.CouponUseChannel
 import com.dentalclinic.common.security.PhoneCipherService
 import com.dentalclinic.common.ReferralRewardOutcome
 import com.dentalclinic.common.ReferralRewardService
@@ -26,10 +28,6 @@ import com.dentalclinic.common.scheduler.ScheduledNotifier
 import com.dentalclinic.common.config.GiftDeductConfig
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -388,11 +386,12 @@ class ConsumptionAdminService(
                 .toList()
                 .singleOrNull()
                 ?.let { userCoupon ->
-                    CouponTemplates.selectAll()
-                        .where { CouponTemplates.id eq userCoupon[UserCoupons.templateId] }
-                        .toList()
-                        .singleOrNull()
-                        ?.get(CouponTemplates.name)
+                    userCoupon[UserCoupons.nameSnapshot]
+                        ?: CouponTemplates.selectAll()
+                            .where { CouponTemplates.id eq userCoupon[UserCoupons.templateId] }
+                            .toList()
+                            .singleOrNull()
+                            ?.get(CouponTemplates.name)
                 }
         }
 
@@ -913,103 +912,32 @@ class ConsumptionAdminService(
         )
     }
 
-    /**
-     * 校验本次要核销的优惠券并计算抵扣金额。
-     *
-     * 相比 [AdminCouponService.scanAndRedeemCoupon] 的扫码核销，这里补齐了两项此前缺失的校验：
-     * 使用门槛（minConsumption）与适用科室（applicableDepartments）。
-     */
+    /** 消费结算统一走 [CouponRuleValidator]，并保存券规则快照信息用于后续核销。 */
     private suspend fun resolveCoupon(
         userCouponId: Long,
         userId: Long,
         discountedAmount: BigDecimal,
         appointment: ResultRow?
     ): CouponRedemption {
-        val userCoupon = UserCoupons.selectAll()
-            .where { (UserCoupons.id eq userCouponId) and (UserCoupons.userId eq userId) }
-            .toList()
-            .firstOrNull()
-            ?: throw NotFoundException("优惠券不存在或不属于该客户")
-
-        if (userCoupon[UserCoupons.status] != "unused") {
-            throw ValidationException("优惠券已使用或已过期，无法再次核销")
-        }
-
-        val templateId = userCoupon[UserCoupons.templateId]
-        val template = CouponTemplates.selectAll()
-            .where { CouponTemplates.id eq templateId }
-            .toList()
-            .firstOrNull()
-            ?: throw NotFoundException("优惠券模板不存在")
-
-        if (template[CouponTemplates.status] != 1) {
-            throw ValidationException("「${template[CouponTemplates.name]}」已停用")
-        }
-
-        val now = LocalDateTime.now()
-        if (now.isBefore(template[CouponTemplates.validFrom]) || now.isAfter(template[CouponTemplates.validTo])) {
-            throw ValidationException("「${template[CouponTemplates.name]}」不在有效期内")
-        }
-
-        val minConsumption = template[CouponTemplates.minConsumption]
-        if (discountedAmount < minConsumption) {
-            throw ValidationException("消费金额未达「${template[CouponTemplates.name]}」的使用门槛 ${minConsumption.money()} 元")
-        }
-
-        checkApplicableDepartments(template[CouponTemplates.applicableDepartments], appointment)
-
-        // 本次仅支持现金券按面额直减：折扣券与会员折扣的叠加口径尚未定义，服务券走预约核销
-        val deduct = when (template[CouponTemplates.couponType]) {
-            "cash" -> template[CouponTemplates.faceValue].min(discountedAmount)
-            "discount" -> throw ValidationException("折扣券暂不支持在消费录入中抵扣，请改用现金券")
-            "service" -> throw ValidationException("服务券请在预约核销时使用，不参与金额抵扣")
-            else -> throw ValidationException("未知的优惠券类型：${template[CouponTemplates.couponType]}")
-        }
-
-        return CouponRedemption(
+        return when (val validation = CouponRuleValidator.validate(
+            userId = userId,
+            channel = CouponUseChannel.CONSUMPTION,
             userCouponId = userCouponId,
-            templateId = templateId,
-            name = template[CouponTemplates.name],
-            deduct = deduct.money(),
-            templateUsedQuantity = template[CouponTemplates.usedQuantity]
-        )
-    }
-
-    /**
-     * 适用科室校验。applicableDepartments 存 JSON 数组（如 `[1,2]`），为空表示不限科室。
-     * 限定了科室却拿不到本次就诊科室时直接拒绝，避免超范围核销。
-     */
-    private fun checkApplicableDepartments(raw: String?, appointment: ResultRow?) {
-        val departmentIds = parseDepartmentIds(raw)
-        if (departmentIds.isEmpty()) return
-
-        val departmentId = appointment?.get(Appointments.departmentId)
-            ?: throw ValidationException("该优惠券限定科室使用，请先关联本次就诊的预约记录")
-        if (departmentId !in departmentIds) {
-            throw ValidationException("本次就诊科室不在该优惠券的适用范围内")
-        }
-    }
-
-    /** 解析适用科室配置；格式异常时按不限科室处理并告警，避免因脏配置阻塞收银。 */
-    private fun parseDepartmentIds(raw: String?): List<Long> {
-        if (raw.isNullOrBlank()) return emptyList()
-        return runCatching {
-            Json.parseToJsonElement(raw).jsonArray.mapNotNull { it.jsonPrimitive.longOrNull }
-        }.getOrElse {
-            logger.warn("[Consumption] 优惠券适用科室配置解析失败，按不限科室处理：$raw")
-            emptyList()
+            amount = discountedAmount,
+            appointment = appointment
+        )) {
+            is CouponRuleValidator.Result.Error -> throw ValidationException(validation.message)
+            is CouponRuleValidator.Result.Success -> CouponRedemption(
+                validation = validation,
+                deduct = validation.deduct.money()
+            )
         }
     }
 
     /** 核销优惠券：标记已用并累加模板使用量。 */
     private suspend fun markCouponUsed(coupon: CouponRedemption, appointmentId: Long?, now: LocalDateTime) {
-        UserCoupons.update({ UserCoupons.id eq coupon.userCouponId }) {
-            it[UserCoupons.status] = "used"
-            it[UserCoupons.usedAt] = now
-            it[UserCoupons.appointmentId] = appointmentId
-        }
-        CouponTemplates.update({ CouponTemplates.id eq coupon.templateId }) {
-            it[CouponTemplates.usedQuantity] = coupon.templateUsedQuantity + 1
+        if (!CouponRuleValidator.markUsed(coupon.validation, appointmentId, now)) {
+            throw ConflictException("优惠券已被其他操作使用，请刷新后重试")
         }
     }
 
@@ -1202,7 +1130,8 @@ class ConsumptionAdminService(
             referrerId = outcome.referrerId,
             points = outcome.points,
             bonusBalance = outcome.bonusBalance,
-            newcomerCouponValue = outcome.newcomerCouponValue
+            newcomerCouponValue = outcome.newcomerCouponValue,
+            referrerCouponValue = outcome.referrerCouponValue
         )
         is ReferralRewardOutcome.Ongoing -> ReferralRewardSummary(
             stage = "ongoing",
@@ -1274,12 +1203,13 @@ private data class PaymentSplit(
 
 /** 通过校验、待核销的优惠券 */
 private data class CouponRedemption(
-    val userCouponId: Long,
-    val templateId: Long,
-    val name: String,
-    val deduct: BigDecimal,
-    val templateUsedQuantity: Int
-)
+    val validation: CouponRuleValidator.Result.Success,
+    val deduct: BigDecimal
+) {
+    val userCouponId: Long get() = validation.userCouponId
+    val templateId: Long get() = validation.templateId
+    val name: String get() = validation.couponName
+}
 
 /** 本次消费应得积分与有效期 */
 private data class PointsAward(
@@ -1320,6 +1250,7 @@ data class ReferralRewardSummary(
     val points: Int = 0,
     val bonusBalance: Double = 0.0,
     val newcomerCouponValue: Double? = null,
+    val referrerCouponValue: Double? = null,
     val remark: String? = null
 )
 

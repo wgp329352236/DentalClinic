@@ -1,5 +1,6 @@
 package com.dentalclinic.common
 
+import com.dentalclinic.admin.entity.Appointments
 import com.dentalclinic.admin.entity.CouponTemplates
 import com.dentalclinic.admin.entity.UserCoupons
 import kotlinx.coroutines.flow.toList
@@ -30,8 +31,7 @@ object CouponUsageSupport {
 
     /**
      * 将当前用户名下的优惠券原子核销到预约上，并同步模板已使用数量。
-     *
-     * @return 核销成功信息；失败时由调用方回滚整个事务并返回业务提示。
+     * 预约入口只允许服务券，统一由 [CouponRuleValidator] 校验有效期、门槛和科室。
      */
     suspend fun useForAppointment(
         userId: Long,
@@ -40,9 +40,7 @@ object CouponUsageSupport {
         now: LocalDateTime = LocalDateTime.now()
     ): UseResult = use(userId, couponCode, appointmentId, now)
 
-    /**
-     * 独立核销接口（不绑定预约）使用。预约场景请优先调用 [useForAppointment]。
-     */
+    /** 独立核销接口（不绑定预约）使用。预约场景请优先调用 [useForAppointment]。 */
     suspend fun use(
         userId: Long,
         couponCode: String,
@@ -52,58 +50,39 @@ object CouponUsageSupport {
         val normalizedCode = couponCode.trim()
         if (normalizedCode.isEmpty()) return UseResult.Error("请选择有效优惠券")
 
-        val coupon = UserCoupons.selectAll()
-            .where {
-                (UserCoupons.userId eq userId) and
-                    (UserCoupons.couponCode eq normalizedCode)
-            }
-            .forUpdate()
-            .toList()
-            .singleOrNull()
-            ?: return UseResult.Error("优惠券不存在")
-
-        if (coupon[UserCoupons.status] != "unused") {
-            return UseResult.Error(if (coupon[UserCoupons.status] == "used") "优惠券已使用" else "优惠券已过期")
+        val appointment = appointmentId?.let { id ->
+            Appointments.selectAll()
+                .where { Appointments.id eq id }
+                .forUpdate()
+                .toList()
+                .singleOrNull()
+                ?: return UseResult.Error("预约不存在")
         }
 
-        val templateId = coupon[UserCoupons.templateId]
-        val template = CouponTemplates.selectAll()
-            .where { CouponTemplates.id eq templateId }
-            .forUpdate()
-            .toList()
-            .singleOrNull()
-            ?: return UseResult.Error("优惠券模板不存在")
-
-        if (template[CouponTemplates.status] != 1) {
-            return UseResult.Error("优惠券已停用")
-        }
-        if (now.isBefore(template[CouponTemplates.validFrom])) {
-            return UseResult.Error("优惠券尚未生效")
-        }
-        if (now.isAfter(template[CouponTemplates.validTo])) {
-            return UseResult.Error("优惠券已过期")
-        }
-
-        UserCoupons.update({
-            (UserCoupons.id eq coupon[UserCoupons.id]) and
-                (UserCoupons.userId eq userId) and
-                (UserCoupons.status eq "unused")
-        }) {
-            it[UserCoupons.status] = "used"
-            it[UserCoupons.usedAt] = now
-            it[UserCoupons.appointmentId] = appointmentId
-        }
-
-        CouponTemplates.update({ CouponTemplates.id eq templateId }) {
-            it[CouponTemplates.usedQuantity] = template[CouponTemplates.usedQuantity] + 1
-        }
-
-        return UseResult.Success(
-            userCouponId = coupon[UserCoupons.id],
+        return when (val result = CouponRuleValidator.validate(
+            userId = userId,
+            channel = CouponUseChannel.APPOINTMENT,
             couponCode = normalizedCode,
-            couponName = template[CouponTemplates.name],
-            faceValue = template[CouponTemplates.faceValue].toDouble()
-        )
+            appointment = appointment,
+            now = now
+        )) {
+            is CouponRuleValidator.Result.Error -> UseResult.Error(result.message)
+            is CouponRuleValidator.Result.Success -> {
+                if (!CouponRuleValidator.markUsed(result, appointmentId, now)) {
+                    return UseResult.Error("优惠券已使用或已过期")
+                }
+                val coupon = UserCoupons.selectAll()
+                    .where { UserCoupons.id eq result.userCouponId }
+                    .toList()
+                    .singleOrNull()
+                UseResult.Success(
+                    userCouponId = result.userCouponId,
+                    couponCode = coupon?.get(UserCoupons.couponCode) ?: normalizedCode,
+                    couponName = result.couponName,
+                    faceValue = result.faceValue.toDouble()
+                )
+            }
+        }
     }
 
     /**

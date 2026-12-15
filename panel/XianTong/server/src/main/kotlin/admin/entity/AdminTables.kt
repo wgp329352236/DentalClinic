@@ -843,10 +843,37 @@ object CouponTemplates : Table("coupon_template") {
     val totalQuantity = integer("total_quantity") // 发放总量
     val issuedQuantity = integer("issued_quantity").default(0) // 已发放数量
     val usedQuantity = integer("used_quantity").default(0) // 已使用数量
+    val version = integer("version").default(1) // 模板规则版本，更新后递增
     val status = integer("status").default(1) // 1=启用 0=停用
     val createdAt = datetime("created_at").defaultExpression(CurrentTimestamp)
     val updatedAt = datetime("updated_at").defaultExpression(CurrentTimestamp)
     override val primaryKey = PrimaryKey(id)
+}
+
+/**
+ * 自动发券规则。
+ *
+ * 新人券、推荐奖励券等自动发放场景不再按券名称查找模板，而是按 scene 读取固定规则。
+ * 每次修改规则都会递增 version；用户券保存发券时的规则版本与模板快照，历史券不受后续修改影响。
+ */
+object CouponIssueRules : Table("coupon_issue_rule") {
+    val id = long("id").autoIncrement()
+    val scene = varchar("scene", 64) // referral_referee_first_consumption / referral_referrer_first_consumption
+    val templateId = long("template_id")
+    val beneficiaryType = varchar("beneficiary_type", 20) // event_user / referrer
+    val quantity = integer("quantity").default(1)
+    val perUserLimit = integer("per_user_limit").default(1) // 0 表示当前规则版本不限
+    val enabled = integer("enabled").default(0)
+    val validFrom = datetime("valid_from").nullable() // 规则活动开始时间，空表示不限
+    val validTo = datetime("valid_to").nullable()     // 规则活动结束时间，空表示不限
+    val version = integer("version").default(1)
+    val createdAt = datetime("created_at").defaultExpression(CurrentTimestamp)
+    val updatedAt = datetime("updated_at").defaultExpression(CurrentTimestamp)
+    override val primaryKey = PrimaryKey(id)
+
+    init {
+        uniqueIndex("coupon_issue_rule_uk_scene", scene)
+    }
 }
 
 /**
@@ -860,11 +887,25 @@ object UserCoupons : Table("user_coupon") {
     val status = varchar("status", 20).default("unused") // unused/used/expired
     val usedAt = datetime("used_at").nullable()
     val appointmentId = long("appointment_id").nullable() // 使用时的预约ID
+    // 发券时快照。模板后续修改只影响新券，历史券始终按以下字段展示和核销。
+    val nameSnapshot = varchar("name_snapshot", 100).nullable()
+    val couponTypeSnapshot = varchar("coupon_type_snapshot", 20).nullable()
+    val faceValueSnapshot = decimal("face_value_snapshot", 12, 2).nullable()
+    val minConsumptionSnapshot = decimal("min_consumption_snapshot", 12, 2).nullable()
+    val applicableDepartmentsSnapshot = text("applicable_departments_snapshot").nullable()
+    val validFromSnapshot = datetime("valid_from_snapshot").nullable()
+    val validToSnapshot = datetime("valid_to_snapshot").nullable()
+    val templateVersionSnapshot = integer("template_version_snapshot").nullable()
+    val issueRuleId = long("issue_rule_id").nullable()
+    val issueRuleVersionSnapshot = integer("issue_rule_version_snapshot").nullable()
+    val issueScene = varchar("issue_scene", 64).nullable()
+    val issueKey = varchar("issue_key", 200).nullable()
     val createdAt = datetime("created_at").defaultExpression(CurrentTimestamp)
     override val primaryKey = PrimaryKey(id)
 
     init {
         uniqueIndex("ucoupon_uk_coupon_code", couponCode)
+        uniqueIndex("ucoupon_uk_issue_key", issueKey)
         index("ucoupon_user_coupon_idx_admin_audit_user_id", false, userId)
         index("ucoupon_user_coupon_idx_status", false, status)
     }

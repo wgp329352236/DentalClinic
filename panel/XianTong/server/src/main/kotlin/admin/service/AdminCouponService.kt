@@ -1,11 +1,17 @@
 package com.dentalclinic.admin.service
 
 import com.dentalclinic.admin.auth.ClinicScope
+import com.dentalclinic.admin.entity.Appointments
+import com.dentalclinic.admin.entity.CouponIssueRules
 import com.dentalclinic.admin.entity.CouponTemplates
 import com.dentalclinic.admin.entity.UserCoupons
 import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
+import com.dentalclinic.common.CouponIssuanceService
+import com.dentalclinic.common.CouponIssueRuleService
+import com.dentalclinic.common.CouponRuleValidator
+import com.dentalclinic.common.CouponUseChannel
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -46,6 +52,7 @@ class AdminCouponService : BaseService() {
                     totalQuantity = row[CouponTemplates.totalQuantity],
                     issuedQuantity = row[CouponTemplates.issuedQuantity],
                     usedQuantity = row[CouponTemplates.usedQuantity],
+                    version = row[CouponTemplates.version],
                     status = row[CouponTemplates.status]
                 )
             }
@@ -66,6 +73,7 @@ class AdminCouponService : BaseService() {
             it[totalQuantity] = request.totalQuantity
             it[issuedQuantity] = 0
             it[usedQuantity] = 0
+            it[version] = 1
             it[status] = request.status
         } get CouponTemplates.id
     }
@@ -83,6 +91,7 @@ class AdminCouponService : BaseService() {
             it[validFrom] = LocalDateTime.parse(request.validFrom + "T00:00:00")
             it[validTo] = LocalDateTime.parse(request.validTo + "T23:59:59")
             it[totalQuantity] = request.totalQuantity
+            it[version] = CouponTemplates.version + 1
             it[status] = request.status
         }
     }
@@ -130,22 +139,18 @@ class AdminCouponService : BaseService() {
 
         for (userId in distinctUserIds) {
             try {
-                val couponCode = generateCouponCode(templateId, userId)
-                UserCoupons.insert {
-                    it[UserCoupons.userId] = userId
-                    it[UserCoupons.templateId] = templateId
-                    it[UserCoupons.couponCode] = couponCode
-                    it[UserCoupons.status] = "unused"
+                when (CouponIssuanceService.issueToUser(
+                    templateId = templateId,
+                    userId = userId,
+                    issueScene = "admin_grant",
+                    requireStarted = false
+                )) {
+                    is CouponIssuanceService.Result.Error -> failedUsers.add(userId)
+                    is CouponIssuanceService.Result.Success -> successCount++
                 }
-                successCount++
             } catch (e: Exception) {
                 failedUsers.add(userId)
             }
-        }
-
-        // Update issued quantity
-        CouponTemplates.update({ CouponTemplates.id eq templateId }) {
-            it[CouponTemplates.issuedQuantity] = issuedQuantity + successCount
         }
 
         if (failedUsers.isEmpty()) {
@@ -197,6 +202,8 @@ class AdminCouponService : BaseService() {
      */
     suspend fun scanAndRedeemCoupon(
         qrData: String,
+        orderAmount: Double?,
+        appointmentId: Long?,
         operator: String,
         scope: ClinicScope
     ): ScanRedeemResult = dbQuery {
@@ -214,58 +221,38 @@ class AdminCouponService : BaseService() {
         requireUserInScope(userId, scope)
 
         try {
-            // Find the coupon
-            val coupon = UserCoupons.selectAll()
-                .where {
-                    (UserCoupons.id eq couponId) and
-                    (UserCoupons.userId eq userId) and
-                    (UserCoupons.couponCode eq couponCode)
+            val appointment = appointmentId?.let { id ->
+                val row = Appointments.selectAll()
+                    .where { (Appointments.id eq id) and (Appointments.userId eq userId) }
+                    .forUpdate()
+                    .toList()
+                    .singleOrNull()
+                    ?: return@dbQuery ScanRedeemResult.Error("关联预约不存在或不属于该客户")
+                if (!scope.all && row[Appointments.clinicId] !in scope.clinicIds) {
+                    return@dbQuery ScanRedeemResult.Error("关联预约不在当前账号的门店数据范围内")
                 }
-                .toList()
-                .singleOrNull()
-                ?: return@dbQuery ScanRedeemResult.Error("优惠券不存在或已被使用")
-
-            // Check status
-            if (coupon[UserCoupons.status] != "unused") {
-                return@dbQuery ScanRedeemResult.Error("优惠券已使用或已过期")
+                row
             }
 
-            // Get template and check validity
-            val template = CouponTemplates.selectAll()
-                .where { CouponTemplates.id eq coupon[UserCoupons.templateId] }
-                .toList()
-                .singleOrNull()
-                ?: return@dbQuery ScanRedeemResult.Error("优惠券模板不存在")
-
-            val now = LocalDateTime.now()
-            if (now.isBefore(template[CouponTemplates.validFrom]) ||
-                now.isAfter(template[CouponTemplates.validTo])) {
-                return@dbQuery ScanRedeemResult.Error("优惠券已过期")
+            when (val validation = CouponRuleValidator.validate(
+                userId = userId,
+                channel = CouponUseChannel.SCAN,
+                userCouponId = couponId,
+                couponCode = couponCode,
+                amount = orderAmount?.toBigDecimal(),
+                appointment = appointment
+            )) {
+                is CouponRuleValidator.Result.Error -> ScanRedeemResult.Error(validation.message)
+                is CouponRuleValidator.Result.Success -> {
+                    if (!CouponRuleValidator.markUsed(validation, appointmentId)) {
+                        return@dbQuery ScanRedeemResult.Error("优惠券已使用或已过期")
+                    }
+                    ScanRedeemResult.Success(
+                        couponName = validation.couponName,
+                        faceValue = validation.faceValue.toDouble()
+                    )
+                }
             }
-
-            // 条件更新保证并发扫码时只有一次核销成功，避免重复计数。
-            val marked = UserCoupons.update({
-                (UserCoupons.id eq couponId) and
-                    (UserCoupons.userId eq userId) and
-                    (UserCoupons.couponCode eq couponCode) and
-                    (UserCoupons.status eq "unused")
-            }) {
-                it[UserCoupons.status] = "used"
-                it[UserCoupons.usedAt] = now
-            }
-            if (marked == 0) {
-                return@dbQuery ScanRedeemResult.Error("优惠券已使用或已过期")
-            }
-
-            // 原子自增，避免多个核销请求同时覆盖同一个旧值。
-            CouponTemplates.update({ CouponTemplates.id eq coupon[UserCoupons.templateId] }) {
-                it[CouponTemplates.usedQuantity] = CouponTemplates.usedQuantity + 1
-            }
-
-            ScanRedeemResult.Success(
-                couponName = template[CouponTemplates.name],
-                faceValue = template[CouponTemplates.faceValue].toDouble()
-            )
         } catch (e: Exception) {
             ScanRedeemResult.Error("核销失败: ${e.message}")
         }
@@ -331,13 +318,19 @@ class AdminCouponService : BaseService() {
                 id = row[UserCoupons.id],
                 userId = row[UserCoupons.userId],
                 templateId = row[UserCoupons.templateId],
-                couponName = template?.get(CouponTemplates.name) ?: "未知优惠券",
+                couponName = row[UserCoupons.nameSnapshot]
+                    ?: template?.get(CouponTemplates.name)
+                    ?: "未知优惠券",
                 couponCode = row[UserCoupons.couponCode],
-                // 券属性一并返回：录入消费时需要据此判断能否抵扣（仅现金券、需达门槛、需在有效期内）
-                couponType = template?.get(CouponTemplates.couponType),
-                faceValue = template?.get(CouponTemplates.faceValue)?.toDouble(),
-                minConsumption = template?.get(CouponTemplates.minConsumption)?.toDouble(),
-                validTo = template?.get(CouponTemplates.validTo)?.format(formatter),
+                // 展示发券时快照；模板实时字段只用于迁移前旧券兜底。
+                couponType = row[UserCoupons.couponTypeSnapshot]
+                    ?: template?.get(CouponTemplates.couponType),
+                faceValue = row[UserCoupons.faceValueSnapshot]?.toDouble()
+                    ?: template?.get(CouponTemplates.faceValue)?.toDouble(),
+                minConsumption = row[UserCoupons.minConsumptionSnapshot]?.toDouble()
+                    ?: template?.get(CouponTemplates.minConsumption)?.toDouble(),
+                validTo = row[UserCoupons.validToSnapshot]?.format(formatter)
+                    ?: template?.get(CouponTemplates.validTo)?.format(formatter),
                 status = row[UserCoupons.status],
                 usedAt = row[UserCoupons.usedAt]?.format(formatter),
                 createdAt = row[UserCoupons.createdAt].format(formatter)
@@ -360,6 +353,13 @@ class AdminCouponService : BaseService() {
         val issued = template[CouponTemplates.issuedQuantity]
         if (issued > 0) {
             return@dbQuery DeleteCouponResult.Error("该模板已发放 $issued 张，无法删除，建议改为停用")
+        }
+
+        val ruleCount = CouponIssueRules.selectAll()
+            .where { CouponIssueRules.templateId eq id }
+            .count()
+        if (ruleCount > 0) {
+            return@dbQuery DeleteCouponResult.Error("该模板已被 $ruleCount 条自动发券规则引用，请先调整或删除规则")
         }
 
         CouponTemplates.deleteWhere { CouponTemplates.id eq id }
@@ -390,18 +390,136 @@ class AdminCouponService : BaseService() {
 
         UserCoupons.deleteWhere { UserCoupons.id eq id }
 
-        val templateId = coupon[UserCoupons.templateId]
-        val template = CouponTemplates.selectAll()
-            .where { CouponTemplates.id eq templateId }
+        CouponIssuanceService.decrementIssuedQuantity(coupon[UserCoupons.templateId])
+    }
+
+    /** 查询所有自动发券规则。 */
+    suspend fun getCouponIssueRules(): List<CouponIssueRuleDto> = dbQuery {
+        val rules = CouponIssueRules.selectAll()
+            .orderBy(CouponIssueRules.id, SortOrder.ASC)
             .toList()
-            .singleOrNull()
-        if (template != null) {
-            val issued = template[CouponTemplates.issuedQuantity]
-            CouponTemplates.update({ CouponTemplates.id eq templateId }) {
-                it[CouponTemplates.issuedQuantity] = (issued - 1).coerceAtLeast(0)
-            }
+        val templateIds = rules.map { it[CouponIssueRules.templateId] }.distinct()
+        val templates = if (templateIds.isEmpty()) emptyMap() else {
+            CouponTemplates.selectAll()
+                .where { CouponTemplates.id inList templateIds }
+                .toList()
+                .associateBy { it[CouponTemplates.id] }
+        }
+        val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+        rules.map { row ->
+            val template = templates[row[CouponIssueRules.templateId]]
+            CouponIssueRuleDto(
+                id = row[CouponIssueRules.id],
+                scene = row[CouponIssueRules.scene],
+                templateId = row[CouponIssueRules.templateId],
+                templateName = template?.get(CouponTemplates.name) ?: "已删除模板",
+                beneficiaryType = row[CouponIssueRules.beneficiaryType],
+                quantity = row[CouponIssueRules.quantity],
+                perUserLimit = row[CouponIssueRules.perUserLimit],
+                enabled = row[CouponIssueRules.enabled],
+                validFrom = row[CouponIssueRules.validFrom]?.format(dateFormatter),
+                validTo = row[CouponIssueRules.validTo]?.format(dateFormatter),
+                version = row[CouponIssueRules.version]
+            )
         }
     }
+
+    /** 新建自动发券规则。当前系统只支持两个由业务代码触发的新人/推荐场景。 */
+    suspend fun createCouponIssueRule(request: CouponIssueRuleRequest): Long = dbQuery {
+        val beneficiary = validateIssueRuleRequest(request)
+        val exists = CouponIssueRules.selectAll()
+            .where { CouponIssueRules.scene eq request.scene }
+            .count() > 0
+        if (exists) throw ValidationException("该发券场景已存在规则，请直接编辑")
+
+        CouponIssueRules.insert {
+            it[scene] = request.scene
+            it[templateId] = request.templateId
+            it[beneficiaryType] = beneficiary
+            it[quantity] = request.quantity
+            it[perUserLimit] = request.perUserLimit
+            it[enabled] = request.enabled
+            it[validFrom] = parseRuleDate(request.validFrom, endOfDay = false)
+            it[validTo] = parseRuleDate(request.validTo, endOfDay = true)
+            it[version] = 1
+        } get CouponIssueRules.id
+    }
+
+    /** 编辑自动发券规则；版本递增后，新发券按新规则，历史券继续使用旧快照。 */
+    suspend fun updateCouponIssueRule(id: Long, request: CouponIssueRuleRequest): Unit = dbQuery {
+        val rule = CouponIssueRules.selectAll()
+            .where { CouponIssueRules.id eq id }
+            .toList()
+            .singleOrNull()
+            ?: throw NotFoundException("发券规则不存在")
+        val beneficiary = validateIssueRuleRequest(request, excludeRuleId = id)
+
+        CouponIssueRules.update({ CouponIssueRules.id eq rule[CouponIssueRules.id] }) {
+            it[scene] = request.scene
+            it[templateId] = request.templateId
+            it[beneficiaryType] = beneficiary
+            it[quantity] = request.quantity
+            it[perUserLimit] = request.perUserLimit
+            it[enabled] = request.enabled
+            it[validFrom] = parseRuleDate(request.validFrom, endOfDay = false)
+            it[validTo] = parseRuleDate(request.validTo, endOfDay = true)
+            it[version] = rule[CouponIssueRules.version] + 1
+            it[updatedAt] = LocalDateTime.now()
+        }
+    }
+
+    /** 删除自动发券规则；已经产生过用户券的规则只允许停用，避免历史溯源丢失。 */
+    suspend fun deleteCouponIssueRule(id: Long): Unit = dbQuery {
+        val issued = UserCoupons.selectAll()
+            .where { UserCoupons.issueRuleId eq id }
+            .count()
+        if (issued > 0) throw ValidationException("该规则已发放 $issued 张券，无法删除，请改为停用")
+        CouponIssueRules.deleteWhere { CouponIssueRules.id eq id }
+    }
+
+    private suspend fun validateIssueRuleRequest(
+        request: CouponIssueRuleRequest,
+        excludeRuleId: Long? = null
+    ): String {
+        val beneficiary = supportedIssueScenes[request.scene]
+            ?: throw ValidationException("不支持的发券场景：${request.scene}")
+        if (request.quantity <= 0) throw ValidationException("每次发放数量必须大于 0")
+        if (request.perUserLimit < 0) throw ValidationException("每人限领数量不能小于 0")
+
+        val template = CouponTemplates.selectAll()
+            .where { CouponTemplates.id eq request.templateId }
+            .toList()
+            .singleOrNull()
+            ?: throw ValidationException("优惠券模板不存在")
+        if (template[CouponTemplates.status] != 1 && request.enabled == 1) {
+            throw ValidationException("启用中的发券规则不能绑定停用模板")
+        }
+
+        val start = parseRuleDate(request.validFrom, endOfDay = false)
+        val end = parseRuleDate(request.validTo, endOfDay = true)
+        if (start != null && end != null && start.isAfter(end)) {
+            throw ValidationException("发券规则开始日期不能晚于结束日期")
+        }
+
+        val duplicated = CouponIssueRules.selectAll()
+            .where { CouponIssueRules.scene eq request.scene }
+            .toList()
+            .any { it[CouponIssueRules.id] != excludeRuleId }
+        if (duplicated) throw ValidationException("该发券场景已存在规则")
+        return beneficiary
+    }
+
+    private fun parseRuleDate(value: String?, endOfDay: Boolean): LocalDateTime? {
+        val raw = value?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        return runCatching { LocalDateTime.parse(raw + if (endOfDay) "T23:59:59" else "T00:00:00") }
+            .getOrElse { throw ValidationException("发券规则日期格式应为 yyyy-MM-dd") }
+    }
+
+    private val supportedIssueScenes = mapOf(
+        CouponIssueRuleService.Scene.REFEREE_FIRST_CONSUMPTION to CouponIssueRuleService.Beneficiary.EVENT_USER,
+        CouponIssueRuleService.Scene.REFERRER_FIRST_CONSUMPTION to CouponIssueRuleService.Beneficiary.REFERRER
+    )
 
     private fun couponStatusText(status: String): String = when (status) {
         "unused" -> "未使用"
@@ -410,14 +528,6 @@ class AdminCouponService : BaseService() {
         else -> status
     }
 
-    /**
-     * Generate unique coupon code.
-     */
-    private fun generateCouponCode(templateId: Long, userId: Long): String {
-        val timestamp = System.currentTimeMillis().toString().takeLast(6)
-        val random = (1000..9999).random()
-        return "ADM${templateId}${timestamp}${random}"
-    }
 }
 
 // DTOs
@@ -435,6 +545,7 @@ data class CouponTemplateDto(
     val totalQuantity: Int,
     val issuedQuantity: Int,
     val usedQuantity: Int,
+    val version: Int,
     val status: Int
 )
 
@@ -490,7 +601,37 @@ data class CouponStatisticsDto(
 
 @Serializable
 data class ScanRedeemRequest(
-    val qrData: String  // Format: couponCode|userId|couponId
+    val qrData: String, // Format: couponCode|userId|couponId
+    /** 现金券或有门槛券核销时填写的订单金额 */
+    val orderAmount: Double? = null,
+    /** 券限科室或服务券需要绑定时填写的预约 ID */
+    val appointmentId: Long? = null
+)
+
+@Serializable
+data class CouponIssueRuleDto(
+    val id: Long,
+    val scene: String,
+    val templateId: Long,
+    val templateName: String,
+    val beneficiaryType: String,
+    val quantity: Int,
+    val perUserLimit: Int,
+    val enabled: Int,
+    val validFrom: String?,
+    val validTo: String?,
+    val version: Int
+)
+
+@Serializable
+data class CouponIssueRuleRequest(
+    val scene: String,
+    val templateId: Long,
+    val quantity: Int = 1,
+    val perUserLimit: Int = 1,
+    val enabled: Int = 0,
+    val validFrom: String? = null,
+    val validTo: String? = null
 )
 
 /**

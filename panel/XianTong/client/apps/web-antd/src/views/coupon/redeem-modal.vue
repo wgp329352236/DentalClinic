@@ -23,6 +23,30 @@ const [Form, formApi] = useVbenForm({
         style: 'width: 100%',
       },
     },
+    {
+      component: 'InputNumber',
+      fieldName: 'orderAmount',
+      label: '本次订单金额',
+      help: '现金券必填；有使用门槛的券必须提供未扣券前金额。纯服务券可留空。',
+      componentProps: {
+        min: 0,
+        precision: 2,
+        style: 'width: 100%',
+        placeholder: '未扣券前订单金额',
+      },
+    },
+    {
+      component: 'InputNumber',
+      fieldName: 'appointmentId',
+      label: '关联预约 ID',
+      help: '券限定适用科室时必须关联对应客户和科室的预约。',
+      componentProps: {
+        min: 1,
+        precision: 0,
+        style: 'width: 100%',
+        placeholder: '选填',
+      },
+    },
   ],
 });
 
@@ -34,8 +58,15 @@ const [Modal, modalApi] = useVbenModal({
     const { valid } = await formApi.validate();
     if (!valid) return;
 
-    const { qrData } = await formApi.getValues();
-    const result = await scanRedeemCoupon({ qrData: String(qrData).trim() });
+    const { qrData, orderAmount, appointmentId } = await formApi.getValues();
+    const result = await scanRedeemCoupon({
+      qrData: String(qrData).trim(),
+      orderAmount:
+        orderAmount === undefined || orderAmount === null
+          ? null
+          : Number(orderAmount),
+      appointmentId: appointmentId ? Number(appointmentId) : null,
+    });
     message.success(
       `核销成功：${result.couponName}，优惠金额 ¥${result.faceValue}`,
     );

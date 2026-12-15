@@ -12,7 +12,22 @@ export interface CouponTemplate {
   totalQuantity: number;
   issuedQuantity: number;
   usedQuantity: number;
+  version: number;
   status: number;
+}
+
+export interface CouponIssueRule {
+  id: number;
+  scene: string;
+  templateId: number;
+  templateName: string;
+  beneficiaryType: 'event_user' | 'referrer' | string;
+  quantity: number;
+  perUserLimit: number;
+  enabled: number;
+  validFrom?: null | string;
+  validTo?: null | string;
+  version: number;
 }
 
 export interface CouponStatistics {
@@ -42,6 +57,25 @@ export async function deleteCouponTemplate(id: number) {
   return requestClient.delete(`/coupons/templates/${id}`);
 }
 
+// ============================================================
+// 自动发券规则
+// ============================================================
+export async function getCouponIssueRules() {
+  return requestClient.get<CouponIssueRule[]>('/coupons/issue-rules');
+}
+
+export async function createCouponIssueRule(data: any) {
+  return requestClient.post('/coupons/issue-rules', data);
+}
+
+export async function updateCouponIssueRule(id: number, data: any) {
+  return requestClient.put(`/coupons/issue-rules/${id}`, data);
+}
+
+export async function deleteCouponIssueRule(id: number) {
+  return requestClient.delete(`/coupons/issue-rules/${id}`);
+}
+
 /**
  * 获取推广二维码。
  *
@@ -50,12 +84,12 @@ export async function deleteCouponTemplate(id: number) {
  */
 export async function getCouponPromoQr(id: number) {
   return requestClient.get<{
-    mode: 'miniprogram_code' | 'plain_text';
-    imageBase64?: string;
-    payload?: string;
-    name: string;
     faceValue: number;
     hint: string;
+    imageBase64?: string;
+    mode: 'miniprogram_code' | 'plain_text';
+    name: string;
+    payload?: string;
   }>(`/coupons/${id}/promo-qr`);
 }
 
@@ -63,7 +97,7 @@ export async function getCouponPromoQr(id: number) {
 // 优惠券发放与核销
 // ============================================================
 export async function grantCoupons(data: any) {
-  return requestClient.post<{ successCount: number; failedUsers?: number[] }>(
+  return requestClient.post<{ failedUsers?: number[]; successCount: number }>(
     '/coupons/grant',
     data,
   );

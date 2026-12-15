@@ -44,6 +44,40 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
                 }
             }
 
+            // 自动发券规则：新人券、推荐奖励券按场景绑定模板，不再使用券名称硬编码。
+            requirePermission("coupon:view") {
+                get("/issue-rules") {
+                    call.ok(couponService.getCouponIssueRules())
+                }
+            }
+
+            requirePermission("coupon:manage") {
+                post("/issue-rules") {
+                    val request = call.receive<com.dentalclinic.admin.service.CouponIssueRuleRequest>()
+                    val id = couponService.createCouponIssueRule(request)
+                    call.ok(mapOf("id" to id), "创建成功")
+                }
+            }
+
+            requirePermission("coupon:manage") {
+                put("/issue-rules/{id}") {
+                    val id = call.parameters["id"]?.toLongOrNull()
+                        ?: throw ValidationException("无效的发券规则ID")
+                    val request = call.receive<com.dentalclinic.admin.service.CouponIssueRuleRequest>()
+                    couponService.updateCouponIssueRule(id, request)
+                    call.ok<Unit>(message = "更新成功")
+                }
+            }
+
+            requirePermission("coupon:manage") {
+                delete("/issue-rules/{id}") {
+                    val id = call.parameters["id"]?.toLongOrNull()
+                        ?: throw ValidationException("无效的发券规则ID")
+                    couponService.deleteCouponIssueRule(id)
+                    call.ok<Unit>(message = "删除成功")
+                }
+            }
+
             /**
              * GET /api/admin/coupons/{id}/promo-qr - 获取推广二维码。
              *
@@ -238,6 +272,8 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
 
                     val result = couponService.scanAndRedeemCoupon(
                         qrData = request.qrData,
+                        orderAmount = request.orderAmount,
+                        appointmentId = request.appointmentId,
                         operator = principal.username,
                         scope = call.clinicScope()
                     )

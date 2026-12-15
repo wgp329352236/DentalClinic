@@ -514,8 +514,10 @@ class AppointmentService(
                 cancelRequestedAt = row[Appointments.cancelRequestedAt]?.toString(),
                 createdAt = row[Appointments.createdAt].toString(),
                 couponCode = coupon?.get(UserCoupons.couponCode),
-                couponName = couponTemplate?.get(CouponTemplates.name),
-                couponFaceValue = couponTemplate?.get(CouponTemplates.faceValue)?.toDouble()
+                couponName = coupon?.get(UserCoupons.nameSnapshot)
+                    ?: couponTemplate?.get(CouponTemplates.name),
+                couponFaceValue = coupon?.get(UserCoupons.faceValueSnapshot)?.toDouble()
+                    ?: couponTemplate?.get(CouponTemplates.faceValue)?.toDouble()
             )
         }
     }
