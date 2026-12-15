@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 优惠券发放记录展示客户姓名与手机号（Base + 管理端）
+
+- **改了什么**：
+  1. `GET /api/admin/coupons/records` 返回的 `UserCouponAdminDto` 新增 `userName`、`userPhone` 字段；`AdminCouponService.getUserCoupons` 按当页 `userId` 批量查询 `Users`（一次 `inList` 查询，避免 N+1），姓名取真实姓名、缺省回退昵称，手机号经 `PhoneCipherService.readPhone` 解密密文读取。
+  2. 管理端「优惠券发放记录」将「用户ID」列替换为「客户姓名」「手机号」两列，姓名缺失时兜底显示「用户{id}」，手机号缺失显示「-」；筛选条件仍保留按用户ID精确查询。
+- **原因**：原列表只展示数字用户ID，运营核对发券对象时无法直观确认是谁，需要跳出页面到客户列表反查。
+- **影响范围**：仅列表展示字段与一次批量用户查询，无表结构变更；新增字段均为可空，旧客户端不受影响；筛选、撤销、核销逻辑未变。后端 `:server:compileKotlin` 与管理端 `vue-tsc` 类型检查通过。
+
 ### 优惠券规则统一与发券快照体系（Base + 管理端 + 小程序接口）
 
 - **改了什么**：

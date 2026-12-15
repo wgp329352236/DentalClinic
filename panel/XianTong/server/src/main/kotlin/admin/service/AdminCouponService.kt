@@ -5,6 +5,7 @@ import com.dentalclinic.admin.entity.Appointments
 import com.dentalclinic.admin.entity.CouponIssueRules
 import com.dentalclinic.admin.entity.CouponTemplates
 import com.dentalclinic.admin.entity.UserCoupons
+import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
@@ -12,8 +13,10 @@ import com.dentalclinic.common.CouponIssuanceService
 import com.dentalclinic.common.CouponIssueRuleService
 import com.dentalclinic.common.CouponRuleValidator
 import com.dentalclinic.common.CouponUseChannel
+import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -311,12 +314,29 @@ class AdminCouponService : BaseService() {
                 .associateBy { it[CouponTemplates.id] }
         } else emptyMap()
 
+        // 批量加载用户信息，手机号与客户列表一致，走密文解密读取
+        val userIdsInPage = rows.map { it[UserCoupons.userId] }.distinct()
+        val usersById = if (userIdsInPage.isEmpty()) {
+            emptyMap()
+        } else {
+            Users.selectAll()
+                .where { Users.id inList userIdsInPage }
+                .toList()
+                .associateBy { it[Users.id] }
+        }
+
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val list = rows.map { row ->
             val template = templateMap[row[UserCoupons.templateId]]
+            val user = usersById[row[UserCoupons.userId]]
             UserCouponAdminDto(
                 id = row[UserCoupons.id],
                 userId = row[UserCoupons.userId],
+                userName = resolveUserName(user),
+                userPhone = PhoneCipherService.readPhone(
+                    user?.get(Users.phoneCipher),
+                    user?.get(Users.phone)
+                ),
                 templateId = row[UserCoupons.templateId],
                 couponName = row[UserCoupons.nameSnapshot]
                     ?: template?.get(CouponTemplates.name)
@@ -528,6 +548,11 @@ class AdminCouponService : BaseService() {
         else -> status
     }
 
+    /** 客户显示名：真实姓名优先，缺省回退昵称。 */
+    private fun resolveUserName(user: ResultRow?): String? =
+        user?.get(Users.realName)?.takeIf { it.isNotBlank() }
+            ?: user?.get(Users.nickname)?.takeIf { it.isNotBlank() }
+
 }
 
 // DTOs
@@ -658,6 +683,8 @@ sealed class ScanRedeemResult {
 data class UserCouponAdminDto(
     val id: Long,
     val userId: Long,
+    val userName: String? = null,
+    val userPhone: String? = null,
     val templateId: Long,
     val couponName: String,
     val couponCode: String,
