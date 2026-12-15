@@ -114,6 +114,11 @@ function onCreate() {
   goodsModalApi.setData({ mode: 'create' }).open();
 }
 
+// 封面加载失败时的灰色占位，避免列表出现浏览器裂图图标
+const IMAGE_FALLBACK = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#f0f0f0"/></svg>',
+)}`;
+
 function onEdit(row: any) {
   goodsModalApi.setData({ mode: 'edit', row }).open();
 }
@@ -153,6 +158,7 @@ function onDelete(row: any) {
       <template #cover="{ row }">
         <Image
           v-if="row.coverImage"
+          :fallback="IMAGE_FALLBACK"
           :height="40"
           :src="row.coverImage"
           :width="40"

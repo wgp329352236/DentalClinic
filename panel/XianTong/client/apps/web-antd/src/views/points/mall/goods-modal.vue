@@ -26,6 +26,11 @@ const title = computed(() =>
   mode.value === 'create' ? '新增商品' : '编辑商品',
 );
 
+// 预览加载失败时的灰色占位，避免出现浏览器裂图图标
+const IMAGE_FALLBACK = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#f0f0f0"/></svg>',
+)}`;
+
 const customRequest: UploadProps['customRequest'] = async (options) => {
   const file = options.file as File;
   if (file.size / 1024 / 1024 > 5) {
@@ -222,6 +227,7 @@ const [Modal, modalApi] = useVbenModal({
         </Upload>
         <Image
           v-if="coverImage"
+          :fallback="IMAGE_FALLBACK"
           :height="72"
           :src="coverImage"
           :width="72"
