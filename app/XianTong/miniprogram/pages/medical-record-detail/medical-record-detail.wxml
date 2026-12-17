@@ -88,7 +88,9 @@
     </view>
 
     <view class="action-section">
-      <button class="rebook-btn" bindtap="onRebook">再次预约</button>
+      <view class="rebook-btn" bindtap="onRebook">
+        <text class="rebook-btn-text">再次预约</text>
+      </view>
     </view>
   </block>
 
