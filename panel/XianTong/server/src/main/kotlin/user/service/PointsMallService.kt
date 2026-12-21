@@ -7,14 +7,7 @@ import com.dentalclinic.admin.entity.UserPointsSummary
 import com.dentalclinic.common.BaseService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.minus
-import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.plus
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
@@ -106,7 +99,7 @@ class PointsMallService : BaseService() {
                 // 条件扣分：并发兑换时余额可能已被其他事务消耗，flipped=0 即余额不足
                 val deducted = UserPointsSummary.update({
                     (UserPointsSummary.userId eq userId) and
-                    (UserPointsSummary.totalBalance greaterEq price)
+                            (UserPointsSummary.totalBalance greaterEq price)
                 }) {
                     it[UserPointsSummary.totalBalance] = UserPointsSummary.totalBalance - price
                 }
@@ -126,9 +119,9 @@ class PointsMallService : BaseService() {
                 // 条件占库存：不限量(-1) 或仍有剩余时 flipped=1
                 val stockTaken = PointsGoods.update({
                     (PointsGoods.id eq goodsId) and
-                    (PointsGoods.status eq 1) and
-                    ((PointsGoods.totalStock eq -1) or
-                        (PointsGoods.exchangedCount less PointsGoods.totalStock))
+                            (PointsGoods.status eq 1) and
+                            ((PointsGoods.totalStock eq -1) or
+                                    (PointsGoods.exchangedCount less PointsGoods.totalStock))
                 }) {
                     it[PointsGoods.exchangedCount] = PointsGoods.exchangedCount + 1
                 }
@@ -175,7 +168,7 @@ class PointsMallService : BaseService() {
     private suspend fun generateUniqueRedeemCode(): String {
         repeat(10) {
             val code = "PE${System.currentTimeMillis().toString().takeLast(6)}" +
-                Random.nextInt(0, 10000).toString().padStart(4, '0')
+                    Random.nextInt(0, 10000).toString().padStart(4, '0')
             val exists = PointsExchangeOrders.selectAll()
                 .where { PointsExchangeOrders.redeemCode eq code }
                 .count() > 0
@@ -218,6 +211,7 @@ data class ExchangeOrderDto(
 sealed class PointsMallResult {
     @Serializable
     data class Success(val order: ExchangeOrderDto) : PointsMallResult()
+
     @Serializable
     data class Error(val message: String) : PointsMallResult()
 }

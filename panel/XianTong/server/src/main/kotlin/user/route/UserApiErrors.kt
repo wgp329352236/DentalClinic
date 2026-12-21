@@ -1,8 +1,7 @@
 package com.dentalclinic.user.route
 
 import com.dentalclinic.common.wx.WechatApiException
-import io.ktor.server.plugins.BadRequestException
-import io.ktor.server.plugins.ContentTransformationException
+import io.ktor.server.plugins.*
 import io.r2dbc.spi.R2dbcException
 import kotlinx.serialization.SerializationException
 import org.slf4j.Logger

@@ -5,8 +5,8 @@ import com.dentalclinic.admin.service.CustomerClinicRelationService
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.CouponUsageSupport
 import com.dentalclinic.common.config.AppointmentConfig
-import com.dentalclinic.common.security.CheckinCodeService
 import com.dentalclinic.common.scheduler.ScheduledNotifier
+import com.dentalclinic.common.security.CheckinCodeService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -173,8 +173,8 @@ class AppointmentService(
         val schedules = DoctorSchedules.selectAll()
             .where {
                 (DoctorSchedules.doctorId eq doctorId) and
-                (DoctorSchedules.dayOfWeek eq dayOfWeek) and
-                (DoctorSchedules.isEnabled eq 1)
+                        (DoctorSchedules.dayOfWeek eq dayOfWeek) and
+                        (DoctorSchedules.isEnabled eq 1)
             }
             .toList()
 
@@ -205,20 +205,22 @@ class AppointmentService(
                 val bookedCount = Appointments.selectAll()
                     .where {
                         (Appointments.doctorId eq doctorId) and
-                        (Appointments.appointmentDate eq date) and
-                        (Appointments.startTime eq current.format(formatter)) and
-                        (Appointments.status neq "cancelled")
+                                (Appointments.appointmentDate eq date) and
+                                (Appointments.startTime eq current.format(formatter)) and
+                                (Appointments.status neq "cancelled")
                     }
                     .count()
 
                 val remaining = maxAppointments - bookedCount.toInt()
                 if (remaining > 0) {
-                    slots.add(SlotDto(
-                        startTime = current.format(formatter),
-                        endTime = slotEnd.format(formatter),
-                        remaining = remaining,
-                        maxAppointments = maxAppointments
-                    ))
+                    slots.add(
+                        SlotDto(
+                            startTime = current.format(formatter),
+                            endTime = slotEnd.format(formatter),
+                            remaining = remaining,
+                            maxAppointments = maxAppointments
+                        )
+                    )
                 }
 
                 current = slotEnd
@@ -264,115 +266,115 @@ class AppointmentService(
 
         val result = try {
             dbQuery {
-            // 门店闭店/非营业时间不允许下单（管理端代客预约不受此限制）
-            clinicClosedReason(request.clinicId, appointmentDate, startTimeObj)?.let {
-                return@dbQuery AppointmentResult.Error(it)
-            }
-            // 爽约黑名单：窗口内累计 no_show 达到阈值的用户禁止在线预约（需求：3 次爽约限预约 30 天）。
-            // 按 appointment_date 计数实际爽约单，不依赖可能失修的 no_show_count 冗余列。
-            // 阈值配置为 0 表示关闭爽约限制（否则 0 会让所有用户命中 >=0 被误拦）。
-            if (noShowLimit > 0) {
-                val noShowSince = LocalDate.now().minusDays(noShowWindowDays)
-                val recentNoShowCount = Appointments.selectAll()
-                    .where {
-                        (Appointments.userId eq userId) and
-                        (Appointments.status eq "no_show") and
-                        (Appointments.appointmentDate greaterEq noShowSince)
-                    }
-                    .count()
-                if (recentNoShowCount >= noShowLimit) {
-                    return@dbQuery AppointmentResult.Error(
-                        "您近${noShowWindowDays}天内已有${noShowLimit}次爽约记录，暂无法在线预约，请联系门店处理"
-                    )
+                // 门店闭店/非营业时间不允许下单（管理端代客预约不受此限制）
+                clinicClosedReason(request.clinicId, appointmentDate, startTimeObj)?.let {
+                    return@dbQuery AppointmentResult.Error(it)
                 }
-            }
-
-            // Check if slot is still available
-            val bookedCount = Appointments.selectAll()
-                .where {
-                    (Appointments.doctorId eq request.doctorId) and
-                    (Appointments.appointmentDate eq appointmentDate) and
-                    (Appointments.startTime eq request.startTime) and
-                    (Appointments.status neq "cancelled")
-                }
-                .count()
-
-            // Get max appointments from schedule - find the schedule that covers this time slot
-            val schedule = DoctorSchedules.selectAll()
-                .where {
-                    (DoctorSchedules.doctorId eq request.doctorId) and
-                    (DoctorSchedules.dayOfWeek eq dayOfWeek) and
-                    (DoctorSchedules.isEnabled eq 1)
-                }
-                .toList()
-                .firstOrNull { row ->
-                    val schedStart = row[DoctorSchedules.startTime]
-                    val schedEnd = row[DoctorSchedules.endTime]
-                    request.startTime in schedStart..<schedEnd
-                }
-
-            if (schedule == null) {
-                AppointmentResult.Error("该时段不可预约")
-            } else {
-                val maxAppointments = schedule[DoctorSchedules.maxAppointments]
-                if (bookedCount >= maxAppointments) {
-                    AppointmentResult.Error("该时段已满")
-                } else {
-                    // Check user's existing appointments to prevent duplicate booking in same slot
-                    val existingAppointment = Appointments.selectAll()
+                // 爽约黑名单：窗口内累计 no_show 达到阈值的用户禁止在线预约（需求：3 次爽约限预约 30 天）。
+                // 按 appointment_date 计数实际爽约单，不依赖可能失修的 no_show_count 冗余列。
+                // 阈值配置为 0 表示关闭爽约限制（否则 0 会让所有用户命中 >=0 被误拦）。
+                if (noShowLimit > 0) {
+                    val noShowSince = LocalDate.now().minusDays(noShowWindowDays)
+                    val recentNoShowCount = Appointments.selectAll()
                         .where {
                             (Appointments.userId eq userId) and
-                            (Appointments.appointmentDate eq appointmentDate) and
-                            (Appointments.startTime eq request.startTime) and
-                            (Appointments.status neq "cancelled")
+                                    (Appointments.status eq "no_show") and
+                                    (Appointments.appointmentDate greaterEq noShowSince)
                         }
-                        .toList()
-                        .singleOrNull()
-
-                    if (existingAppointment != null) {
-                        AppointmentResult.Error("您在该时段已有预约")
-                    } else {
-                        // Calculate end time（startTimeObj 已在进事务前解析并校验过格式）
-                        val slotDuration = schedule[DoctorSchedules.slotDuration]
-                        val endTimeObj = startTimeObj.plusMinutes(slotDuration.toLong())
-                        val endTime = endTimeObj.format(formatter)
-
-                        // Create appointment
-                        val appointmentId = Appointments.insert {
-                            it[Appointments.userId] = userId
-                            it[Appointments.clinicId] = request.clinicId
-                            it[Appointments.doctorId] = request.doctorId
-                            it[Appointments.departmentId] = request.departmentId
-                            it[Appointments.appointmentDate] = appointmentDate
-                            it[Appointments.startTime] = request.startTime
-                            it[Appointments.endTime] = endTime
-                            it[Appointments.status] = "pending"
-                            it[Appointments.remark] = request.remark
-                        } get Appointments.id
-
-                        // 方案 C：客户不属于单一门店，记录与本次就诊门店的业务关系
-                        CustomerClinicRelationService.touch(
-                            userId = userId,
-                            clinicId = request.clinicId,
-                            source = "appointment",
-                            appointmentCount = 1
+                        .count()
+                    if (recentNoShowCount >= noShowLimit) {
+                        return@dbQuery AppointmentResult.Error(
+                            "您近${noShowWindowDays}天内已有${noShowLimit}次爽约记录，暂无法在线预约，请联系门店处理"
                         )
-
-                        if (!request.couponCode.isNullOrBlank()) {
-                            when (val couponResult = CouponUsageSupport.useForAppointment(
-                                userId = userId,
-                                couponCode = request.couponCode,
-                                appointmentId = appointmentId
-                            )) {
-                                is CouponUsageSupport.UseResult.Success -> Unit
-                                is CouponUsageSupport.UseResult.Error ->
-                                    throw CouponUsageFailure(couponResult.message)
-                            }
-                        }
-
-                        AppointmentResult.Success(appointmentId)
                     }
                 }
+
+                // Check if slot is still available
+                val bookedCount = Appointments.selectAll()
+                    .where {
+                        (Appointments.doctorId eq request.doctorId) and
+                                (Appointments.appointmentDate eq appointmentDate) and
+                                (Appointments.startTime eq request.startTime) and
+                                (Appointments.status neq "cancelled")
+                    }
+                    .count()
+
+                // Get max appointments from schedule - find the schedule that covers this time slot
+                val schedule = DoctorSchedules.selectAll()
+                    .where {
+                        (DoctorSchedules.doctorId eq request.doctorId) and
+                                (DoctorSchedules.dayOfWeek eq dayOfWeek) and
+                                (DoctorSchedules.isEnabled eq 1)
+                    }
+                    .toList()
+                    .firstOrNull { row ->
+                        val schedStart = row[DoctorSchedules.startTime]
+                        val schedEnd = row[DoctorSchedules.endTime]
+                        request.startTime in schedStart..<schedEnd
+                    }
+
+                if (schedule == null) {
+                    AppointmentResult.Error("该时段不可预约")
+                } else {
+                    val maxAppointments = schedule[DoctorSchedules.maxAppointments]
+                    if (bookedCount >= maxAppointments) {
+                        AppointmentResult.Error("该时段已满")
+                    } else {
+                        // Check user's existing appointments to prevent duplicate booking in same slot
+                        val existingAppointment = Appointments.selectAll()
+                            .where {
+                                (Appointments.userId eq userId) and
+                                        (Appointments.appointmentDate eq appointmentDate) and
+                                        (Appointments.startTime eq request.startTime) and
+                                        (Appointments.status neq "cancelled")
+                            }
+                            .toList()
+                            .singleOrNull()
+
+                        if (existingAppointment != null) {
+                            AppointmentResult.Error("您在该时段已有预约")
+                        } else {
+                            // Calculate end time（startTimeObj 已在进事务前解析并校验过格式）
+                            val slotDuration = schedule[DoctorSchedules.slotDuration]
+                            val endTimeObj = startTimeObj.plusMinutes(slotDuration.toLong())
+                            val endTime = endTimeObj.format(formatter)
+
+                            // Create appointment
+                            val appointmentId = Appointments.insert {
+                                it[Appointments.userId] = userId
+                                it[Appointments.clinicId] = request.clinicId
+                                it[Appointments.doctorId] = request.doctorId
+                                it[Appointments.departmentId] = request.departmentId
+                                it[Appointments.appointmentDate] = appointmentDate
+                                it[Appointments.startTime] = request.startTime
+                                it[Appointments.endTime] = endTime
+                                it[Appointments.status] = "pending"
+                                it[Appointments.remark] = request.remark
+                            } get Appointments.id
+
+                            // 方案 C：客户不属于单一门店，记录与本次就诊门店的业务关系
+                            CustomerClinicRelationService.touch(
+                                userId = userId,
+                                clinicId = request.clinicId,
+                                source = "appointment",
+                                appointmentCount = 1
+                            )
+
+                            if (!request.couponCode.isNullOrBlank()) {
+                                when (val couponResult = CouponUsageSupport.useForAppointment(
+                                    userId = userId,
+                                    couponCode = request.couponCode,
+                                    appointmentId = appointmentId
+                                )) {
+                                    is CouponUsageSupport.UseResult.Success -> Unit
+                                    is CouponUsageSupport.UseResult.Error ->
+                                        throw CouponUsageFailure(couponResult.message)
+                                }
+                            }
+
+                            AppointmentResult.Success(appointmentId)
+                        }
+                    }
                 }
             }
         } catch (e: CouponUsageFailure) {
@@ -473,8 +475,8 @@ class AppointmentService(
             UserCoupons.selectAll()
                 .where {
                     (UserCoupons.userId eq userId) and
-                        (UserCoupons.appointmentId inList appointmentIds) and
-                        (UserCoupons.status eq "used")
+                            (UserCoupons.appointmentId inList appointmentIds) and
+                            (UserCoupons.status eq "used")
                 }
                 .toList()
                 .groupBy { it[UserCoupons.appointmentId] }
@@ -546,7 +548,7 @@ class AppointmentService(
             val appointment = Appointments.selectAll()
                 .where {
                     (Appointments.id eq appointmentId) and
-                    (Appointments.userId eq userId)
+                            (Appointments.userId eq userId)
                 }
                 .forUpdate()
                 .toList()
@@ -621,7 +623,7 @@ class AppointmentService(
             val appointment = Appointments.selectAll()
                 .where {
                     (Appointments.id eq appointmentId) and
-                        (Appointments.userId eq userId)
+                            (Appointments.userId eq userId)
                 }
                 .forUpdate()
                 .toList()
@@ -714,138 +716,138 @@ class AppointmentService(
 
         return try {
             dbQuery {
-            // 改约读取必须与审批/取消共用行锁：否则读取后门店刚好同意取消，
-            // 后续更新可能把已取消预约重新写回 pending。
-            val appointment = Appointments.selectAll()
-                .where {
-                    (Appointments.id eq appointmentId) and
-                        (Appointments.userId eq userId)
+                // 改约读取必须与审批/取消共用行锁：否则读取后门店刚好同意取消，
+                // 后续更新可能把已取消预约重新写回 pending。
+                val appointment = Appointments.selectAll()
+                    .where {
+                        (Appointments.id eq appointmentId) and
+                                (Appointments.userId eq userId)
+                    }
+                    .forUpdate()
+                    .toList()
+                    .singleOrNull()
+                    ?: return@dbQuery AppointmentResult.Error("预约不存在")
+
+                when (appointment[Appointments.status]) {
+                    "cancelled" -> return@dbQuery AppointmentResult.Error("预约已取消")
+                    "completed" -> return@dbQuery AppointmentResult.Error("预约已完成")
+                    "arrived" -> return@dbQuery AppointmentResult.Error("您已到店签到，无法改约")
+                    "no_show" -> return@dbQuery AppointmentResult.Error("预约已爽约，无法改约")
+                    "pending", "confirmed" -> Unit
+                    else -> return@dbQuery AppointmentResult.Error("当前预约状态无法改约")
                 }
-                .forUpdate()
-                .toList()
-                .singleOrNull()
-                ?: return@dbQuery AppointmentResult.Error("预约不存在")
-
-            when (appointment[Appointments.status]) {
-                "cancelled" -> return@dbQuery AppointmentResult.Error("预约已取消")
-                "completed" -> return@dbQuery AppointmentResult.Error("预约已完成")
-                "arrived" -> return@dbQuery AppointmentResult.Error("您已到店签到，无法改约")
-                "no_show" -> return@dbQuery AppointmentResult.Error("预约已爽约，无法改约")
-                "pending", "confirmed" -> Unit
-                else -> return@dbQuery AppointmentResult.Error("当前预约状态无法改约")
-            }
-            if (appointment[Appointments.cancelRequestStatus] == "pending") {
-                return@dbQuery AppointmentResult.Error("取消申请审核中，暂不能改约")
-            }
-            if (isWithinCancelDeadline(
-                    appointment[Appointments.appointmentDate],
-                    appointment[Appointments.startTime],
-                    deadlineMinutes
-                )
-            ) {
-                return@dbQuery AppointmentResult.Error("距就诊不足${deadlineMinutes / 60}小时，无法自助改约，请联系门店")
-            }
-            if (appointment[Appointments.appointmentDate] == appointmentDate &&
-                appointment[Appointments.startTime] == newStartTime
-            ) {
-                return@dbQuery AppointmentResult.Error("新预约时间与原预约相同")
-            }
-
-            // 改约同样受门店营业日/营业时间约束
-            clinicClosedReason(appointment[Appointments.clinicId], appointmentDate, startTimeObj)?.let {
-                return@dbQuery AppointmentResult.Error(it)
-            }
-
-            val doctorId = appointment[Appointments.doctorId]
-            val formatter = DateTimeFormatter.ofPattern("HH:mm")
-
-            // Check if new slot is available (exclude current appointment)
-            val bookedCount = Appointments.selectAll()
-                .where {
-                    (Appointments.doctorId eq doctorId) and
-                    (Appointments.appointmentDate eq appointmentDate) and
-                    (Appointments.startTime eq newStartTime) and
-                    (Appointments.status neq "cancelled") and
-                    (Appointments.id neq appointmentId)
+                if (appointment[Appointments.cancelRequestStatus] == "pending") {
+                    return@dbQuery AppointmentResult.Error("取消申请审核中，暂不能改约")
                 }
-                .count()
-
-            // 用户本人不能在同一时段同时保留两张有效预约（可改到其他医生）
-            val userBookedCount = Appointments.selectAll()
-                .where {
-                    (Appointments.userId eq userId) and
-                        (Appointments.appointmentDate eq appointmentDate) and
-                        (Appointments.startTime eq newStartTime) and
-                        (Appointments.status neq "cancelled") and
-                        (Appointments.id neq appointmentId)
+                if (isWithinCancelDeadline(
+                        appointment[Appointments.appointmentDate],
+                        appointment[Appointments.startTime],
+                        deadlineMinutes
+                    )
+                ) {
+                    return@dbQuery AppointmentResult.Error("距就诊不足${deadlineMinutes / 60}小时，无法自助改约，请联系门店")
                 }
-                .count()
-
-            // Get schedule for the new time
-            val dayOfWeek = appointmentDate.dayOfWeek.value
-            val schedule = DoctorSchedules.selectAll()
-                .where {
-                    (DoctorSchedules.doctorId eq doctorId) and
-                    (DoctorSchedules.dayOfWeek eq dayOfWeek) and
-                    (DoctorSchedules.isEnabled eq 1)
-                }
-                .toList()
-                .firstOrNull { row ->
-                    val schedStart = row[DoctorSchedules.startTime]
-                    val schedEnd = row[DoctorSchedules.endTime]
-                    newStartTime in schedStart..<schedEnd
+                if (appointment[Appointments.appointmentDate] == appointmentDate &&
+                    appointment[Appointments.startTime] == newStartTime
+                ) {
+                    return@dbQuery AppointmentResult.Error("新预约时间与原预约相同")
                 }
 
-            if (schedule == null) {
-                AppointmentResult.Error("该时段不可预约")
-            } else {
-                val maxAppointments = schedule[DoctorSchedules.maxAppointments]
-                if (bookedCount >= maxAppointments) {
-                    AppointmentResult.Error("该时段已满")
-                } else if (userBookedCount > 0) {
-                    AppointmentResult.Error("您在该时段已有预约")
-                } else {
-                    // Calculate new end time（startTimeObj 已在进事务前解析并校验过格式）
-                    val slotDuration = schedule[DoctorSchedules.slotDuration]
-                    val endTimeObj = startTimeObj.plusMinutes(slotDuration.toLong())
-                    val newEndTime = endTimeObj.format(formatter)
+                // 改约同样受门店营业日/营业时间约束
+                clinicClosedReason(appointment[Appointments.clinicId], appointmentDate, startTimeObj)?.let {
+                    return@dbQuery AppointmentResult.Error(it)
+                }
 
-                    // Update appointment
-                    Appointments.update({ Appointments.id eq appointmentId }) {
-                        it[Appointments.appointmentDate] = appointmentDate
-                        it[Appointments.startTime] = newStartTime
-                        it[Appointments.endTime] = newEndTime
-                        it[Appointments.status] = "pending"
-                        it[Appointments.remindEveningSent] = 0
-                        it[Appointments.remindMorningSent] = 0
-                        it[Appointments.cancelReason] = null
-                        it[Appointments.cancelledBy] = null
-                        it[Appointments.cancelledAt] = null
-                        it[Appointments.cancelRequestStatus] = null
-                        it[Appointments.cancelRequestReason] = null
-                        it[Appointments.cancelRequestedAt] = null
-                        it[Appointments.cancelReviewedBy] = null
-                        it[Appointments.cancelReviewedAt] = null
-                        it[Appointments.updatedAt] = LocalDateTime.now()
+                val doctorId = appointment[Appointments.doctorId]
+                val formatter = DateTimeFormatter.ofPattern("HH:mm")
+
+                // Check if new slot is available (exclude current appointment)
+                val bookedCount = Appointments.selectAll()
+                    .where {
+                        (Appointments.doctorId eq doctorId) and
+                                (Appointments.appointmentDate eq appointmentDate) and
+                                (Appointments.startTime eq newStartTime) and
+                                (Appointments.status neq "cancelled") and
+                                (Appointments.id neq appointmentId)
+                    }
+                    .count()
+
+                // 用户本人不能在同一时段同时保留两张有效预约（可改到其他医生）
+                val userBookedCount = Appointments.selectAll()
+                    .where {
+                        (Appointments.userId eq userId) and
+                                (Appointments.appointmentDate eq appointmentDate) and
+                                (Appointments.startTime eq newStartTime) and
+                                (Appointments.status neq "cancelled") and
+                                (Appointments.id neq appointmentId)
+                    }
+                    .count()
+
+                // Get schedule for the new time
+                val dayOfWeek = appointmentDate.dayOfWeek.value
+                val schedule = DoctorSchedules.selectAll()
+                    .where {
+                        (DoctorSchedules.doctorId eq doctorId) and
+                                (DoctorSchedules.dayOfWeek eq dayOfWeek) and
+                                (DoctorSchedules.isEnabled eq 1)
+                    }
+                    .toList()
+                    .firstOrNull { row ->
+                        val schedStart = row[DoctorSchedules.startTime]
+                        val schedEnd = row[DoctorSchedules.endTime]
+                        newStartTime in schedStart..<schedEnd
                     }
 
-                    if (couponCode != null) {
-                        CouponUsageSupport.releaseForAppointment(userId, appointmentId)
-                        if (couponCode.isNotBlank()) {
-                            when (val couponResult = CouponUsageSupport.useForAppointment(
-                                userId = userId,
-                                couponCode = couponCode,
-                                appointmentId = appointmentId
-                            )) {
-                                is CouponUsageSupport.UseResult.Success -> Unit
-                                is CouponUsageSupport.UseResult.Error ->
-                                    throw CouponUsageFailure(couponResult.message)
+                if (schedule == null) {
+                    AppointmentResult.Error("该时段不可预约")
+                } else {
+                    val maxAppointments = schedule[DoctorSchedules.maxAppointments]
+                    if (bookedCount >= maxAppointments) {
+                        AppointmentResult.Error("该时段已满")
+                    } else if (userBookedCount > 0) {
+                        AppointmentResult.Error("您在该时段已有预约")
+                    } else {
+                        // Calculate new end time（startTimeObj 已在进事务前解析并校验过格式）
+                        val slotDuration = schedule[DoctorSchedules.slotDuration]
+                        val endTimeObj = startTimeObj.plusMinutes(slotDuration.toLong())
+                        val newEndTime = endTimeObj.format(formatter)
+
+                        // Update appointment
+                        Appointments.update({ Appointments.id eq appointmentId }) {
+                            it[Appointments.appointmentDate] = appointmentDate
+                            it[Appointments.startTime] = newStartTime
+                            it[Appointments.endTime] = newEndTime
+                            it[Appointments.status] = "pending"
+                            it[Appointments.remindEveningSent] = 0
+                            it[Appointments.remindMorningSent] = 0
+                            it[Appointments.cancelReason] = null
+                            it[Appointments.cancelledBy] = null
+                            it[Appointments.cancelledAt] = null
+                            it[Appointments.cancelRequestStatus] = null
+                            it[Appointments.cancelRequestReason] = null
+                            it[Appointments.cancelRequestedAt] = null
+                            it[Appointments.cancelReviewedBy] = null
+                            it[Appointments.cancelReviewedAt] = null
+                            it[Appointments.updatedAt] = LocalDateTime.now()
+                        }
+
+                        if (couponCode != null) {
+                            CouponUsageSupport.releaseForAppointment(userId, appointmentId)
+                            if (couponCode.isNotBlank()) {
+                                when (val couponResult = CouponUsageSupport.useForAppointment(
+                                    userId = userId,
+                                    couponCode = couponCode,
+                                    appointmentId = appointmentId
+                                )) {
+                                    is CouponUsageSupport.UseResult.Success -> Unit
+                                    is CouponUsageSupport.UseResult.Error ->
+                                        throw CouponUsageFailure(couponResult.message)
+                                }
                             }
                         }
-                    }
 
-                    AppointmentResult.Success(appointmentId)
-                }
+                        AppointmentResult.Success(appointmentId)
+                    }
                 }
             }
         } catch (e: CouponUsageFailure) {
@@ -912,6 +914,7 @@ data class CreateAppointmentRequest(
 sealed class AppointmentResult {
     @Serializable
     data class Success(val appointmentId: Long) : AppointmentResult()
+
     @Serializable
     data class Error(val message: String) : AppointmentResult()
 }
@@ -919,8 +922,10 @@ sealed class AppointmentResult {
 sealed class AppointmentCancelResult {
     @Serializable
     data class Cancelled(val appointmentId: Long) : AppointmentCancelResult()
+
     @Serializable
     data class Requested(val appointmentId: Long) : AppointmentCancelResult()
+
     @Serializable
     data class Error(val message: String) : AppointmentCancelResult()
 }

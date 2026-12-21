@@ -1,11 +1,11 @@
 package com.dentalclinic.user
 
+import com.dentalclinic.admin.service.AdminPointsService
+import com.dentalclinic.admin.service.ConsumptionAdminService
 import com.dentalclinic.common.FileUploadService
 import com.dentalclinic.common.ReferralRewardService
 import com.dentalclinic.common.security.CheckinCodeService
 import com.dentalclinic.common.security.SmsVerificationService
-import com.dentalclinic.admin.service.AdminPointsService
-import com.dentalclinic.admin.service.ConsumptionAdminService
 import com.dentalclinic.user.route.*
 import com.dentalclinic.user.service.*
 import io.ktor.server.application.*

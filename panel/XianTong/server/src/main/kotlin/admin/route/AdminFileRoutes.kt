@@ -10,7 +10,6 @@ import com.dentalclinic.common.FileUploadResult
 import com.dentalclinic.common.FileUploadService
 import io.ktor.http.*
 import io.ktor.http.content.*
-import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -55,7 +54,7 @@ fun Route.adminFileRoutes(fileUploadService: FileUploadService) {
                     val result = try {
                         val multipart = call.receiveMultipart()
                         var uploaded: FileUploadResult? = null
-            
+
                         multipart.forEachPart { part ->
                             if (part is PartData.FileItem) {
                                 // 管理端上传没有 C 端用户身份：userId 约定写 0，归属靠 ownerType 区分
@@ -77,7 +76,7 @@ fun Route.adminFileRoutes(fileUploadService: FileUploadService) {
                         )
                         return@post
                     }
-            
+
                     when (result) {
                         is FileUploadResult.Success -> call.ok(
                             UploadedFileDto(
@@ -87,7 +86,7 @@ fun Route.adminFileRoutes(fileUploadService: FileUploadService) {
                             ),
                             "上传成功"
                         )
-            
+
                         is FileUploadResult.Error -> throw ValidationException(result.message)
                         null -> throw ValidationException("未找到上传文件")
                     }

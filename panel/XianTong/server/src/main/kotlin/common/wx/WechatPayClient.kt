@@ -1,17 +1,11 @@
 package com.dentalclinic.common.wx
 
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.request
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.HttpMethod
-import io.ktor.http.Headers
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
+import io.ktor.client.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -21,10 +15,10 @@ import java.io.ByteArrayInputStream
 import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.Signature
-import java.security.cert.X509Certificate
 import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
 import java.security.spec.PKCS8EncodedKeySpec
-import java.util.Base64
+import java.util.*
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -88,7 +82,8 @@ object WechatPayClient {
 
     private val certMutex = Mutex()
 
-    @Volatile private var platformCerts: Map<String, X509Certificate> = emptyMap()
+    @Volatile
+    private var platformCerts: Map<String, X509Certificate> = emptyMap()
 
     // ==================== JSAPI 下单 / 调起 ====================
 
@@ -252,7 +247,7 @@ object WechatPayClient {
         val signCert = signSerial?.let { decoded[it] }
             ?: throw WechatPayException("证书列表响应缺少可信签名证书")
         val message = "${resp.headers["Wechatpay-Timestamp"]}\n" +
-            "${resp.headers["Wechatpay-Nonce"]}\n$text\n"
+                "${resp.headers["Wechatpay-Nonce"]}\n$text\n"
         val signature = resp.headers["Wechatpay-Signature"]
             ?: throw WechatPayException("证书列表响应缺少签名")
         if (!verifyWithPlatformCert(signCert, message, signature)) {
@@ -276,11 +271,11 @@ object WechatPayClient {
         val signBase = "${method.value}\n$canonicalUrlWithQuery\n$timestamp\n$nonce\n$body\n"
         val signature = signWithMerchantKey(signBase)
         val authorization = "WECHATPAY2-SHA256-RSA2048 " +
-            "mchid=\"${WechatConfig.pay.mchId}\"," +
-            "nonce_str=\"$nonce\"," +
-            "timestamp=\"$timestamp\"," +
-            "serial_no=\"${WechatConfig.pay.merchantSerial}\"," +
-            "signature=\"$signature\""
+                "mchid=\"${WechatConfig.pay.mchId}\"," +
+                "nonce_str=\"$nonce\"," +
+                "timestamp=\"$timestamp\"," +
+                "serial_no=\"${WechatConfig.pay.merchantSerial}\"," +
+                "signature=\"$signature\""
 
         return client.request("$BASE$canonicalUrlWithQuery") {
             this.method = method
@@ -329,7 +324,7 @@ object WechatPayClient {
     private fun parseCertificate(pem: String): X509Certificate {
         val factory = CertificateFactory.getInstance("X.509")
         return factory.generateCertificate(ByteArrayInputStream(pem.toByteArray(Charsets.UTF_8)))
-            as X509Certificate
+                as X509Certificate
     }
 
     /**

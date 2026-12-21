@@ -147,8 +147,8 @@ class PointsService : BaseService() {
         val alreadyCheckedIn = PointsRecords.selectAll()
             .where {
                 (PointsRecords.userId eq userId) and
-                (PointsRecords.sourceType eq "checkin") and
-                (PointsRecords.createdAt greaterEq today.atStartOfDay())
+                        (PointsRecords.sourceType eq "checkin") and
+                        (PointsRecords.createdAt greaterEq today.atStartOfDay())
             }
             .count() > 0
 
@@ -159,7 +159,7 @@ class PointsService : BaseService() {
         val rule = PointsRules.selectAll()
             .where {
                 (PointsRules.actionType eq "signup") and
-                (PointsRules.status eq 1)
+                        (PointsRules.status eq 1)
             }
             .toList()
             .singleOrNull()
@@ -192,7 +192,7 @@ class PointsService : BaseService() {
         val alreadyRewarded = PointsRecords.selectAll()
             .where {
                 (PointsRecords.userId eq userId) and
-                (PointsRecords.sourceType eq "profile_complete")
+                        (PointsRecords.sourceType eq "profile_complete")
             }
             .count() > 0
 
@@ -212,7 +212,7 @@ class PointsService : BaseService() {
         val rule = PointsRules.selectAll()
             .where {
                 (PointsRules.actionType eq "profile_complete") and
-                (PointsRules.status eq 1)
+                        (PointsRules.status eq 1)
             }
             .toList()
             .singleOrNull()
@@ -288,6 +288,7 @@ data class PointsRecordsResponse(
 sealed class PointsResult {
     @Serializable
     data class Success(val pointsEarned: Int) : PointsResult()
+
     @Serializable
     data class Error(val message: String) : PointsResult()
 }

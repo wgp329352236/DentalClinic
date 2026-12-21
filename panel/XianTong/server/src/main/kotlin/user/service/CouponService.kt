@@ -8,14 +8,9 @@ import com.dentalclinic.common.CouponIssuanceService
 import com.dentalclinic.common.CouponUsageSupport
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 /**
  * Coupon service for user voucher management.
@@ -34,7 +29,8 @@ class CouponService : BaseService() {
             .toList()
 
         // 仅为迁移前/异常缺失快照的历史券提供兜底，新券完全不依赖模板实时字段。
-        val templateIds = coupons.filter { it[UserCoupons.validToSnapshot] == null }.map { it[UserCoupons.templateId] }.distinct()
+        val templateIds =
+            coupons.filter { it[UserCoupons.validToSnapshot] == null }.map { it[UserCoupons.templateId] }.distinct()
         val templates = if (templateIds.isEmpty()) emptyMap() else {
             CouponTemplates.selectAll()
                 .where { CouponTemplates.id inList templateIds }
@@ -46,12 +42,19 @@ class CouponService : BaseService() {
 
         coupons.mapNotNull { couponRow ->
             val template = templates[couponRow[UserCoupons.templateId]]
-            val couponName = couponRow[UserCoupons.nameSnapshot] ?: template?.get(CouponTemplates.name) ?: return@mapNotNull null
-            val couponType = couponRow[UserCoupons.couponTypeSnapshot] ?: template?.get(CouponTemplates.couponType) ?: return@mapNotNull null
-            val faceValue = couponRow[UserCoupons.faceValueSnapshot] ?: template?.get(CouponTemplates.faceValue) ?: return@mapNotNull null
-            val minConsumption = couponRow[UserCoupons.minConsumptionSnapshot] ?: template?.get(CouponTemplates.minConsumption) ?: return@mapNotNull null
-            val validFrom = couponRow[UserCoupons.validFromSnapshot] ?: template?.get(CouponTemplates.validFrom) ?: return@mapNotNull null
-            val validTo = couponRow[UserCoupons.validToSnapshot] ?: template?.get(CouponTemplates.validTo) ?: return@mapNotNull null
+            val couponName =
+                couponRow[UserCoupons.nameSnapshot] ?: template?.get(CouponTemplates.name) ?: return@mapNotNull null
+            val couponType = couponRow[UserCoupons.couponTypeSnapshot] ?: template?.get(CouponTemplates.couponType)
+            ?: return@mapNotNull null
+            val faceValue = couponRow[UserCoupons.faceValueSnapshot] ?: template?.get(CouponTemplates.faceValue)
+            ?: return@mapNotNull null
+            val minConsumption =
+                couponRow[UserCoupons.minConsumptionSnapshot] ?: template?.get(CouponTemplates.minConsumption)
+                ?: return@mapNotNull null
+            val validFrom = couponRow[UserCoupons.validFromSnapshot] ?: template?.get(CouponTemplates.validFrom)
+            ?: return@mapNotNull null
+            val validTo = couponRow[UserCoupons.validToSnapshot] ?: template?.get(CouponTemplates.validTo)
+            ?: return@mapNotNull null
             val effectiveStatus = effectiveStatus(couponRow[UserCoupons.status], validTo, now)
             if (!status.isNullOrEmpty() && effectiveStatus != status) {
                 return@mapNotNull null
@@ -81,8 +84,8 @@ class CouponService : BaseService() {
                 Appointments.selectAll()
                     .where {
                         (Appointments.id eq appointmentId) and
-                            (Appointments.userId eq userId) and
-                            (Appointments.status neq "cancelled")
+                                (Appointments.userId eq userId) and
+                                (Appointments.status neq "cancelled")
                     }
                     .forUpdate()
                     .toList()
@@ -184,7 +187,7 @@ class CouponService : BaseService() {
         val coupon = UserCoupons.selectAll()
             .where {
                 (UserCoupons.id eq couponId) and
-                    (UserCoupons.userId eq userId)
+                        (UserCoupons.userId eq userId)
             }
             .toList()
             .singleOrNull() ?: return@dbQuery null
@@ -199,11 +202,16 @@ class CouponService : BaseService() {
         }
         val formatter = CouponIssuanceService.COUPON_DATE_TIME_FORMATTER
         val couponName = coupon[UserCoupons.nameSnapshot] ?: template?.get(CouponTemplates.name) ?: return@dbQuery null
-        val couponType = coupon[UserCoupons.couponTypeSnapshot] ?: template?.get(CouponTemplates.couponType) ?: return@dbQuery null
-        val faceValue = coupon[UserCoupons.faceValueSnapshot] ?: template?.get(CouponTemplates.faceValue) ?: return@dbQuery null
-        val minConsumption = coupon[UserCoupons.minConsumptionSnapshot] ?: template?.get(CouponTemplates.minConsumption) ?: return@dbQuery null
-        val validFrom = coupon[UserCoupons.validFromSnapshot] ?: template?.get(CouponTemplates.validFrom) ?: return@dbQuery null
-        val validTo = coupon[UserCoupons.validToSnapshot] ?: template?.get(CouponTemplates.validTo) ?: return@dbQuery null
+        val couponType =
+            coupon[UserCoupons.couponTypeSnapshot] ?: template?.get(CouponTemplates.couponType) ?: return@dbQuery null
+        val faceValue =
+            coupon[UserCoupons.faceValueSnapshot] ?: template?.get(CouponTemplates.faceValue) ?: return@dbQuery null
+        val minConsumption = coupon[UserCoupons.minConsumptionSnapshot] ?: template?.get(CouponTemplates.minConsumption)
+        ?: return@dbQuery null
+        val validFrom =
+            coupon[UserCoupons.validFromSnapshot] ?: template?.get(CouponTemplates.validFrom) ?: return@dbQuery null
+        val validTo =
+            coupon[UserCoupons.validToSnapshot] ?: template?.get(CouponTemplates.validTo) ?: return@dbQuery null
         val effectiveStatus = effectiveStatus(coupon[UserCoupons.status], validTo, LocalDateTime.now())
 
         CouponDetailDto(
@@ -243,6 +251,7 @@ data class UserCouponDto(
 sealed class CouponRedeemResult {
     @Serializable
     data class Success(val couponName: String, val faceValue: Double) : CouponRedeemResult()
+
     @Serializable
     data class Error(val message: String) : CouponRedeemResult()
 }
@@ -255,6 +264,7 @@ sealed class CouponClaimResult {
         val faceValue: Double,
         val validTo: String
     ) : CouponClaimResult()
+
     @Serializable
     data class Error(val message: String) : CouponClaimResult()
 }
@@ -263,6 +273,7 @@ sealed class CouponClaimResult {
 sealed class PromoClaimResult {
     @Serializable
     data class Success(val coupons: List<PromoClaimedCoupon>) : PromoClaimResult()
+
     @Serializable
     data class Error(val message: String) : PromoClaimResult()
 }

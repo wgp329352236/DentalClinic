@@ -4,15 +4,7 @@ import com.dentalclinic.admin.entity.PointsRecords
 import com.dentalclinic.admin.entity.UserPointsSummary
 import com.dentalclinic.common.BaseService
 import kotlinx.coroutines.flow.toList
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greater
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.lessEq
-import org.jetbrains.exposed.v1.core.minus
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
@@ -61,8 +53,8 @@ object PointsExpireService : BaseService() {
             PointsRecords.selectAll()
                 .where {
                     (PointsRecords.changeAmount greater 0) and
-                        (PointsRecords.expiredAmount less PointsRecords.changeAmount) and
-                        (PointsRecords.expiresAt lessEq now)
+                            (PointsRecords.expiredAmount less PointsRecords.changeAmount) and
+                            (PointsRecords.expiresAt lessEq now)
                 }
                 .toList()
                 .map {
@@ -110,7 +102,7 @@ object PointsExpireService : BaseService() {
             // 条件更新兜底并发：余额必须仍足够扣减
             val flipped = UserPointsSummary.update({
                 (UserPointsSummary.userId eq userId) and
-                    (UserPointsSummary.totalBalance greaterEq deduct)
+                        (UserPointsSummary.totalBalance greaterEq deduct)
             }) {
                 it[UserPointsSummary.totalBalance] = UserPointsSummary.totalBalance - deduct
             }
@@ -134,7 +126,7 @@ object PointsExpireService : BaseService() {
         // 批次全额标记：未扣余额的部分视为已被兑换/抵扣提前消耗
         PointsRecords.update({
             (PointsRecords.id inList batchIds) and
-                (PointsRecords.expiredAmount less PointsRecords.changeAmount)
+                    (PointsRecords.expiredAmount less PointsRecords.changeAmount)
         }) {
             it[PointsRecords.expiredAmount] = PointsRecords.changeAmount
         }
@@ -153,10 +145,10 @@ object PointsExpireService : BaseService() {
             PointsRecords.selectAll()
                 .where {
                     (PointsRecords.changeAmount greater 0) and
-                        (PointsRecords.expiredAmount less PointsRecords.changeAmount) and
-                        (PointsRecords.expiresAt greater now) and
-                        (PointsRecords.expiresAt lessEq deadline) and
-                        PointsRecords.expiryNotifiedAt.isNull()
+                            (PointsRecords.expiredAmount less PointsRecords.changeAmount) and
+                            (PointsRecords.expiresAt greater now) and
+                            (PointsRecords.expiresAt lessEq deadline) and
+                            PointsRecords.expiryNotifiedAt.isNull()
                 }
                 .toList()
                 .map {
@@ -181,7 +173,7 @@ object PointsExpireService : BaseService() {
                 dbQuery {
                     PointsRecords.update({
                         (PointsRecords.id inList batches.map { it.id }) and
-                            PointsRecords.expiryNotifiedAt.isNull()
+                                PointsRecords.expiryNotifiedAt.isNull()
                     }) {
                         it[PointsRecords.expiryNotifiedAt] = now
                     }
@@ -192,7 +184,7 @@ object PointsExpireService : BaseService() {
                     templateKey = TPL_POINTS_EXPIRE,
                     title = "积分即将过期提醒",
                     content = "您有 $total 积分将于 $dateText 到期，到期后将自动清零，" +
-                        "可前往「积分商城」兑换口腔检查或精美礼品。",
+                            "可前往「积分商城」兑换口腔检查或精美礼品。",
                     subscribeData = mapOf(
                         "thing1" to "$total 积分即将过期",
                         "time2" to dateText,

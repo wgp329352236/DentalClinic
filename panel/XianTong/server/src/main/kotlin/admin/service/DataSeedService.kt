@@ -6,16 +6,12 @@ import com.dentalclinic.common.config.DBConfig
 import com.dentalclinic.common.config.GiftDeductConfig
 import com.dentalclinic.common.config.GlobalConfig
 import kotlinx.coroutines.flow.toList
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
+import org.jetbrains.exposed.v1.r2dbc.update
 import org.slf4j.LoggerFactory
 import java.time.LocalDateTime
 
@@ -198,8 +194,8 @@ object DataSeedService {
                 }
                 logger.warn(
                     "[DataSeed]: Repaired points rule ${seed.actionType} (id=${row[PointsRules.id]}): " +
-                        "invalid ratio $pointsPerUnit 分/$unitAmount 单位 -> " +
-                        "${seed.pointsPerUnit} 分/${seed.unitAmount} 单位."
+                            "invalid ratio $pointsPerUnit 分/$unitAmount 单位 -> " +
+                            "${seed.pointsPerUnit} 分/${seed.unitAmount} 单位."
                 )
             }
         }
@@ -442,6 +438,7 @@ object DataSeedService {
      */
     private suspend fun seedAppointmentConfigs() {
         data class Cfg(val key: String, val value: String, val desc: String)
+
         val seeds = listOf(
             Cfg(
                 key = "appointment.cancel_deadline_minutes",
@@ -490,6 +487,7 @@ object DataSeedService {
      */
     private suspend fun seedReferralActivityConfigs() {
         data class Cfg(val key: String, val value: String, val type: String, val desc: String)
+
         val seeds = listOf(
             Cfg(
                 key = "referral.double_bonus_enabled",
@@ -559,6 +557,7 @@ object DataSeedService {
             val minValue: Int? = 0,
             val maxValue: Int? = null
         )
+
         val seeds = listOf(
             Cfg(
                 key = GiftDeductConfig.KEY_MAX_RATIO_PERCENT,
@@ -591,8 +590,8 @@ object DataSeedService {
                 .singleOrNull()
             if (existing != null) {
                 val metadataChanged = existing[AdminSystemConfigs.description] != seed.desc ||
-                    existing[AdminSystemConfigs.minValue] != seed.minValue ||
-                    existing[AdminSystemConfigs.maxValue] != seed.maxValue
+                        existing[AdminSystemConfigs.minValue] != seed.minValue ||
+                        existing[AdminSystemConfigs.maxValue] != seed.maxValue
                 if (metadataChanged) {
                     AdminSystemConfigs.update({ AdminSystemConfigs.configKey eq seed.key }) {
                         it[description] = seed.desc
@@ -803,8 +802,8 @@ object DataSeedService {
                 it[MpActivities.summary] = summary
                 it[MpActivities.content] =
                     "活动时间：${start.toLocalDate()} 至 ${end.toLocalDate()}\n\n" +
-                        "演示数据：请在「内容管理 → 活动管理」中替换为真实活动规则。\n\n" +
-                        "本活动需提前预约，具体以门店实际安排为准。"
+                            "演示数据：请在「内容管理 → 活动管理」中替换为真实活动规则。\n\n" +
+                            "本活动需提前预约，具体以门店实际安排为准。"
                 it[MpActivities.sortOrder] = sortOrder
                 it[MpActivities.status] = 1
                 it[MpActivities.startAt] = start
@@ -875,7 +874,7 @@ object DataSeedService {
             val linked = AdminUserRoles.selectAll()
                 .where {
                     (AdminUserRoles.userId eq adminUserId) and
-                    (AdminUserRoles.roleId eq roleId)
+                            (AdminUserRoles.roleId eq roleId)
                 }
                 .toList()
             if (linked.isEmpty()) {
@@ -1055,7 +1054,16 @@ object DataSeedService {
             icon = "lucide:layout-dashboard",
             sortOrder = 1
         )
-        ensureMenu(dashboardDirId, "数据看板", "menu", "/dashboard/analytics", "/dashboard/analytics/index", "dashboard:view", "lucide:chart-line", 1)
+        ensureMenu(
+            dashboardDirId,
+            "数据看板",
+            "menu",
+            "/dashboard/analytics",
+            "/dashboard/analytics/index",
+            "dashboard:view",
+            "lucide:chart-line",
+            1
+        )
 
         // 诊所运营（门诊/科室/医生/排班/预约）——核心业务
         val clinicOpsDirId = ensureMenu(
@@ -1068,12 +1076,66 @@ object DataSeedService {
             icon = "lucide:hospital",
             sortOrder = 10
         )
-        ensureMenu(clinicOpsDirId, "门诊管理", "menu", "/clinic-ops/clinic", "/clinic/index", "clinic:list", "lucide:building-2", 1)
-        ensureMenu(clinicOpsDirId, "科室管理", "menu", "/clinic-ops/department", "/department/index", "department:list", "lucide:layout-grid", 2)
-        ensureMenu(clinicOpsDirId, "医生管理", "menu", "/clinic-ops/doctor", "/doctor/index", "doctor:list", "lucide:stethoscope", 3)
-        ensureMenu(clinicOpsDirId, "排班管理", "menu", "/clinic-ops/schedule", "/schedule/index", "doctor:list", "lucide:calendar-clock", 4)
-        ensureMenu(clinicOpsDirId, "预约管理", "menu", "/clinic-ops/appointment", "/appointment/index", "appointment:list", "lucide:calendar-check", 5)
-        ensureMenu(clinicOpsDirId, "预约看板", "menu", "/clinic-ops/appointment-board", "/appointment/board", "appointment:list", "lucide:calendar-range", 6)
+        ensureMenu(
+            clinicOpsDirId,
+            "门诊管理",
+            "menu",
+            "/clinic-ops/clinic",
+            "/clinic/index",
+            "clinic:list",
+            "lucide:building-2",
+            1
+        )
+        ensureMenu(
+            clinicOpsDirId,
+            "科室管理",
+            "menu",
+            "/clinic-ops/department",
+            "/department/index",
+            "department:list",
+            "lucide:layout-grid",
+            2
+        )
+        ensureMenu(
+            clinicOpsDirId,
+            "医生管理",
+            "menu",
+            "/clinic-ops/doctor",
+            "/doctor/index",
+            "doctor:list",
+            "lucide:stethoscope",
+            3
+        )
+        ensureMenu(
+            clinicOpsDirId,
+            "排班管理",
+            "menu",
+            "/clinic-ops/schedule",
+            "/schedule/index",
+            "doctor:list",
+            "lucide:calendar-clock",
+            4
+        )
+        ensureMenu(
+            clinicOpsDirId,
+            "预约管理",
+            "menu",
+            "/clinic-ops/appointment",
+            "/appointment/index",
+            "appointment:list",
+            "lucide:calendar-check",
+            5
+        )
+        ensureMenu(
+            clinicOpsDirId,
+            "预约看板",
+            "menu",
+            "/clinic-ops/appointment-board",
+            "/appointment/board",
+            "appointment:list",
+            "lucide:calendar-range",
+            6
+        )
 
         // 客户运营（客户/积分规则/积分记录）——核心业务
         val customerOpsDirId = ensureMenu(
@@ -1086,15 +1148,96 @@ object DataSeedService {
             icon = "lucide:users",
             sortOrder = 30
         )
-        ensureMenu(customerOpsDirId, "客户管理", "menu", "/customer-ops/customer", "/customer/index", "customer:list", "lucide:contact", 1)
-        ensureMenu(customerOpsDirId, "客户标签", "menu", "/customer-ops/customer-tags", "/customer/tags", "customer_tag:list", "lucide:tags", 2)
-        ensureMenu(customerOpsDirId, "积分规则", "menu", "/customer-ops/points-rules", "/points/rules", "points:view", "lucide:award", 3)
-        ensureMenu(customerOpsDirId, "积分记录", "menu", "/customer-ops/points-records", "/points/records", "points:view", "lucide:coins", 4)
-        ensureMenu(customerOpsDirId, "消费管理", "menu", "/customer-ops/consumption", "/consumption/index", "consumption:list", "lucide:receipt", 5)
-        ensureMenu(customerOpsDirId, "充值档位", "menu", "/customer-ops/recharge-tier", "/member/tier", "recharge_tier:list", "lucide:layers", 6)
-        ensureMenu(customerOpsDirId, "会员等级", "menu", "/customer-ops/member-level", "/member/level", "member_level:list", "lucide:crown", 7)
-        ensureMenu(customerOpsDirId, "充值流水", "menu", "/customer-ops/recharge-records", "/recharge/records", "recharge:list", "lucide:credit-card", 8)
-        ensureMenu(customerOpsDirId, "积分商城", "menu", "/customer-ops/points-mall", "/points/mall/index", "points:view", "lucide:shopping-bag", 9)
+        ensureMenu(
+            customerOpsDirId,
+            "客户管理",
+            "menu",
+            "/customer-ops/customer",
+            "/customer/index",
+            "customer:list",
+            "lucide:contact",
+            1
+        )
+        ensureMenu(
+            customerOpsDirId,
+            "客户标签",
+            "menu",
+            "/customer-ops/customer-tags",
+            "/customer/tags",
+            "customer_tag:list",
+            "lucide:tags",
+            2
+        )
+        ensureMenu(
+            customerOpsDirId,
+            "积分规则",
+            "menu",
+            "/customer-ops/points-rules",
+            "/points/rules",
+            "points:view",
+            "lucide:award",
+            3
+        )
+        ensureMenu(
+            customerOpsDirId,
+            "积分记录",
+            "menu",
+            "/customer-ops/points-records",
+            "/points/records",
+            "points:view",
+            "lucide:coins",
+            4
+        )
+        ensureMenu(
+            customerOpsDirId,
+            "消费管理",
+            "menu",
+            "/customer-ops/consumption",
+            "/consumption/index",
+            "consumption:list",
+            "lucide:receipt",
+            5
+        )
+        ensureMenu(
+            customerOpsDirId,
+            "充值档位",
+            "menu",
+            "/customer-ops/recharge-tier",
+            "/member/tier",
+            "recharge_tier:list",
+            "lucide:layers",
+            6
+        )
+        ensureMenu(
+            customerOpsDirId,
+            "会员等级",
+            "menu",
+            "/customer-ops/member-level",
+            "/member/level",
+            "member_level:list",
+            "lucide:crown",
+            7
+        )
+        ensureMenu(
+            customerOpsDirId,
+            "充值流水",
+            "menu",
+            "/customer-ops/recharge-records",
+            "/recharge/records",
+            "recharge:list",
+            "lucide:credit-card",
+            8
+        )
+        ensureMenu(
+            customerOpsDirId,
+            "积分商城",
+            "menu",
+            "/customer-ops/points-mall",
+            "/points/mall/index",
+            "points:view",
+            "lucide:shopping-bag",
+            9
+        )
 
         // 优惠券管理
         val couponDirId = ensureMenu(
@@ -1107,10 +1250,37 @@ object DataSeedService {
             icon = "lucide:ticket",
             sortOrder = 60
         )
-        ensureMenu(couponDirId, "优惠券模板", "menu", "/coupon/index", "/coupon/index", "coupon:view", "lucide:ticket", 1)
+        ensureMenu(
+            couponDirId,
+            "优惠券模板",
+            "menu",
+            "/coupon/index",
+            "/coupon/index",
+            "coupon:view",
+            "lucide:ticket",
+            1
+        )
         ensureMenu(couponDirId, "发放记录", "menu", "/coupon/record", "/coupon/record", "coupon:view", "lucide:list", 2)
-        ensureMenu(couponDirId, "发券规则", "menu", "/coupon/issue-rule", "/coupon/issue-rule", "coupon:view", "lucide:settings-2", 3)
-        ensureMenu(couponDirId, "优惠券统计", "menu", "/coupon/statistics", "/coupon/statistics", "coupon:view", "lucide:bar-chart-3", 4)
+        ensureMenu(
+            couponDirId,
+            "发券规则",
+            "menu",
+            "/coupon/issue-rule",
+            "/coupon/issue-rule",
+            "coupon:view",
+            "lucide:settings-2",
+            3
+        )
+        ensureMenu(
+            couponDirId,
+            "优惠券统计",
+            "menu",
+            "/coupon/statistics",
+            "/coupon/statistics",
+            "coupon:view",
+            "lucide:bar-chart-3",
+            4
+        )
 
         // 推荐活动
         val referralDirId = ensureMenu(
@@ -1123,8 +1293,26 @@ object DataSeedService {
             icon = "lucide:share-2",
             sortOrder = 70
         )
-        ensureMenu(referralDirId, "推荐关系", "menu", "/referral/index", "/referral/index", "referral:view", "lucide:network", 1)
-        ensureMenu(referralDirId, "奖励记录", "menu", "/referral/reward", "/referral/reward", "referral:view", "lucide:gift", 2)
+        ensureMenu(
+            referralDirId,
+            "推荐关系",
+            "menu",
+            "/referral/index",
+            "/referral/index",
+            "referral:view",
+            "lucide:network",
+            1
+        )
+        ensureMenu(
+            referralDirId,
+            "奖励记录",
+            "menu",
+            "/referral/reward",
+            "/referral/reward",
+            "referral:view",
+            "lucide:gift",
+            2
+        )
 
         // 内容管理（小程序首页轮播图与公告，需求 4.11）
         val contentDirId = ensureMenu(
@@ -1137,9 +1325,36 @@ object DataSeedService {
             icon = "lucide:image",
             sortOrder = 75
         )
-        ensureMenu(contentDirId, "活动管理", "menu", "/content/activity", "/content/activity/index", "content:view", "lucide:calendar-heart", 1)
-        ensureMenu(contentDirId, "轮播图管理", "menu", "/content/banner", "/content/banner/index", "content:view", "lucide:images", 2)
-        ensureMenu(contentDirId, "公告管理", "menu", "/content/notice", "/content/notice/index", "content:view", "lucide:megaphone", 3)
+        ensureMenu(
+            contentDirId,
+            "活动管理",
+            "menu",
+            "/content/activity",
+            "/content/activity/index",
+            "content:view",
+            "lucide:calendar-heart",
+            1
+        )
+        ensureMenu(
+            contentDirId,
+            "轮播图管理",
+            "menu",
+            "/content/banner",
+            "/content/banner/index",
+            "content:view",
+            "lucide:images",
+            2
+        )
+        ensureMenu(
+            contentDirId,
+            "公告管理",
+            "menu",
+            "/content/notice",
+            "/content/notice/index",
+            "content:view",
+            "lucide:megaphone",
+            3
+        )
 
         // 通知管理（复用 config 权限；后端端点在 ConfigRoutes 的 /notifications*）
         val notificationDirId = ensureMenu(
@@ -1152,9 +1367,36 @@ object DataSeedService {
             icon = "lucide:bell",
             sortOrder = 80
         )
-        ensureMenu(notificationDirId, "通知规则", "menu", "/notification/rules", "/notification/rules/index", "config:view", "lucide:bell-ring", 1)
-        ensureMenu(notificationDirId, "通知历史", "menu", "/notification/history", "/notification/history/index", "config:view", "lucide:history", 2)
-        ensureMenu(notificationDirId, "消息模板", "menu", "/notification/template", "/notification/template/index", "message_template:list", "lucide:file-text", 3)
+        ensureMenu(
+            notificationDirId,
+            "通知规则",
+            "menu",
+            "/notification/rules",
+            "/notification/rules/index",
+            "config:view",
+            "lucide:bell-ring",
+            1
+        )
+        ensureMenu(
+            notificationDirId,
+            "通知历史",
+            "menu",
+            "/notification/history",
+            "/notification/history/index",
+            "config:view",
+            "lucide:history",
+            2
+        )
+        ensureMenu(
+            notificationDirId,
+            "消息模板",
+            "menu",
+            "/notification/template",
+            "/notification/template/index",
+            "message_template:list",
+            "lucide:file-text",
+            3
+        )
 
         // 系统管理
         val systemDirId = ensureMenu(
@@ -1167,11 +1409,47 @@ object DataSeedService {
             icon = "lucide:settings",
             sortOrder = 90
         )
-        ensureMenu(systemDirId, "用户管理", "menu", "/system/user", "/system/user/index", "user:list", "lucide:users", 1)
-        ensureMenu(systemDirId, "角色管理", "menu", "/system/role", "/system/role/index", "role:list", "lucide:shield", 2)
+        ensureMenu(
+            systemDirId,
+            "用户管理",
+            "menu",
+            "/system/user",
+            "/system/user/index",
+            "user:list",
+            "lucide:users",
+            1
+        )
+        ensureMenu(
+            systemDirId,
+            "角色管理",
+            "menu",
+            "/system/role",
+            "/system/role/index",
+            "role:list",
+            "lucide:shield",
+            2
+        )
         ensureMenu(systemDirId, "菜单管理", "menu", "/system/menu", "/system/menu/index", "menu:list", "lucide:menu", 3)
-        ensureMenu(systemDirId, "系统配置", "menu", "/system/config", "/system/config/index", "config:view", "lucide:cog", 4)
-        ensureMenu(systemDirId, "审计日志", "menu", "/system/audit", "/system/audit/index", "audit:view", "lucide:scroll-text", 5)
+        ensureMenu(
+            systemDirId,
+            "系统配置",
+            "menu",
+            "/system/config",
+            "/system/config/index",
+            "config:view",
+            "lucide:cog",
+            4
+        )
+        ensureMenu(
+            systemDirId,
+            "审计日志",
+            "menu",
+            "/system/audit",
+            "/system/audit/index",
+            "audit:view",
+            "lucide:scroll-text",
+            5
+        )
 
         // 关联到 super_admin 角色
         linkMenusToSuperAdmin()
@@ -1222,16 +1500,47 @@ object DataSeedService {
         }
         val roleId = superAdminRole[AdminRoles.id]
         val menuPaths = listOf(
-            "/dashboard", "/dashboard/analytics",
-            "/clinic-ops", "/clinic-ops/clinic", "/clinic-ops/department", "/clinic-ops/doctor", "/clinic-ops/schedule", "/clinic-ops/appointment", "/clinic-ops/appointment-board",
-            "/customer-ops", "/customer-ops/customer", "/customer-ops/customer-tags", "/customer-ops/points-rules", "/customer-ops/points-records",
-            "/customer-ops/consumption", "/customer-ops/recharge-tier", "/customer-ops/member-level", "/customer-ops/recharge-records",
+            "/dashboard",
+            "/dashboard/analytics",
+            "/clinic-ops",
+            "/clinic-ops/clinic",
+            "/clinic-ops/department",
+            "/clinic-ops/doctor",
+            "/clinic-ops/schedule",
+            "/clinic-ops/appointment",
+            "/clinic-ops/appointment-board",
+            "/customer-ops",
+            "/customer-ops/customer",
+            "/customer-ops/customer-tags",
+            "/customer-ops/points-rules",
+            "/customer-ops/points-records",
+            "/customer-ops/consumption",
+            "/customer-ops/recharge-tier",
+            "/customer-ops/member-level",
+            "/customer-ops/recharge-records",
             "/customer-ops/points-mall",
-            "/coupon", "/coupon/index", "/coupon/record", "/coupon/issue-rule", "/coupon/statistics",
-            "/referral", "/referral/index", "/referral/reward",
-            "/content", "/content/activity", "/content/banner", "/content/notice",
-            "/notification", "/notification/rules", "/notification/history", "/notification/template",
-            "/system", "/system/user", "/system/role", "/system/menu", "/system/config", "/system/audit"
+            "/coupon",
+            "/coupon/index",
+            "/coupon/record",
+            "/coupon/issue-rule",
+            "/coupon/statistics",
+            "/referral",
+            "/referral/index",
+            "/referral/reward",
+            "/content",
+            "/content/activity",
+            "/content/banner",
+            "/content/notice",
+            "/notification",
+            "/notification/rules",
+            "/notification/history",
+            "/notification/template",
+            "/system",
+            "/system/user",
+            "/system/role",
+            "/system/menu",
+            "/system/config",
+            "/system/audit"
         )
         for (path in menuPaths) {
             val menu = AdminMenus.selectAll()
@@ -1242,7 +1551,7 @@ object DataSeedService {
             val linked = AdminRoleMenus.selectAll()
                 .where {
                     (AdminRoleMenus.roleId eq roleId) and
-                    (AdminRoleMenus.menuId eq menuId)
+                            (AdminRoleMenus.menuId eq menuId)
                 }
                 .toList()
             if (linked.isEmpty()) {

@@ -113,6 +113,7 @@ fun Route.referralRoutes(referralService: AdminReferralService) {
                         is GrantReferralRewardResult.Success -> {
                             call.ok(mapOf("rewardId" to result.rewardId), "发放成功")
                         }
+
                         is GrantReferralRewardResult.Error -> {
                             throw ValidationException(result.message)
                         }

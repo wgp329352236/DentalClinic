@@ -80,7 +80,7 @@ class CheckinCodeService {
             if (configured.length < 16) {
                 logger.warn(
                     "[CheckinCode]: checkin.signingSecret 长度不足 16 位，强度偏弱，" +
-                        "生产环境请配置至少 32 位的随机密钥"
+                            "生产环境请配置至少 32 位的随机密钥"
                 )
             }
             return configured.toByteArray(Charsets.UTF_8)
@@ -91,7 +91,7 @@ class CheckinCodeService {
         SecureRandom().nextBytes(random)
         logger.warn(
             "[CheckinCode]: 未配置 checkin.signingSecret（或环境变量 CHECKIN_SIGNING_SECRET），" +
-                "已生成一次性随机密钥，重启后所有已打印签到码失效。仅限本地开发，上线前必须配置稳定密钥"
+                    "已生成一次性随机密钥，重启后所有已打印签到码失效。仅限本地开发，上线前必须配置稳定密钥"
         )
         return random
     }

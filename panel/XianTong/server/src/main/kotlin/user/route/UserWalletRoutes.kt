@@ -24,52 +24,52 @@ fun Application.userWalletRoutes() {
     routing {
         route("/api/v1/wallet") {
             userAuthenticated {
-            /**
-             * Get wallet details including balance and recent recharge records.
-             * GET /api/v1/wallet/details
-             * Header: Authorization: Bearer <access_token>
-             */
-            get("/details") {
-                val userId = call.userId()
+                /**
+                 * Get wallet details including balance and recent recharge records.
+                 * GET /api/v1/wallet/details
+                 * Header: Authorization: Bearer <access_token>
+                 */
+                get("/details") {
+                    val userId = call.userId()
 
-                val walletData = suspendTransaction(DBConfig.database) {
-                    // Get wallet info
-                    val walletRow = UserWallets.selectAll()
-                        .where { UserWallets.userId eq userId }
-                        .toList()
-                        .singleOrNull()
+                    val walletData = suspendTransaction(DBConfig.database) {
+                        // Get wallet info
+                        val walletRow = UserWallets.selectAll()
+                            .where { UserWallets.userId eq userId }
+                            .toList()
+                            .singleOrNull()
 
-                    // Get recent recharge records (last 10)
-                    val rechargeRows = RechargeRecords.selectAll()
-                        .where { RechargeRecords.userId eq userId }
-                        .orderBy(RechargeRecords.createdAt, SortOrder.DESC)
-                        .limit(10)
-                        .toList()
+                        // Get recent recharge records (last 10)
+                        val rechargeRows = RechargeRecords.selectAll()
+                            .where { RechargeRecords.userId eq userId }
+                            .orderBy(RechargeRecords.createdAt, SortOrder.DESC)
+                            .limit(10)
+                            .toList()
 
-                    val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+                        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
-                    WalletDetailsDto(
-                        balance = walletRow?.get(UserWallets.balance)?.toDouble() ?: 0.0,
-                        bonusBalance = walletRow?.get(UserWallets.bonusBalance)?.toDouble() ?: 0.0,
-                        totalBalance = (walletRow?.get(UserWallets.balance) ?: 0.0.toBigDecimal())
-                            .add(walletRow?.get(UserWallets.bonusBalance) ?: 0.0.toBigDecimal())
-                            .toDouble(),
-                        version = walletRow?.get(UserWallets.version) ?: 0,
-                        rechargeHistory = rechargeRows.map { row ->
-                            RechargeRecordDto(
-                                id = row[RechargeRecords.id],
-                                amount = row[RechargeRecords.amount].toDouble(),
-                                bonusAmount = row[RechargeRecords.bonusAmount].toDouble(),
-                                status = row[RechargeRecords.status],
-                                paidAt = row[RechargeRecords.paidAt]?.format(formatter),
-                                createdAt = row[RechargeRecords.createdAt].format(formatter)
-                            )
-                        }
-                    )
+                        WalletDetailsDto(
+                            balance = walletRow?.get(UserWallets.balance)?.toDouble() ?: 0.0,
+                            bonusBalance = walletRow?.get(UserWallets.bonusBalance)?.toDouble() ?: 0.0,
+                            totalBalance = (walletRow?.get(UserWallets.balance) ?: 0.0.toBigDecimal())
+                                .add(walletRow?.get(UserWallets.bonusBalance) ?: 0.0.toBigDecimal())
+                                .toDouble(),
+                            version = walletRow?.get(UserWallets.version) ?: 0,
+                            rechargeHistory = rechargeRows.map { row ->
+                                RechargeRecordDto(
+                                    id = row[RechargeRecords.id],
+                                    amount = row[RechargeRecords.amount].toDouble(),
+                                    bonusAmount = row[RechargeRecords.bonusAmount].toDouble(),
+                                    status = row[RechargeRecords.status],
+                                    paidAt = row[RechargeRecords.paidAt]?.format(formatter),
+                                    createdAt = row[RechargeRecords.createdAt].format(formatter)
+                                )
+                            }
+                        )
+                    }
+
+                    call.respond(ApiResponse(code = 0, message = "success", data = walletData))
                 }
-
-                call.respond(ApiResponse(code = 0, message = "success", data = walletData))
-            }
             }
         }
     }

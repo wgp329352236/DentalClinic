@@ -14,11 +14,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.slf4j.LoggerFactory
@@ -100,7 +96,7 @@ object NotificationRuleEngine : BaseService() {
     /**
      * 评估并执行单个规则。
      */
-    private suspend fun evaluateAndExecuteRule(rule: org.jetbrains.exposed.v1.core.ResultRow) {
+    private suspend fun evaluateAndExecuteRule(rule: ResultRow) {
         val ruleId = rule[AdminNotificationRules.id]
         val ruleName = rule[AdminNotificationRules.ruleName]
         val conditionType = rule[AdminNotificationRules.conditionType]
@@ -118,9 +114,9 @@ object NotificationRuleEngine : BaseService() {
             val alreadySent = AdminNotificationHistories.selectAll()
                 .where {
                     (AdminNotificationHistories.ruleId eq ruleId) and
-                        (AdminNotificationHistories.deliveryStatus eq "success") and
-                        (AdminNotificationHistories.triggeredAt greaterEq dayStart) and
-                        (AdminNotificationHistories.triggeredAt less dayStart.plusDays(1))
+                            (AdminNotificationHistories.deliveryStatus eq "success") and
+                            (AdminNotificationHistories.triggeredAt greaterEq dayStart) and
+                            (AdminNotificationHistories.triggeredAt less dayStart.plusDays(1))
                 }
                 .count() > 0
             if (alreadySent) {
@@ -155,8 +151,8 @@ object NotificationRuleEngine : BaseService() {
                 val count = Appointments.selectAll()
                     .where {
                         (Appointments.appointmentDate eq today) and
-                            (Appointments.status neq "cancelled") and
-                            (Appointments.status neq "no_show")
+                                (Appointments.status neq "cancelled") and
+                                (Appointments.status neq "no_show")
                     }
                     .count()
                 ConditionEvaluation(
@@ -166,14 +162,15 @@ object NotificationRuleEngine : BaseService() {
                     statisticDate = today
                 )
             }
+
             "consumption_amount" -> {
                 val dayStart = today.atStartOfDay()
                 val total = ConsumptionRecords.selectAll()
                     .where {
                         (ConsumptionRecords.status eq "success") and
-                            (ConsumptionRecords.paymentStatus eq "success") and
-                            (ConsumptionRecords.createdAt greaterEq dayStart) and
-                            (ConsumptionRecords.createdAt less dayStart.plusDays(1))
+                                (ConsumptionRecords.paymentStatus eq "success") and
+                                (ConsumptionRecords.createdAt greaterEq dayStart) and
+                                (ConsumptionRecords.createdAt less dayStart.plusDays(1))
                     }
                     .toList()
                     .fold(BigDecimal.ZERO) { sum, row ->
@@ -186,6 +183,7 @@ object NotificationRuleEngine : BaseService() {
                     statisticDate = today
                 )
             }
+
             else -> null
         }
     }
@@ -207,8 +205,8 @@ object NotificationRuleEngine : BaseService() {
         val actual = evaluation.actualValue.stripTrailingZeros().toPlainString()
         val thresholdText = BigDecimal(threshold).stripTrailingZeros().toPlainString()
         return "【通知规则触发】规则名称: $ruleName, " +
-            "$conditionLabel: $actual${evaluation.unit}, 阈值: $thresholdText${evaluation.unit}, " +
-            "统计日期: ${evaluation.statisticDate}, 触发时间: ${LocalDateTime.now()}"
+                "$conditionLabel: $actual${evaluation.unit}, 阈值: $thresholdText${evaluation.unit}, " +
+                "统计日期: ${evaluation.statisticDate}, 触发时间: ${LocalDateTime.now()}"
     }
 
     /**

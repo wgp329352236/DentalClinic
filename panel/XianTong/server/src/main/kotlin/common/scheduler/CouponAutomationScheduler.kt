@@ -47,8 +47,8 @@ object BirthdayCouponService : BaseService() {
             CouponIssueRules.selectAll()
                 .where {
                     (CouponIssueRules.scene eq CouponIssueRuleService.Scene.BIRTHDAY_ANNUAL) and
-                        (CouponIssueRules.enabled eq 1) and
-                        (CouponIssueRules.triggerType eq CouponIssueRuleService.Trigger.SCHEDULE)
+                            (CouponIssueRules.enabled eq 1) and
+                            (CouponIssueRules.triggerType eq CouponIssueRuleService.Trigger.SCHEDULE)
                 }
                 .toList()
                 .firstOrNull()
@@ -120,8 +120,8 @@ object CustomerWinbackCouponService : BaseService() {
             CouponIssueRules.selectAll()
                 .where {
                     (CouponIssueRules.scene eq CouponIssueRuleService.Scene.INACTIVE_WINBACK) and
-                        (CouponIssueRules.enabled eq 1) and
-                        (CouponIssueRules.triggerType eq CouponIssueRuleService.Trigger.SCHEDULE)
+                            (CouponIssueRules.enabled eq 1) and
+                            (CouponIssueRules.triggerType eq CouponIssueRuleService.Trigger.SCHEDULE)
                 }
                 .toList()
                 .firstOrNull()

@@ -23,7 +23,7 @@ open class BaseService {
     /**
      * Add points to a user: read current balance, insert record, update/create summary.
      * Shared across all services that need to adjust user points.
-     * 
+     *
      * NOTE: This is a plain suspend function that operates within the caller's transaction.
      * Callers should ensure they are within a transaction context (dbQuery block).
      *

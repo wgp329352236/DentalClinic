@@ -1,21 +1,12 @@
 package com.dentalclinic.user.service
 
-import com.dentalclinic.admin.entity.Clinics
-import com.dentalclinic.admin.entity.CustomerClinicRelations
-import com.dentalclinic.admin.entity.PointsRules
-import com.dentalclinic.admin.entity.RechargeRecords
-import com.dentalclinic.admin.entity.UserWallets
-import com.dentalclinic.admin.entity.Users
+import com.dentalclinic.admin.entity.*
 import com.dentalclinic.admin.service.CustomerClinicRelationService
 import com.dentalclinic.admin.util.ConflictException
 import com.dentalclinic.common.BaseService
-import com.dentalclinic.common.scheduler.ScheduledNotifier
 import com.dentalclinic.common.RechargeTierService
-import com.dentalclinic.common.wx.JsapiPayParams
-import com.dentalclinic.common.wx.WechatConfig
-import com.dentalclinic.common.wx.WechatPayClient
-import com.dentalclinic.common.wx.WechatPayException
-import com.dentalclinic.common.wx.WxPayNotification
+import com.dentalclinic.common.scheduler.ScheduledNotifier
+import com.dentalclinic.common.wx.*
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -164,7 +155,7 @@ class RechargeService(
                 if (record == null) {
                     logger.error(
                         "[Recharge]: 支付回调找不到订单 out_trade_no=${notification.outTradeNo}, " +
-                            "transaction_id=${notification.transactionId}"
+                                "transaction_id=${notification.transactionId}"
                     )
                     return@dbQuery false
                 }
@@ -176,7 +167,7 @@ class RechargeService(
                     // 金额不符是最高风险信号：不入账、不 ACK，人工介入前微信会持续重试
                     logger.error(
                         "[Recharge]: 支付回调金额不符 out_trade_no=${notification.outTradeNo} " +
-                            "期望=${expectedFen}分 回调=${notification.totalFen}分"
+                                "期望=${expectedFen}分 回调=${notification.totalFen}分"
                     )
                     return@dbQuery false
                 }
@@ -187,6 +178,7 @@ class RechargeService(
                         logger.info("[Recharge]: 订单 ${notification.outTradeNo} 已入账，忽略重复回调")
                         true
                     }
+
                     "pending" -> {
                         if (notification.tradeState == "SUCCESS") {
                             creditIfPending(
@@ -200,22 +192,23 @@ class RechargeService(
                             )
                             logger.info(
                                 "[Recharge]: 回调入账成功 out_trade_no=${notification.outTradeNo} " +
-                                    "amount=${record[RechargeRecords.amount]}"
+                                        "amount=${record[RechargeRecords.amount]}"
                             )
                         } else {
                             // NOTPAY/CLOSED/PAYERROR 等非成功状态：ACK 但不入账，等成功状态的通知
                             logger.info(
                                 "[Recharge]: 订单 ${notification.outTradeNo} 回调状态 " +
-                                    "${notification.tradeState}，暂不入账"
+                                        "${notification.tradeState}，暂不入账"
                             )
                         }
                         true
                     }
+
                     else -> {
                         // failed/refunded 订单收到回调：ACK 但不做任何资金操作
                         logger.warn(
                             "[Recharge]: 订单 ${notification.outTradeNo} 状态为 " +
-                                "${record[RechargeRecords.status]}，忽略回调（${notification.tradeState}）"
+                                    "${record[RechargeRecords.status]}，忽略回调（${notification.tradeState}）"
                         )
                         true
                     }
@@ -277,7 +270,7 @@ class RechargeService(
                         "CLOSED", "REVOKED", "PAYERROR" -> dbQuery {
                             RechargeRecords.update({
                                 (RechargeRecords.id eq recordId) and
-                                    (RechargeRecords.status eq "pending")
+                                        (RechargeRecords.status eq "pending")
                             }) {
                                 it[RechargeRecords.status] = "failed"
                             }
@@ -438,7 +431,7 @@ class RechargeService(
 
         // 充值积分（需求 3.4.1）
         awardRechargePoints(userId, amount, recordId)
-        
+
         // P1-6: 充值成功通知（微信订阅消息优先，降级站内信）
         val totalAmount = amount.add(bonusAmount)
         val balanceNow = change.balanceAfter.add(change.bonusAfter)
@@ -447,8 +440,8 @@ class RechargeService(
             templateKey = "recharge_success",
             title = "充值成功",
             content = "您充值 ${amount} 元已到账" +
-                (if (bonusAmount > BigDecimal.ZERO) "，赠送 ${bonusAmount} 元" else "") +
-                "，当前余额 ${balanceNow} 元。",
+                    (if (bonusAmount > BigDecimal.ZERO) "，赠送 ${bonusAmount} 元" else "") +
+                    "，当前余额 ${balanceNow} 元。",
             subscribeData = mapOf(
                 "amount1" to amount.toPlainString(),
                 "thing2" to if (bonusAmount > BigDecimal.ZERO) "含赠送 ${bonusAmount}" else "无赠送",
@@ -458,7 +451,7 @@ class RechargeService(
             msgType = "system",
             relatedId = recordId
         )
-        
+
         return true
     }
 

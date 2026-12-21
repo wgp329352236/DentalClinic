@@ -43,7 +43,7 @@ object AutoNoShowService {
             val rows = Appointments.selectAll()
                 .where {
                     (Appointments.appointmentDate less today) and
-                        (Appointments.status inList ACTIVE_STATUSES)
+                            (Appointments.status inList ACTIVE_STATUSES)
                 }
                 .toList()
             if (rows.isEmpty()) return@suspendTransaction emptyList()
@@ -68,7 +68,7 @@ object AutoNoShowService {
                     templateKey = "appointment_no_show",
                     title = "预约爽约提醒",
                     content = "您的预约（订单号 ${item.appointmentId}）因未到店已记为爽约。" +
-                        "近 30 天内累计 3 次爽约将暂停在线预约 30 天，如有疑问请联系门店。",
+                            "近 30 天内累计 3 次爽约将暂停在线预约 30 天，如有疑问请联系门店。",
                     subscribeData = emptyMap(),
                     msgType = "system",
                     relatedId = item.appointmentId

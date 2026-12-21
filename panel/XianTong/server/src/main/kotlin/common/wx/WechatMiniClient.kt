@@ -1,20 +1,15 @@
 package com.dentalclinic.common.wx
 
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.engine.cio.CIO
-import io.ktor.client.request.get
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.client.statement.readRawBytes
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
+import io.ktor.client.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -67,8 +62,10 @@ object WechatMiniClient {
     private const val API_BASE = "https://api.weixin.qq.com"
 
     private val tokenMutex = Mutex()
-    @Volatile private var cachedAccessToken: String? = null
-    @Volatile private var tokenExpireAtMillis: Long = 0L
+    @Volatile
+    private var cachedAccessToken: String? = null
+    @Volatile
+    private var tokenExpireAtMillis: Long = 0L
 
     /**
      * 用 wx.login 拿到的 js_code 换取 openid。
@@ -81,7 +78,7 @@ object WechatMiniClient {
         if (!cfg.enabled) throw WechatApiException("微信小程序未配置 appId/appSecret，无法调用 code2session")
 
         val url = "$API_BASE/sns/jscode2session" +
-            "?appid=${cfg.appId}&secret=${cfg.appSecret}&js_code=$code&grant_type=authorization_code"
+                "?appid=${cfg.appId}&secret=${cfg.appSecret}&js_code=$code&grant_type=authorization_code"
 
         val text = try {
             client.get(url).bodyAsText()
@@ -328,7 +325,7 @@ object WechatMiniClient {
     private suspend fun refreshAccessToken(): String {
         val cfg = WechatConfig.miniApp
         val url = "$API_BASE/cgi-bin/token" +
-            "?grant_type=client_credential&appid=${cfg.appId}&secret=${cfg.appSecret}"
+                "?grant_type=client_credential&appid=${cfg.appId}&secret=${cfg.appSecret}"
 
         val text = try {
             client.get(url).bodyAsText()
@@ -346,7 +343,7 @@ object WechatMiniClient {
         // 提前 5 分钟过期，临界点用旧 token 换取的数据不会在处理途中失效
         val marginMillis = 5 * 60_000L
         tokenExpireAtMillis = System.currentTimeMillis() +
-            ((resp.expiresIn ?: 7200L) * 1000L) - marginMillis
+                ((resp.expiresIn ?: 7200L) * 1000L) - marginMillis
         cachedAccessToken = token
         logger.info("[Wechat]: access_token 已刷新，有效期 ${resp.expiresIn}s")
         return token

@@ -1,33 +1,11 @@
 package com.dentalclinic.common
 
-import com.dentalclinic.admin.entity.Appointments
-import com.dentalclinic.admin.entity.ConsumptionRecords
-import com.dentalclinic.admin.entity.CustomerClinicRelations
-import com.dentalclinic.admin.entity.MANUAL_CUSTOMER_OPENID_PREFIX
-import com.dentalclinic.admin.entity.MemberLevels
-import com.dentalclinic.admin.entity.Notifications
-import com.dentalclinic.admin.entity.PointsExchangeOrders
-import com.dentalclinic.admin.entity.PointsRecords
-import com.dentalclinic.admin.entity.RechargeRecords
-import com.dentalclinic.admin.entity.ReferralRelations
-import com.dentalclinic.admin.entity.ReferralRewards
-import com.dentalclinic.admin.entity.UploadedFiles
-import com.dentalclinic.admin.entity.UserCoupons
-import com.dentalclinic.admin.entity.UserMemberLevels
-import com.dentalclinic.admin.entity.UserPointsSummary
-import com.dentalclinic.admin.entity.UserTagRels
-import com.dentalclinic.admin.entity.UserWallets
-import com.dentalclinic.admin.entity.Users
-import com.dentalclinic.admin.entity.WalletTransactions
+import com.dentalclinic.admin.entity.*
 import com.dentalclinic.admin.util.ConflictException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
-import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
@@ -114,9 +92,11 @@ object CustomerIdentityService : BaseService() {
             it[Users.unionid] = unionid ?: holder[Users.unionid]
             it[Users.lastLoginAt] = LocalDateTime.now()
             it[Users.updatedAt] = LocalDateTime.now()
-            if (holder[Users.nickname] == null) nickname?.takeIf { v -> v.isNotBlank() }?.let { v -> it[Users.nickname] = v }
+            if (holder[Users.nickname] == null) nickname?.takeIf { v -> v.isNotBlank() }
+                ?.let { v -> it[Users.nickname] = v }
             if (holder[Users.avatar] == null) avatar?.takeIf { v -> v.isNotBlank() }?.let { v -> it[Users.avatar] = v }
-            if (holder[Users.gender] == null) gender?.takeIf { g -> g == 1 || g == 2 }?.let { v -> it[Users.gender] = v }
+            if (holder[Users.gender] == null) gender?.takeIf { g -> g == 1 || g == 2 }
+                ?.let { v -> it[Users.gender] = v }
         }
         return holderId
     }
@@ -151,18 +131,18 @@ object CustomerIdentityService : BaseService() {
     /** 当前是否有业务痕迹（预约/消费/充值/资金流水/积分/兑换/券/会员等级/门店关系/标签/推荐）。 */
     private suspend fun hasBusinessRecord(userId: Long): Boolean =
         CustomerClinicRelations.selectAll().where { CustomerClinicRelations.userId eq userId }.count() > 0 ||
-            WalletTransactions.selectAll().where { WalletTransactions.userId eq userId }.count() > 0 ||
-            RechargeRecords.selectAll().where { RechargeRecords.userId eq userId }.count() > 0 ||
-            UserMemberLevels.selectAll().where { UserMemberLevels.userId eq userId }.count() > 0 ||
-            UserTagRels.selectAll().where { UserTagRels.userId eq userId }.count() > 0 ||
-            ConsumptionRecords.selectAll().where { ConsumptionRecords.userId eq userId }.count() > 0 ||
-            Appointments.selectAll().where { Appointments.userId eq userId }.count() > 0 ||
-            PointsRecords.selectAll().where { PointsRecords.userId eq userId }.count() > 0 ||
-            PointsExchangeOrders.selectAll().where { PointsExchangeOrders.userId eq userId }.count() > 0 ||
-            UserCoupons.selectAll().where { UserCoupons.userId eq userId }.count() > 0 ||
-            ReferralRelations.selectAll().where {
-                (ReferralRelations.refereeId eq userId) or (ReferralRelations.referrerId eq userId)
-            }.count() > 0
+                WalletTransactions.selectAll().where { WalletTransactions.userId eq userId }.count() > 0 ||
+                RechargeRecords.selectAll().where { RechargeRecords.userId eq userId }.count() > 0 ||
+                UserMemberLevels.selectAll().where { UserMemberLevels.userId eq userId }.count() > 0 ||
+                UserTagRels.selectAll().where { UserTagRels.userId eq userId }.count() > 0 ||
+                ConsumptionRecords.selectAll().where { ConsumptionRecords.userId eq userId }.count() > 0 ||
+                Appointments.selectAll().where { Appointments.userId eq userId }.count() > 0 ||
+                PointsRecords.selectAll().where { PointsRecords.userId eq userId }.count() > 0 ||
+                PointsExchangeOrders.selectAll().where { PointsExchangeOrders.userId eq userId }.count() > 0 ||
+                UserCoupons.selectAll().where { UserCoupons.userId eq userId }.count() > 0 ||
+                ReferralRelations.selectAll().where {
+                    (ReferralRelations.refereeId eq userId) or (ReferralRelations.referrerId eq userId)
+                }.count() > 0
 
     /**
      * 物理删除空档案：钱包、积分汇总、站内消息、上传文件一并清理，最后删 users 行。
@@ -230,7 +210,9 @@ object CustomerIdentityService : BaseService() {
         val sourceBalance = sourceWallet?.get(UserWallets.balance) ?: BigDecimal.ZERO
         val sourceBonus = sourceWallet?.get(UserWallets.bonusBalance) ?: BigDecimal.ZERO
         // 流水先并档，之后的余额变动都记在保留档案名下
-        WalletTransactions.update({ WalletTransactions.userId eq sourceId }) { it[WalletTransactions.userId] = targetId }
+        WalletTransactions.update({ WalletTransactions.userId eq sourceId }) {
+            it[WalletTransactions.userId] = targetId
+        }
 
         val targetWallet = UserWallets.selectAll()
             .where { UserWallets.userId eq targetId }
@@ -338,12 +320,12 @@ object CustomerIdentityService : BaseService() {
             .toList()
             .associate { it[MemberLevels.id] to it[MemberLevels.levelCode] }
         val keepSource = (codes[sourceLevel[UserMemberLevels.levelId]] ?: 0) >
-            (codes[targetLevel[UserMemberLevels.levelId]] ?: 0)
+                (codes[targetLevel[UserMemberLevels.levelId]] ?: 0)
         UserMemberLevels.update({ UserMemberLevels.id eq targetLevel[UserMemberLevels.id] }) {
             it[UserMemberLevels.accumulatedConsumption] = targetLevel[UserMemberLevels.accumulatedConsumption] +
-                sourceLevel[UserMemberLevels.accumulatedConsumption]
+                    sourceLevel[UserMemberLevels.accumulatedConsumption]
             it[UserMemberLevels.lastYearConsumption] = targetLevel[UserMemberLevels.lastYearConsumption] +
-                sourceLevel[UserMemberLevels.lastYearConsumption]
+                    sourceLevel[UserMemberLevels.lastYearConsumption]
             if (keepSource) {
                 it[UserMemberLevels.levelId] = sourceLevel[UserMemberLevels.levelId]
                 it[UserMemberLevels.effectiveFrom] = sourceLevel[UserMemberLevels.effectiveFrom]
@@ -382,7 +364,7 @@ object CustomerIdentityService : BaseService() {
                 val existing = CustomerClinicRelations.selectAll()
                     .where {
                         (CustomerClinicRelations.userId eq targetId) and
-                            (CustomerClinicRelations.clinicId eq clinicId)
+                                (CustomerClinicRelations.clinicId eq clinicId)
                     }
                     .toList()
                     .singleOrNull()
@@ -412,7 +394,9 @@ object CustomerIdentityService : BaseService() {
     /** 业务单据改挂：这些表只有 user_id 关联，直接换归属即可（资金/积分流水已在各自方法内处理）。 */
     private suspend fun moveBusinessRows(targetId: Long, sourceId: Long) {
         Appointments.update({ Appointments.userId eq sourceId }) { it[Appointments.userId] = targetId }
-        ConsumptionRecords.update({ ConsumptionRecords.userId eq sourceId }) { it[ConsumptionRecords.userId] = targetId }
+        ConsumptionRecords.update({ ConsumptionRecords.userId eq sourceId }) {
+            it[ConsumptionRecords.userId] = targetId
+        }
         RechargeRecords.update({ RechargeRecords.userId eq sourceId }) { it[RechargeRecords.userId] = targetId }
         UserCoupons.update({ UserCoupons.userId eq sourceId }) { it[UserCoupons.userId] = targetId }
         Notifications.update({ Notifications.userId eq sourceId }) { it[Notifications.userId] = targetId }

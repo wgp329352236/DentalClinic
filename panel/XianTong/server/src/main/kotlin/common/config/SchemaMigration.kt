@@ -119,7 +119,7 @@ object SchemaMigration {
      */
     private suspend fun R2dbcTransaction.migrateRemovePointsDeductionColumns() {
         val hasLegacyColumns = columnExists("consumption_record", "points_used") ||
-            columnExists("consumption_record", "points_deduct")
+                columnExists("consumption_record", "points_deduct")
         if (!hasLegacyColumns) return
 
         exec("ALTER TABLE consumption_record DROP COLUMN IF EXISTS points_used")
@@ -128,7 +128,7 @@ object SchemaMigration {
         // 开发阶段同步清理旧积分抵现金流水，并按剩余流水重算用户积分汇总。
         exec(
             "DELETE FROM points_record " +
-                "WHERE source_type IN ('points_deduct', 'points_revoke')"
+                    "WHERE source_type IN ('points_deduct', 'points_revoke')"
         )
         exec(
             """
@@ -200,7 +200,7 @@ object SchemaMigration {
         if (!indexExists("user", "cuser_uk_phone_hash")) {
             val duplicated = exec(
                 "SELECT phone_hash FROM \"user\" " +
-                    "WHERE phone_hash IS NOT NULL GROUP BY phone_hash HAVING COUNT(*) > 1",
+                        "WHERE phone_hash IS NOT NULL GROUP BY phone_hash HAVING COUNT(*) > 1",
                 explicitStatementType = StatementType.SELECT,
                 transform = { 1 }
             )?.toList().orEmpty()
@@ -248,14 +248,14 @@ object SchemaMigration {
         if (duplicated.isNotEmpty()) {
             logger.warn(
                 "[SchemaMigration] points_rule.action_type 存在 ${duplicated.size} 组重复，跳过唯一索引创建；" +
-                    "请人工清理重复规则后重启，索引会自动补上。"
+                        "请人工清理重复规则后重启，索引会自动补上。"
             )
             return
         }
 
         exec(
             "CREATE UNIQUE INDEX IF NOT EXISTS $POINTS_RULE_ACTION_TYPE_INDEX " +
-                "ON points_rule (action_type)"
+                    "ON points_rule (action_type)"
         )
         logger.info("[SchemaMigration] 已为 points_rule.action_type 创建唯一索引 $POINTS_RULE_ACTION_TYPE_INDEX。")
     }
@@ -278,7 +278,7 @@ object SchemaMigration {
 
         val duplicated = exec(
             "SELECT doctor_id FROM doctor_schedule " +
-                "GROUP BY doctor_id, day_of_week, start_time HAVING COUNT(*) > 1",
+                    "GROUP BY doctor_id, day_of_week, start_time HAVING COUNT(*) > 1",
             explicitStatementType = StatementType.SELECT,
             transform = { 1 }
         )?.toList().orEmpty()
@@ -286,15 +286,15 @@ object SchemaMigration {
         if (duplicated.isNotEmpty()) {
             logger.warn(
                 "[SchemaMigration] doctor_schedule 存在 ${duplicated.size} 组 " +
-                    "(doctor_id, day_of_week, start_time) 重复，跳过唯一索引创建；" +
-                    "请人工清理重复排班后重启，索引会自动补上。"
+                        "(doctor_id, day_of_week, start_time) 重复，跳过唯一索引创建；" +
+                        "请人工清理重复排班后重启，索引会自动补上。"
             )
             return
         }
 
         exec(
             "CREATE UNIQUE INDEX IF NOT EXISTS $DOCTOR_SCHEDULE_UNIQUE_INDEX " +
-                "ON doctor_schedule (doctor_id, day_of_week, start_time)"
+                    "ON doctor_schedule (doctor_id, day_of_week, start_time)"
         )
         logger.info("[SchemaMigration] 已为 doctor_schedule 创建唯一索引 $DOCTOR_SCHEDULE_UNIQUE_INDEX。")
     }
@@ -320,8 +320,10 @@ object SchemaMigration {
     private suspend fun R2dbcTransaction.migrateRechargeOrderColumns() {
         addColumnIfMissing("recharge_record", "out_trade_no", "VARCHAR(64) NULL")
         addColumnIfMissing("recharge_record", "prepay_id", "VARCHAR(64) NULL")
-        exec("CREATE UNIQUE INDEX IF NOT EXISTS recharge_uk_out_trade_no " +
-            "ON recharge_record (out_trade_no)")
+        exec(
+            "CREATE UNIQUE INDEX IF NOT EXISTS recharge_uk_out_trade_no " +
+                    "ON recharge_record (out_trade_no)"
+        )
     }
 
     /**
@@ -368,7 +370,7 @@ object SchemaMigration {
 
         val duplicates = exec(
             "SELECT user_id FROM points_record " +
-                "WHERE source_type = 'profile_complete' GROUP BY user_id HAVING COUNT(*) > 1",
+                    "WHERE source_type = 'profile_complete' GROUP BY user_id HAVING COUNT(*) > 1",
             explicitStatementType = StatementType.SELECT,
             transform = { 1 }
         )?.toList().orEmpty()
@@ -384,7 +386,7 @@ object SchemaMigration {
 
         exec(
             "CREATE UNIQUE INDEX IF NOT EXISTS $indexName " +
-                "ON points_record (user_id) WHERE source_type = 'profile_complete'"
+                    "ON points_record (user_id) WHERE source_type = 'profile_complete'"
         )
     }
 
@@ -407,7 +409,7 @@ object SchemaMigration {
         exec("DROP INDEX IF EXISTS ref_rel_uk_referee_id")
         exec(
             "CREATE UNIQUE INDEX IF NOT EXISTS ref_rel_uk_referee_real " +
-                "ON referral_relation (referee_id) WHERE referrer_id <> referee_id"
+                    "ON referral_relation (referee_id) WHERE referrer_id <> referee_id"
         )
         logger.info("[SchemaMigration] referral_relation 唯一索引已替换为部分唯一索引 ref_rel_uk_referee_real。")
     }
@@ -598,7 +600,7 @@ object SchemaMigration {
         }
         val hasPrimaryKey = queryExists(
             "SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid " +
-                "WHERE c.relname = 'admin_user' AND i.indisprimary"
+                    "WHERE c.relname = 'admin_user' AND i.indisprimary"
         )
         if (!hasPrimaryKey) {
             exec("ALTER TABLE admin_user ADD PRIMARY KEY (id)")
@@ -607,7 +609,7 @@ object SchemaMigration {
         // 只向上对齐：序列已领先（例如删过账号）时不能回退，否则会复用历史 id
         exec(
             "SELECT setval('admin_user_id_seq', GREATEST(" +
-                "(SELECT COALESCE(MAX(id), 1) FROM admin_user), (SELECT last_value FROM admin_user_id_seq)))"
+                    "(SELECT COALESCE(MAX(id), 1) FROM admin_user), (SELECT last_value FROM admin_user_id_seq)))"
         )
     }
 
@@ -649,14 +651,14 @@ object SchemaMigration {
             }
             val hasPrimaryKey = queryExists(
                 "SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid " +
-                    "WHERE c.relname = '$table' AND i.indisprimary"
+                        "WHERE c.relname = '$table' AND i.indisprimary"
             )
             if (!hasPrimaryKey) exec("ALTER TABLE $quoted ADD PRIMARY KEY (id)")
             val sequence = "${table}_id_seq"
             if (queryExists("SELECT 1 FROM pg_sequences WHERE schemaname = 'public' AND sequencename = '$sequence'")) {
                 exec(
                     "SELECT setval('$sequence', GREATEST(" +
-                        "(SELECT COALESCE(MAX(id), 1) FROM $quoted), (SELECT last_value FROM $sequence)))"
+                            "(SELECT COALESCE(MAX(id), 1) FROM $quoted), (SELECT last_value FROM $sequence)))"
                 )
             }
             fixed++
@@ -678,7 +680,7 @@ object SchemaMigration {
             if (queryExists("SELECT $columns FROM \"${key.table}\" GROUP BY $columns HAVING COUNT(*) > 1")) {
                 logger.warn(
                     "[SchemaMigration] ${key.table}($columns) 存在重复值，跳过唯一索引 ${key.indexName}；" +
-                        "请人工清理后重启。"
+                            "请人工清理后重启。"
                 )
                 return@forEach
             }
@@ -750,7 +752,7 @@ object SchemaMigration {
     private suspend fun R2dbcTransaction.columnExists(table: String, column: String): Boolean =
         exec(
             "SELECT column_name FROM information_schema.columns " +
-                "WHERE table_name = '$table' AND column_name = '$column'",
+                    "WHERE table_name = '$table' AND column_name = '$column'",
             explicitStatementType = StatementType.SELECT,
             transform = { 1 }
         )?.toList().orEmpty().isNotEmpty()

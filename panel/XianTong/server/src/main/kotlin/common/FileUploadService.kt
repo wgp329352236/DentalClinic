@@ -2,12 +2,15 @@ package com.dentalclinic.common
 
 import com.dentalclinic.admin.entity.UploadedFiles
 import io.ktor.http.content.*
-import io.ktor.utils.io.toByteArray
+import io.ktor.utils.io.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
-import org.jetbrains.exposed.v1.core.*
-import org.jetbrains.exposed.v1.r2dbc.*
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.r2dbc.deleteWhere
+import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Files
@@ -75,7 +78,7 @@ class FileUploadService : BaseService() {
             // 仍是阻塞文件 IO。
             val bytes = part.provider().toByteArray()
             val size = bytes.size.toLong()
-            
+
             if (size > maxSizeBytes) {
                 return@withContext FileUploadResult.Error("文件大小不能超过5MB")
             }
@@ -137,8 +140,8 @@ class FileUploadService : BaseService() {
             UploadedFiles.selectAll()
                 .where {
                     (UploadedFiles.fileName eq fileName) and
-                    (UploadedFiles.userId eq userId) and
-                    (UploadedFiles.ownerType eq ownerType)
+                            (UploadedFiles.userId eq userId) and
+                            (UploadedFiles.ownerType eq ownerType)
                 }
                 .toList()
                 .singleOrNull()
@@ -162,8 +165,8 @@ class FileUploadService : BaseService() {
             dbQuery {
                 UploadedFiles.deleteWhere {
                     (UploadedFiles.fileName eq fileName) and
-                    (UploadedFiles.userId eq userId) and
-                    (UploadedFiles.ownerType eq ownerType)
+                            (UploadedFiles.userId eq userId) and
+                            (UploadedFiles.ownerType eq ownerType)
                 }
             }
 
@@ -180,22 +183,24 @@ class FileUploadService : BaseService() {
         ownerType: String = OWNER_USER
     ): BatchDeleteResult {
         val results = mutableListOf<FileDeleteItemResult>()
-        
+
         for (fileName in fileNames) {
             val result = deleteFile(userId, fileName, ownerType)
-            results.add(FileDeleteItemResult(
-                fileName = fileName,
-                success = result is FileDeleteResult.Success,
-                message = when (result) {
-                    is FileDeleteResult.Success -> "删除成功"
-                    is FileDeleteResult.Error -> result.message
-                }
-            ))
+            results.add(
+                FileDeleteItemResult(
+                    fileName = fileName,
+                    success = result is FileDeleteResult.Success,
+                    message = when (result) {
+                        is FileDeleteResult.Success -> "删除成功"
+                        is FileDeleteResult.Error -> result.message
+                    }
+                )
+            )
         }
-        
+
         val successCount = results.count { it.success }
         val failCount = results.size - successCount
-        
+
         return BatchDeleteResult(
             total = fileNames.size,
             successCount = successCount,

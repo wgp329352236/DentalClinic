@@ -1,19 +1,10 @@
 package com.dentalclinic.common
 
-import com.dentalclinic.admin.entity.PointsRecords
-import com.dentalclinic.admin.entity.PointsRules
-import com.dentalclinic.admin.entity.ReferralRelations
-import com.dentalclinic.admin.entity.ReferralRewards
-import com.dentalclinic.admin.entity.UserWallets
+import com.dentalclinic.admin.entity.*
 import com.dentalclinic.common.config.ReferralActivityConfig
 import com.dentalclinic.common.scheduler.ScheduledNotifier
 import kotlinx.coroutines.flow.toList
-import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
@@ -145,15 +136,51 @@ class ReferralRewardService : BaseService() {
         }
 
         // P1-8: 记录推荐人注册奖励
-        recordReward(relationId, referrerId, refereeId, "points", BigDecimal(registrationPoints), "registration", consumptionRecordId, now)
+        recordReward(
+            relationId,
+            referrerId,
+            refereeId,
+            "points",
+            BigDecimal(registrationPoints),
+            "registration",
+            consumptionRecordId,
+            now
+        )
 
         // P1-8: 记录被推荐人注册奖励
-        recordReward(relationId, referrerId, refereeId, "points", BigDecimal(refereeRegistrationPoints), "registration", consumptionRecordId, now)
+        recordReward(
+            relationId,
+            referrerId,
+            refereeId,
+            "points",
+            BigDecimal(refereeRegistrationPoints),
+            "registration",
+            consumptionRecordId,
+            now
+        )
 
         // 记录推荐人首消奖励：积分与余额分两条流水，便于用户端展示真实奖励明细。
-        recordReward(relationId, referrerId, refereeId, "points", BigDecimal(points), "first_consumption", consumptionRecordId, now)
+        recordReward(
+            relationId,
+            referrerId,
+            refereeId,
+            "points",
+            BigDecimal(points),
+            "first_consumption",
+            consumptionRecordId,
+            now
+        )
         if (wallet != null) {
-            recordReward(relationId, referrerId, refereeId, "balance", bonus, "first_consumption", consumptionRecordId, now)
+            recordReward(
+                relationId,
+                referrerId,
+                refereeId,
+                "balance",
+                bonus,
+                "first_consumption",
+                consumptionRecordId,
+                now
+            )
         }
 
         // 标记首消完成，同时作为「后续消费走持续奖励」的判定依据
@@ -193,7 +220,12 @@ class ReferralRewardService : BaseService() {
             content = rewardContent,
             subscribeData = mapOf(
                 "thing1" to "推荐奖励",
-                "amount2" to "$totalReferrerPoints 积分" + (if (wallet != null) " + ${bonus.setScale(2, RoundingMode.HALF_UP)} 元" else "")
+                "amount2" to "$totalReferrerPoints 积分" + (if (wallet != null) " + ${
+                    bonus.setScale(
+                        2,
+                        RoundingMode.HALF_UP
+                    )
+                } 元" else "")
             ),
             page = "/pages/referral/referral",
             msgType = "activity",
@@ -214,7 +246,7 @@ class ReferralRewardService : BaseService() {
                 userId = refereeId,
                 title = "新人诊疗券已到账",
                 content = "感谢您的首次消费，${couponValue.setScale(2, RoundingMode.HALF_UP)} 元新人诊疗券" +
-                    "已发放至「我的优惠券」，请在有效期内使用。",
+                        "已发放至「我的优惠券」，请在有效期内使用。",
                 msgType = "activity",
                 relatedId = consumptionRecordId
             )
@@ -263,12 +295,26 @@ class ReferralRewardService : BaseService() {
             return ReferralRewardOutcome.NoReward(referrerId, "本月推荐积分已达上限")
         }
 
-        recordReward(0, referrerId, refereeId, "points", BigDecimal(points), "ongoing", consumptionRecordId, LocalDateTime.now())
+        recordReward(
+            0,
+            referrerId,
+            refereeId,
+            "points",
+            BigDecimal(points),
+            "ongoing",
+            consumptionRecordId,
+            LocalDateTime.now()
+        )
 
         sendNotification(
             userId = referrerId,
             title = "推荐持续奖励到账",
-            content = "您推荐的好友本次真实支付 ${realPayAmount.setScale(2, RoundingMode.HALF_UP)} 元，您获得 $points 积分。",
+            content = "您推荐的好友本次真实支付 ${
+                realPayAmount.setScale(
+                    2,
+                    RoundingMode.HALF_UP
+                )
+            } 元，您获得 $points 积分。",
             msgType = "activity",
             relatedId = consumptionRecordId
         )
@@ -336,6 +382,7 @@ class ReferralRewardService : BaseService() {
             logger.warn("[ReferralReward] 场景 {} 发券跳过：{}", scene, result.reason)
             null
         }
+
         is CouponIssueRuleService.Result.Success -> result.coupons.firstOrNull()?.faceValue?.toBigDecimal()
     }
 
@@ -419,8 +466,8 @@ class ReferralRewardService : BaseService() {
         return PointsRecords.selectAll()
             .where {
                 (PointsRecords.userId eq userId) and
-                    (PointsRecords.sourceType inList REFERRAL_SOURCE_TYPES) and
-                    (PointsRecords.createdAt greaterEq monthStart)
+                        (PointsRecords.sourceType inList REFERRAL_SOURCE_TYPES) and
+                        (PointsRecords.createdAt greaterEq monthStart)
             }
             .toList()
             .sumOf { it[PointsRecords.changeAmount] }
@@ -486,7 +533,7 @@ class ReferralRewardService : BaseService() {
          * P2-17: 读取可配置的推荐首消赠送余额（元）。
          */
         private suspend fun firstConsumptionBonusYuan(): BigDecimal = try {
-            val value = com.dentalclinic.common.config.ReferralActivityConfig.getInt(
+            val value = ReferralActivityConfig.getInt(
                 "referral.first_consumption_bonus_yuan", 50
             )
             BigDecimal(value)
@@ -498,7 +545,7 @@ class ReferralRewardService : BaseService() {
          * P2-17: 读取可配置的阶梯奖励人数阈值。
          */
         private suspend fun tierReferralThreshold(): Int = try {
-            com.dentalclinic.common.config.ReferralActivityConfig.getInt(
+            ReferralActivityConfig.getInt(
                 "referral.tier_threshold_count", TIER_REFERRAL_THRESHOLD
             )
         } catch (e: Exception) {
@@ -509,7 +556,7 @@ class ReferralRewardService : BaseService() {
          * P2-17: 读取可配置的阶梯奖励积分数。
          */
         private suspend fun tierRewardPoints(): Int = try {
-            com.dentalclinic.common.config.ReferralActivityConfig.getInt(
+            ReferralActivityConfig.getInt(
                 "referral.tier_reward_points", TIER_REWARD_POINTS
             )
         } catch (e: Exception) {

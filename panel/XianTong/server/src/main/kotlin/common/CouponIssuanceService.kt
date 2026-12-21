@@ -13,7 +13,7 @@ import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.UUID
+import java.util.*
 
 /**
  * 优惠券统一发放服务。
@@ -97,7 +97,9 @@ object CouponIssuanceService {
             if (existing.size == issueKeys.size) {
                 return Result.Success(
                     coupons = existing.map { it.toIssuedCoupon(alreadyIssued = true) },
-                    remaining = (template[CouponTemplates.totalQuantity] - template[CouponTemplates.issuedQuantity]).coerceAtLeast(0),
+                    remaining = (template[CouponTemplates.totalQuantity] - template[CouponTemplates.issuedQuantity]).coerceAtLeast(
+                        0
+                    ),
                     alreadyIssued = true
                 )
             }

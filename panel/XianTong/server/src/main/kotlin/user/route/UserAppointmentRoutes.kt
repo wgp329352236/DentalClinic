@@ -103,24 +103,29 @@ fun Application.userAppointmentRoutes(appointmentService: AppointmentService) {
 
                     try {
                         val request = call.receive<CreateAppointmentRequestDto>()
-                        val result = appointmentService.createAppointment(userId, CreateAppointmentRequest(
-                            clinicId = request.clinicId,
-                            doctorId = request.doctorId,
-                            departmentId = request.departmentId,
-                            appointmentDate = request.appointmentDate,
-                            startTime = request.startTime,
-                            remark = request.remark,
-                            couponCode = request.couponCode
-                        ))
+                        val result = appointmentService.createAppointment(
+                            userId, CreateAppointmentRequest(
+                                clinicId = request.clinicId,
+                                doctorId = request.doctorId,
+                                departmentId = request.departmentId,
+                                appointmentDate = request.appointmentDate,
+                                startTime = request.startTime,
+                                remark = request.remark,
+                                couponCode = request.couponCode
+                            )
+                        )
 
                         when (result) {
                             is AppointmentResult.Success -> {
-                                call.respond(ApiResponse(
-                                    code = 0,
-                                    message = "预约成功",
-                                    data = CreateAppointmentResponseDto(result.appointmentId)
-                                ))
+                                call.respond(
+                                    ApiResponse(
+                                        code = 0,
+                                        message = "预约成功",
+                                        data = CreateAppointmentResponseDto(result.appointmentId)
+                                    )
+                                )
                             }
+
                             is AppointmentResult.Error -> {
                                 call.respond(ApiResponse<Unit>(code = 400, message = result.message))
                             }
@@ -163,9 +168,11 @@ fun Application.userAppointmentRoutes(appointmentService: AppointmentService) {
                         is AppointmentCancelResult.Cancelled -> {
                             call.respond(ApiResponse<Unit>(code = 0, message = "取消成功"))
                         }
+
                         is AppointmentCancelResult.Requested -> {
                             call.respond(ApiResponse<Unit>(code = 0, message = "取消申请已提交，请等待门店确认"))
                         }
+
                         is AppointmentCancelResult.Error -> {
                             call.respond(ApiResponse<Unit>(code = 400, message = result.message))
                         }
@@ -209,6 +216,7 @@ fun Application.userAppointmentRoutes(appointmentService: AppointmentService) {
                         is AppointmentResult.Success -> {
                             call.respond(ApiResponse<Unit>(code = 0, message = "签到成功"))
                         }
+
                         is AppointmentResult.Error -> {
                             call.respond(ApiResponse<Unit>(code = 400, message = result.message))
                         }
@@ -242,6 +250,7 @@ fun Application.userAppointmentRoutes(appointmentService: AppointmentService) {
                             is AppointmentResult.Success -> {
                                 call.respond(ApiResponse<Unit>(code = 0, message = "改约成功"))
                             }
+
                             is AppointmentResult.Error -> {
                                 call.respond(ApiResponse<Unit>(code = 400, message = result.message))
                             }

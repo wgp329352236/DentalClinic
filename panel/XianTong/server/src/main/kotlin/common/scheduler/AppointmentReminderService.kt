@@ -66,9 +66,9 @@ object AppointmentReminderService {
             val rows = Appointments.selectAll()
                 .where {
                     (Appointments.appointmentDate eq targetDate) and
-                        (Appointments.status inList ACTIVE_STATUSES) and
-                        if (evening) Appointments.remindEveningSent eq 0
-                        else Appointments.remindMorningSent eq 0
+                            (Appointments.status inList ACTIVE_STATUSES) and
+                            if (evening) Appointments.remindEveningSent eq 0
+                            else Appointments.remindMorningSent eq 0
                 }
                 .toList()
             if (rows.isEmpty()) return@suspendTransaction emptyList()
@@ -89,8 +89,8 @@ object AppointmentReminderService {
             // 认领：先占标记位，保证下一轮 tick / 重启不会重复发
             Appointments.update({
                 (Appointments.id inList ids) and
-                    if (evening) Appointments.remindEveningSent eq 0
-                    else Appointments.remindMorningSent eq 0
+                        if (evening) Appointments.remindEveningSent eq 0
+                        else Appointments.remindMorningSent eq 0
             }) {
                 if (evening) it[Appointments.remindEveningSent] = 1
                 else it[Appointments.remindMorningSent] = 1
@@ -136,7 +136,7 @@ object AppointmentReminderService {
             templateKey = TPL_EVENING,
             title = "明日就诊提醒",
             content = "您已预约明天 ${r.startTime} 在${r.clinicName}由${r.doctorName}看诊，请按时到店；" +
-                "如需取消或改约，请至少提前 2 小时操作。",
+                    "如需取消或改约，请至少提前 2 小时操作。",
             subscribeData = mapOf(
                 "thing1" to r.clinicName.wxThing(),
                 "thing2" to r.doctorName.wxThing(),

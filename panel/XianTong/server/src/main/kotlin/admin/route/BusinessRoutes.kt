@@ -363,7 +363,8 @@ fun Route.customerRoutes(customerService: CustomerService) {
                     val req = call.receive<WalletAdjustRequest>()
                     // 资金调整必须留痕：reason 落入 wallet_transaction，operator 记录是谁调的
                     val principal = call.adminPrincipal()
-                    val result = customerService.adjustWallet(id, req.amount, req.reason, principal.username, call.clinicScope())
+                    val result =
+                        customerService.adjustWallet(id, req.amount, req.reason, principal.username, call.clinicScope())
                     call.ok(result, "余额调整成功")
                 }
             }

@@ -1,7 +1,7 @@
 package com.dentalclinic.common.config
 
 import com.dentalclinic.common.config.GlobalConfig.appConfig
-import io.ktor.server.config.ApplicationConfig
+import io.ktor.server.config.*
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.koin.core.error.MissingPropertyException
 

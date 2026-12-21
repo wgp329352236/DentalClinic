@@ -116,16 +116,19 @@ object StartupPreflight {
                 if (GlobalConfig.isProd) errors += "$msg，生产环境必须显式配置（建议 openssl rand -hex 32）"
                 else warnings += "$msg，当前使用内置开发默认值/随机降级，仅限本地联调"
             }
+
             value in KNOWN_DEV_DEFAULTS -> {
                 val msg = "$label 仍为开发默认值"
                 if (GlobalConfig.isProd) errors += "$msg（$where），生产环境禁止使用默认密钥"
                 else warnings += "$msg，仅限本地联调"
             }
+
             value.length < 16 -> {
                 val msg = "$label 长度仅 ${value.length} 位，不足 16 位"
                 if (GlobalConfig.isProd) errors += "$msg（$where），生产环境请使用至少 32 位随机密钥"
                 else warnings += "$msg，强度偏弱，建议至少 32 位"
             }
+
             value.length < 32 -> {
                 warnings += "$label 长度 ${value.length} 位，建议使用至少 32 位随机密钥（openssl rand -hex 32）"
             }
@@ -150,6 +153,7 @@ object StartupPreflight {
                 val msg = "数据库密码未配置（环境变量 DB_PASSWORD 或配置项 database.password）"
                 if (GlobalConfig.isProd) errors += msg else warnings += "$msg，本地依赖 yaml 默认值"
             }
+
             password == "postgres" -> {
                 val msg = "数据库密码仍为示例弱口令 postgres"
                 if (GlobalConfig.isProd) errors += "$msg（环境变量 DB_PASSWORD 或配置项 database.password），生产环境必须修改"
@@ -171,7 +175,8 @@ object StartupPreflight {
 
         val pay = WechatConfig.pay
         if (!pay.enabled) {
-            val msg = "微信支付配置不完整（WECHAT_MCH_ID / WECHAT_API_V3_KEY / WECHAT_MERCHANT_SERIAL / WECHAT_PRIVATE_KEY_PATH / WECHAT_PAY_NOTIFY_URL），充值将模拟支付成功"
+            val msg =
+                "微信支付配置不完整（WECHAT_MCH_ID / WECHAT_API_V3_KEY / WECHAT_MERCHANT_SERIAL / WECHAT_PRIVATE_KEY_PATH / WECHAT_PAY_NOTIFY_URL），充值将模拟支付成功"
             if (GlobalConfig.isProd) errors += "$msg，生产环境必须配置完整支付参数，否则存在虚假入账资损风险"
             else warnings += msg
         } else if (!pay.notifyUrl.startsWith("https://")) {
@@ -188,7 +193,7 @@ object StartupPreflight {
     private fun checkSms(errors: MutableList<String>, warnings: MutableList<String>) {
         if (SmsConfig.tencent.enabled) return
         val msg = "腾讯云短信配置不完整（TENCENT_SMS_SECRET_ID / TENCENT_SMS_SECRET_KEY / " +
-            "TENCENT_SMS_SDK_APP_ID / TENCENT_SMS_SIGN_NAME / TENCENT_SMS_TEMPLATE_ID），验证码只打日志不真实下发"
+                "TENCENT_SMS_SDK_APP_ID / TENCENT_SMS_SIGN_NAME / TENCENT_SMS_TEMPLATE_ID），验证码只打日志不真实下发"
         if (GlobalConfig.isProd) errors += "$msg，生产环境必须配置真实短信凭证"
         else warnings += msg
     }

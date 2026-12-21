@@ -25,74 +25,78 @@ fun Application.fileUploadRoutes(fileUploadService: FileUploadService) {
     routing {
         route("/api/v1/files") {
             userAuthenticated {
-            /**
-             * Upload a file.
-             * POST /api/v1/files/upload
-             */
-            post("/upload") {
-                val userId = call.userId()
+                /**
+                 * Upload a file.
+                 * POST /api/v1/files/upload
+                 */
+                post("/upload") {
+                    val userId = call.userId()
 
-                try {
-                    val multipart = call.receiveMultipart()
-                    var result: FileUploadResult? = null
+                    try {
+                        val multipart = call.receiveMultipart()
+                        var result: FileUploadResult? = null
 
-                    multipart.forEachPart { part ->
-                        if (part is PartData.FileItem) {
-                            result = fileUploadService.saveFile(userId, part)
+                        multipart.forEachPart { part ->
+                            if (part is PartData.FileItem) {
+                                result = fileUploadService.saveFile(userId, part)
+                            }
+                            part.release()
                         }
-                        part.release()
-                    }
 
-                    when (val res = result) {
-                        is FileUploadResult.Success -> {
-                            call.respond(ApiResponse(
-                                code = 0,
-                                message = "上传成功",
-                                data = FileUploadResponseDto(
-                                    url = res.url,
-                                    fileName = res.fileName,
-                                    size = res.size
+                        when (val res = result) {
+                            is FileUploadResult.Success -> {
+                                call.respond(
+                                    ApiResponse(
+                                        code = 0,
+                                        message = "上传成功",
+                                        data = FileUploadResponseDto(
+                                            url = res.url,
+                                            fileName = res.fileName,
+                                            size = res.size
+                                        )
+                                    )
                                 )
-                            ))
-                        }
-                        is FileUploadResult.Error -> {
-                            call.respond(ApiResponse<Unit>(code = 400, message = res.message))
-                        }
-                        null -> {
-                            call.respond(ApiResponse<Unit>(code = 400, message = "未找到上传文件"))
-                        }
-                    }
-                } catch (e: Exception) {
-                    val (code, message) = translateApiError(
-                        logger, "[FileUpload]: 用户 $userId 上传", "上传失败，请稍后重试", e
-                    )
-                    call.respond(ApiResponse<Unit>(code = code, message = message))
-                }
-            }
+                            }
 
-            /**
-             * Delete a file.
-             * DELETE /api/v1/files/{fileName}
-             */
-            delete("/{fileName}") {
-                val userId = call.userId()
-                val fileName = call.parameters["fileName"]
+                            is FileUploadResult.Error -> {
+                                call.respond(ApiResponse<Unit>(code = 400, message = res.message))
+                            }
 
-                if (fileName == null) {
-                    call.respond(ApiResponse<Unit>(code = 400, message = "无效的文件名"))
-                    return@delete
-                }
-
-                val result = fileUploadService.deleteFile(userId, fileName)
-                when (result) {
-                    is FileDeleteResult.Success -> {
-                        call.respond(ApiResponse<Unit>(code = 0, message = "删除成功"))
-                    }
-                    is FileDeleteResult.Error -> {
-                        call.respond(ApiResponse<Unit>(code = 400, message = result.message))
+                            null -> {
+                                call.respond(ApiResponse<Unit>(code = 400, message = "未找到上传文件"))
+                            }
+                        }
+                    } catch (e: Exception) {
+                        val (code, message) = translateApiError(
+                            logger, "[FileUpload]: 用户 $userId 上传", "上传失败，请稍后重试", e
+                        )
+                        call.respond(ApiResponse<Unit>(code = code, message = message))
                     }
                 }
-            }
+
+                /**
+                 * Delete a file.
+                 * DELETE /api/v1/files/{fileName}
+                 */
+                delete("/{fileName}") {
+                    val userId = call.userId()
+                    val fileName = call.parameters["fileName"]
+
+                    if (fileName == null) {
+                        call.respond(ApiResponse<Unit>(code = 400, message = "无效的文件名"))
+                        return@delete
+                    }
+
+                    when (val result = fileUploadService.deleteFile(userId, fileName)) {
+                        is FileDeleteResult.Success -> {
+                            call.respond(ApiResponse<Unit>(code = 0, message = "删除成功"))
+                        }
+
+                        is FileDeleteResult.Error -> {
+                            call.respond(ApiResponse<Unit>(code = 400, message = result.message))
+                        }
+                    }
+                }
             }
 
             /**

@@ -11,16 +11,8 @@ import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.r2dbc.andWhere
-import org.jetbrains.exposed.v1.r2dbc.deleteWhere
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.r2dbc.*
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -263,8 +255,8 @@ class AdminReferralService : BaseService() {
         val alreadyGranted = ReferralRewards.selectAll()
             .where {
                 (ReferralRewards.relationId eq request.relationId) and
-                (ReferralRewards.stage eq stage) and
-                (ReferralRewards.status eq "granted")
+                        (ReferralRewards.stage eq stage) and
+                        (ReferralRewards.status eq "granted")
             }
             .count()
         if (alreadyGranted > 0) {
@@ -287,6 +279,7 @@ class AdminReferralService : BaseService() {
                     description = "管理员手动发放推荐奖励（操作人：$operator）"
                 )
             }
+
             "balance" -> {
                 if (value <= 0) {
                     return@dbQuery GrantReferralRewardResult.Error("余额奖励值必须大于0")
@@ -322,6 +315,7 @@ class AdminReferralService : BaseService() {
                     relatedId = request.relationId
                 )
             }
+
             else -> return@dbQuery GrantReferralRewardResult.Error("不支持的奖励类型：${request.rewardType}")
         }
 
@@ -356,7 +350,7 @@ class AdminReferralService : BaseService() {
         userId: Long,
         maxDepth: Int = 3,
         scope: ClinicScope
-    ): ReferralTreeNode? = dbQuery {
+    ): ReferralTreeNode = dbQuery {
         val rootRow = requireUserInScope(userId, scope)
 
         // 一次性加载全量用户与推荐关系，避免递归里逐层 N+1 查询。
@@ -414,7 +408,7 @@ class AdminReferralService : BaseService() {
     }
 
     /** 批量加载用户行，构建 id -> ResultRow 映射。 */
-    private suspend fun loadUsersMap(userIds: List<Long>): Map<Long, org.jetbrains.exposed.v1.core.ResultRow> {
+    private suspend fun loadUsersMap(userIds: List<Long>): Map<Long, ResultRow> {
         if (userIds.isEmpty()) return emptyMap()
         return Users.selectAll()
             .where { Users.id inList userIds }
@@ -504,6 +498,7 @@ data class GrantReferralRewardRequest(
 sealed class GrantReferralRewardResult {
     @Serializable
     data class Success(val rewardId: Long) : GrantReferralRewardResult()
+
     @Serializable
     data class Error(val message: String) : GrantReferralRewardResult()
 }

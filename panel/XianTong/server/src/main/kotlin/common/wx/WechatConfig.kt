@@ -55,10 +55,10 @@ object WechatConfig {
         val notifyUrl: String
     ) {
         val enabled: Boolean = mchId.isNotBlank() &&
-            apiV3Key.length == 32 &&
-            merchantSerial.isNotBlank() &&
-            privateKeyPem.isNotBlank() &&
-            notifyUrl.isNotBlank()
+                apiV3Key.length == 32 &&
+                merchantSerial.isNotBlank() &&
+                privateKeyPem.isNotBlank() &&
+                notifyUrl.isNotBlank()
     }
 
     val miniApp: MiniApp by lazy {
@@ -70,7 +70,7 @@ object WechatConfig {
         if (!cfg.enabled) {
             logger.warn(
                 "[Wechat]: 未配置 wechat.miniApp.appId/appSecret（或环境变量 WECHAT_APP_ID/WECHAT_APP_SECRET），" +
-                    "微信登录降级为 mock_openid，小程序码/推送等依赖凭证的能力同步降级，仅限本地开发，上线前必须配置真实凭证"
+                        "微信登录降级为 mock_openid，小程序码/推送等依赖凭证的能力同步降级，仅限本地开发，上线前必须配置真实凭证"
             )
         }
         cfg
@@ -89,16 +89,16 @@ object WechatConfig {
             .takeIf { it.isNotBlank() }
             ?: loadPrivateKeyPem(
                 payParamsReady = mchId.isNotBlank() &&
-                    apiV3Key.length == 32 &&
-                    merchantSerial.isNotBlank() &&
-                    notifyUrl.isNotBlank()
+                        apiV3Key.length == 32 &&
+                        merchantSerial.isNotBlank() &&
+                        notifyUrl.isNotBlank()
             )
 
         val cfg = Pay(mchId, apiV3Key, merchantSerial, privateKeyPem, notifyUrl)
         if (!cfg.enabled) {
             logger.warn(
                 "[Wechat]: 微信支付配置不完整（mchId/apiV3Key/商户证书序列号/商户私钥/notifyUrl），" +
-                    "充值将模拟支付成功，仅限本地开发，上线前必须配置完整支付参数"
+                        "充值将模拟支付成功，仅限本地开发，上线前必须配置完整支付参数"
             )
         }
         cfg

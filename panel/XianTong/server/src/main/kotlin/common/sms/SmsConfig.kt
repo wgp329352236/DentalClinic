@@ -32,10 +32,10 @@ object SmsConfig {
     ) {
         /** 五项凭证都配齐才真实发送，否则降级为日志 mock。 */
         val enabled: Boolean = secretId.isNotBlank() &&
-            secretKey.isNotBlank() &&
-            sdkAppId.isNotBlank() &&
-            signName.isNotBlank() &&
-            templateId.isNotBlank()
+                secretKey.isNotBlank() &&
+                sdkAppId.isNotBlank() &&
+                signName.isNotBlank() &&
+                templateId.isNotBlank()
     }
 
     val tencent: Tencent by lazy {
@@ -50,7 +50,7 @@ object SmsConfig {
         if (!cfg.enabled) {
             logger.warn(
                 "[SMS]: 未配置腾讯云短信凭证（TENCENT_SMS_SECRET_ID/TENCENT_SMS_SECRET_KEY/TENCENT_SMS_SDK_APP_ID/TENCENT_SMS_SIGN_NAME/TENCENT_SMS_TEMPLATE_ID），" +
-                    "验证码只打印服务端日志、不会真实下发，仅限本地开发，上线前必须配置"
+                        "验证码只打印服务端日志、不会真实下发，仅限本地开发，上线前必须配置"
             )
         }
         cfg

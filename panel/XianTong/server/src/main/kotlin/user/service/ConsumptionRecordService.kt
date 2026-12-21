@@ -1,18 +1,10 @@
 package com.dentalclinic.user.service
 
-import com.dentalclinic.admin.entity.Appointments
-import com.dentalclinic.admin.entity.Clinics
-import com.dentalclinic.admin.entity.ConsumptionRecords
-import com.dentalclinic.admin.entity.Departments
-import com.dentalclinic.admin.entity.Doctors
+import com.dentalclinic.admin.entity.*
 import com.dentalclinic.common.BaseService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.andWhere
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import java.time.LocalDate
@@ -74,16 +66,16 @@ class ConsumptionRecordService : BaseService() {
                     .where { Appointments.id eq appointmentId }
                     .toList()
                     .firstOrNull()
-                
+
                 if (appt != null) {
                     appointmentDate = appt[Appointments.appointmentDate].toString()
-                    
+
                     // Get doctor name
                     doctorName = Doctors.selectAll()
                         .where { Doctors.id eq appt[Appointments.doctorId] }
                         .toList()
                         .firstOrNull()?.get(Doctors.name)
-                    
+
                     // Get department name
                     val deptId = appt[Appointments.departmentId]
                     if (deptId != null) {
@@ -133,24 +125,24 @@ class ConsumptionRecordService : BaseService() {
     suspend fun getConsumptionStatistics(userId: Long): ConsumptionStatisticsDto = dbQuery {
         val now = java.time.LocalDateTime.now()
         val monthStart = now.withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0)
-        
+
         // Total consumption
         // 统计只计已支付完成的消费；待微信尾款记录不计入累计/月度消费。
         val allRecords = ConsumptionRecords.selectAll()
             .where {
                 (ConsumptionRecords.userId eq userId) and
-                    (ConsumptionRecords.status eq "success") and
-                    (ConsumptionRecords.paymentStatus eq "success")
+                        (ConsumptionRecords.status eq "success") and
+                        (ConsumptionRecords.paymentStatus eq "success")
             }
             .toList()
         val totalAmount = allRecords.sumOf { it[ConsumptionRecords.amount].toDouble() }
-        
+
         // This month consumption
-        val monthRecords = allRecords.filter { 
-            it[ConsumptionRecords.createdAt] >= monthStart 
+        val monthRecords = allRecords.filter {
+            it[ConsumptionRecords.createdAt] >= monthStart
         }
         val monthAmount = monthRecords.sumOf { it[ConsumptionRecords.amount].toDouble() }
-        
+
         // Count
         val totalCount = allRecords.size
         val monthCount = monthRecords.size

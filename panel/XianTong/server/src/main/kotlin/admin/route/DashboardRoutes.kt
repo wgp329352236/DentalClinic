@@ -5,7 +5,6 @@ import com.dentalclinic.admin.auth.clinicScope
 import com.dentalclinic.admin.auth.requirePermission
 import com.dentalclinic.admin.service.AdminDashboardService
 import com.dentalclinic.admin.util.ok
-import io.ktor.server.request.*
 import io.ktor.server.routing.*
 
 /**

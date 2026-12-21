@@ -1,9 +1,9 @@
 package com.dentalclinic.user.service
 
+import com.dentalclinic.admin.entity.MessageTemplates
 import com.dentalclinic.admin.entity.MpActivities
 import com.dentalclinic.admin.entity.MpBanners
 import com.dentalclinic.admin.entity.MpNotices
-import com.dentalclinic.admin.entity.MessageTemplates
 import com.dentalclinic.common.BaseService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
@@ -33,9 +33,9 @@ class ContentService : BaseService() {
         val bannerRows = MpBanners.selectAll()
             .where {
                 (MpBanners.status eq 1) and
-                    (MpBanners.startAt.isNull() or (MpBanners.startAt lessEq now)) and
-                    (MpBanners.endAt.isNull() or (MpBanners.endAt greaterEq now)) and
-                    MpBanners.activityId.isNotNull()
+                        (MpBanners.startAt.isNull() or (MpBanners.startAt lessEq now)) and
+                        (MpBanners.endAt.isNull() or (MpBanners.endAt greaterEq now)) and
+                        MpBanners.activityId.isNotNull()
             }
             .orderBy(MpBanners.sortOrder to SortOrder.ASC, MpBanners.id to SortOrder.DESC)
             .toList()
@@ -47,9 +47,9 @@ class ContentService : BaseService() {
             MpActivities.selectAll()
                 .where {
                     (MpActivities.id inList activityIds) and
-                        (MpActivities.status eq 1) and
-                        (MpActivities.startAt.isNull() or (MpActivities.startAt lessEq now)) and
-                        (MpActivities.endAt.isNull() or (MpActivities.endAt greaterEq now))
+                            (MpActivities.status eq 1) and
+                            (MpActivities.startAt.isNull() or (MpActivities.startAt lessEq now)) and
+                            (MpActivities.endAt.isNull() or (MpActivities.endAt greaterEq now))
                 }
                 .toList()
                 .associateBy { it[MpActivities.id] }
@@ -73,8 +73,8 @@ class ContentService : BaseService() {
         val notices = MpNotices.selectAll()
             .where {
                 (MpNotices.status eq 1) and
-                    (MpNotices.startAt.isNull() or (MpNotices.startAt lessEq now)) and
-                    (MpNotices.endAt.isNull() or (MpNotices.endAt greaterEq now))
+                        (MpNotices.startAt.isNull() or (MpNotices.startAt lessEq now)) and
+                        (MpNotices.endAt.isNull() or (MpNotices.endAt greaterEq now))
             }
             .orderBy(MpNotices.sortOrder to SortOrder.ASC, MpNotices.id to SortOrder.DESC)
             .limit(MAX_NOTICES)
@@ -102,9 +102,9 @@ class ContentService : BaseService() {
         MpActivities.selectAll()
             .where {
                 (MpActivities.id eq id) and
-                    (MpActivities.status eq 1) and
-                    (MpActivities.startAt.isNull() or (MpActivities.startAt lessEq now)) and
-                    (MpActivities.endAt.isNull() or (MpActivities.endAt greaterEq now))
+                        (MpActivities.status eq 1) and
+                        (MpActivities.startAt.isNull() or (MpActivities.startAt lessEq now)) and
+                        (MpActivities.endAt.isNull() or (MpActivities.endAt greaterEq now))
             }
             .toList()
             .firstOrNull()

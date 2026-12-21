@@ -7,7 +7,6 @@ import com.dentalclinic.admin.dto.response.ApiResponse
 import com.dentalclinic.admin.service.AdminPointsMallService
 import com.dentalclinic.admin.service.SaveGoodsRequest
 import com.dentalclinic.admin.util.ValidationException
-import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*

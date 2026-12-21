@@ -6,7 +6,6 @@ import com.dentalclinic.common.config.DBConfig
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
-import io.ktor.utils.io.*
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
@@ -60,8 +59,7 @@ val AuditPlugin = createRouteScopedPlugin("AuditPlugin") {
                 val body = call.receiveText()
                 if (body.isNotBlank()) {
                     // 尝试解析为 JSON 并重新序列化（去除敏感字段如密码）
-                    val json = Json.parseToJsonElement(body)
-                    val sanitized = when (json) {
+                    val sanitized = when (val json = Json.parseToJsonElement(body)) {
                         is kotlinx.serialization.json.JsonObject -> {
                             val filtered = json.toMutableMap().apply {
                                 remove("password")
@@ -70,6 +68,7 @@ val AuditPlugin = createRouteScopedPlugin("AuditPlugin") {
                             }
                             kotlinx.serialization.json.JsonObject(filtered)
                         }
+
                         else -> json
                     }
                     sanitized.toString().take(2000) // 限制长度

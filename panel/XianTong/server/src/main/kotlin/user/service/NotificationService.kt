@@ -22,14 +22,20 @@ class NotificationService : BaseService() {
     /**
      * Get user's notification list with pagination.
      */
-    suspend fun getNotifications(userId: Long, msgType: String?, isRead: Boolean?, page: Int, pageSize: Int): NotificationListResponse = dbQuery {
+    suspend fun getNotifications(
+        userId: Long,
+        msgType: String?,
+        isRead: Boolean?,
+        page: Int,
+        pageSize: Int
+    ): NotificationListResponse = dbQuery {
         // Build where condition
         var whereOp: Op<Boolean> = Notifications.userId eq userId
-        
+
         if (!msgType.isNullOrEmpty()) {
             whereOp = whereOp and (Notifications.msgType eq msgType)
         }
-        
+
         if (isRead != null) {
             whereOp = whereOp and (Notifications.isRead eq (if (isRead) 1 else 0))
         }
@@ -74,7 +80,7 @@ class NotificationService : BaseService() {
         Notifications.selectAll()
             .where {
                 (Notifications.userId eq userId) and
-                (Notifications.isRead eq 0)
+                        (Notifications.isRead eq 0)
             }
             .count()
             .toInt()
@@ -86,8 +92,8 @@ class NotificationService : BaseService() {
     suspend fun markAsRead(userId: Long, notificationId: Long): Boolean = dbQuery {
         val updated = Notifications.update({
             (Notifications.id eq notificationId) and
-            (Notifications.userId eq userId) and
-            (Notifications.isRead eq 0)
+                    (Notifications.userId eq userId) and
+                    (Notifications.isRead eq 0)
         }) {
             it[Notifications.isRead] = 1
             it[Notifications.readAt] = LocalDateTime.now()
@@ -102,7 +108,7 @@ class NotificationService : BaseService() {
     suspend fun markAllAsRead(userId: Long): Int = dbQuery {
         Notifications.update({
             (Notifications.userId eq userId) and
-            (Notifications.isRead eq 0)
+                    (Notifications.isRead eq 0)
         }) {
             it[Notifications.isRead] = 1
             it[Notifications.readAt] = LocalDateTime.now()
@@ -112,7 +118,13 @@ class NotificationService : BaseService() {
     /**
      * Create a new notification for a user.
      */
-    suspend fun createNotification(userId: Long, title: String, content: String, msgType: String, relatedId: Long?): Long = dbQuery {
+    suspend fun createNotification(
+        userId: Long,
+        title: String,
+        content: String,
+        msgType: String,
+        relatedId: Long?
+    ): Long = dbQuery {
         Notifications.insert {
             it[Notifications.userId] = userId
             it[Notifications.title] = title

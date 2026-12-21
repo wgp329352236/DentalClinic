@@ -417,6 +417,7 @@ object CustomerClinicRelations : Table("customer_clinic_relation") {
     val appointmentCount = integer("appointment_count").default(0)
     val consumptionCount = integer("consumption_count").default(0)
     val consumptionAmount = decimal("consumption_amount", 12, 2).default(BigDecimal.ZERO)
+
     // appointment / consumption / recharge / points_exchange / legacy_primary / manual
     val visitSource = varchar("source", 20).default("appointment")
     val createdAt = datetime("created_at").defaultExpression(CurrentTimestamp)
@@ -494,8 +495,10 @@ object RechargeRecords : Table("recharge_record") {
     val bonusAmount = decimal("bonus_amount", 12, 2).default(0.0.toBigDecimal()) // 赠送金额
     val paymentMethod = varchar("payment_method", 20).default("wechat") // wechat/balance
     val wechatOrderId = varchar("wechat_order_id", 100).nullable() // 微信支付订单号(transaction_id)
+
     /** 商户系统内部单号（out_trade_no），下单时生成，微信回调/查单均以此关联，唯一 */
     val outTradeNo = varchar("out_trade_no", 64).nullable()
+
     /** 微信预支付交易会话标识（prepay_id），下单成功后回写，失败/未支付为空 */
     val prepayId = varchar("prepay_id", 64).nullable()
     val status = varchar("status", 20).default("pending") // pending/success/failed/refunded
@@ -674,6 +677,7 @@ object Appointments : Table("appointment") {
     val cancelReason = text("cancel_reason").nullable()
     val cancelledBy = long("cancelled_by").nullable() // 取消操作人
     val cancelledAt = datetime("cancelled_at").nullable()
+
     // 距就诊不足取消时限时，用户提交的门店待审核取消申请（需求 3.2.2）
     val cancelRequestStatus = varchar("cancel_request_status", 20).nullable() // pending/approved/rejected
     val cancelRequestReason = text("cancel_request_reason").nullable()
@@ -683,8 +687,10 @@ object Appointments : Table("appointment") {
     val arrivedAt = datetime("arrived_at").nullable()
     val completedAt = datetime("completed_at").nullable()
     val noShowCount = integer("no_show_count").default(0) // 累计爽约次数
+
     /** 「就诊前一天 20:00」提醒是否已发送（0/1），定时任务幂等标记 */
     val remindEveningSent = integer("remind_evening_sent").default(0)
+
     /** 「就诊当天 10:00」提醒是否已发送（0/1），定时任务幂等标记 */
     val remindMorningSent = integer("remind_morning_sent").default(0)
     val diagnosis = text("diagnosis").nullable()  // 诊断结果/电子病历摘要
@@ -713,6 +719,7 @@ object PointsRules : Table("points_rule") {
     val ruleType = varchar("rule_type", 20)   // earn/spend
     val actionType = varchar("action_type", 30) // consumption/recharge/signup/profile_complete/review/referral
     val pointsPerUnit = integer("points_per_unit") // 每 unitAmount 个单位获得的积分
+
     /**
      * 计分单位数量，与 [pointsPerUnit] 共同表达比率：每 unitAmount 个单位积 pointsPerUnit 分。
      *
@@ -743,6 +750,7 @@ object PointsRecords : Table("points_record") {
     val sourceId = long("source_id").nullable() // 关联ID（如消费记录ID）
     val expiresAt = datetime("expires_at")      // 过期时间
     val description = text("description").nullable()
+
     /**
      * 该发放批次已被「过期清零」处理的积分数量（0..changeAmount）。
      *
@@ -751,6 +759,7 @@ object PointsRecords : Table("points_record") {
      * 仅对 changeAmount>0 的发放记录有意义，消耗记录恒为 0。
      */
     val expiredAmount = integer("expired_amount").default(0)
+
     /** 「到期前 30 天」提醒是否已发送（时间戳，null=未提醒），避免每日任务重复推送 */
     val expiryNotifiedAt = datetime("expiry_notified_at").nullable()
     val createdAt = datetime("created_at").defaultExpression(CurrentTimestamp)
@@ -809,6 +818,7 @@ object ReferralRelations : Table("referral_relation") {
 object ReferralRewards : Table("referral_reward") {
     val id = long("id").autoIncrement()
     val relationId = long("relation_id")      // 关联推荐关系
+
     /** 触发本笔奖励的消费记录ID；消费撤销时据此精确反向回滚，人工发放为 NULL */
     val consumptionRecordId = long("consumption_record_id").nullable()
     val referrerId = long("referrer_id")
@@ -894,6 +904,7 @@ object UserCoupons : Table("user_coupon") {
     val status = varchar("status", 20).default("unused") // unused/used/expired
     val usedAt = datetime("used_at").nullable()
     val appointmentId = long("appointment_id").nullable() // 使用时的预约ID
+
     // 发券时快照。模板后续修改只影响新券，历史券始终按以下字段展示和核销。
     val nameSnapshot = varchar("name_snapshot", 100).nullable()
     val couponTypeSnapshot = varchar("coupon_type_snapshot", 20).nullable()
@@ -969,6 +980,7 @@ object MessageTemplates : Table("message_template") {
 object UploadedFiles : Table("uploaded_file") {
     val id = long("id").autoIncrement()
     val userId = long("user_id")
+
     /**
      * 文件归属方：user=C 端用户上传，admin=管理端上传。
      *
@@ -1142,6 +1154,7 @@ object PointsExchangeOrders : Table("points_exchange_order") {
     val id = long("id").autoIncrement()
     val userId = long("user_id")
     val goodsId = long("goods_id")
+
     /** 兑换时商品名称/积分的快照：商品后续改名或调价不影响历史订单展示 */
     val goodsName = varchar("goods_name", 100)
     val pointsCost = integer("points_cost")

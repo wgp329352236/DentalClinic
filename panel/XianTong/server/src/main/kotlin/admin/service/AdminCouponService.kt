@@ -1,32 +1,15 @@
 package com.dentalclinic.admin.service
 
 import com.dentalclinic.admin.auth.ClinicScope
-import com.dentalclinic.admin.entity.Appointments
-import com.dentalclinic.admin.entity.CouponIssueRules
-import com.dentalclinic.admin.entity.CouponTemplates
-import com.dentalclinic.admin.entity.MemberLevels
-import com.dentalclinic.admin.entity.UserCoupons
-import com.dentalclinic.admin.entity.Users
+import com.dentalclinic.admin.entity.*
 import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
-import com.dentalclinic.common.BaseService
-import com.dentalclinic.common.CouponIssuanceService
-import com.dentalclinic.common.CouponIssueRuleService
-import com.dentalclinic.common.CouponRuleValidator
-import com.dentalclinic.common.CouponUseChannel
+import com.dentalclinic.common.*
 import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.plus
-import org.jetbrains.exposed.v1.r2dbc.andWhere
-import org.jetbrains.exposed.v1.r2dbc.deleteWhere
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.r2dbc.*
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -692,8 +675,10 @@ data class GrantCouponsRequest(
 sealed class GrantResult {
     @Serializable
     data class Success(val count: Int) : GrantResult()
+
     @Serializable
     data class PartialSuccess(val successCount: Int, val failedUsers: List<Long>) : GrantResult()
+
     @Serializable
     data class Error(val message: String) : GrantResult()
 }
@@ -776,6 +761,7 @@ data class ScanRedeemResponse(
 sealed class ScanRedeemResult {
     @Serializable
     data class Success(val couponName: String, val faceValue: Double) : ScanRedeemResult()
+
     @Serializable
     data class Error(val message: String) : ScanRedeemResult()
 }
@@ -812,6 +798,7 @@ data class UserCouponsResponse(
 sealed class DeleteCouponResult {
     @Serializable
     object Success : DeleteCouponResult()
+
     @Serializable
     data class Error(val message: String) : DeleteCouponResult()
 }

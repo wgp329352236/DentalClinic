@@ -70,55 +70,65 @@ fun Application.userRechargeRoutes(
 
                     when (result) {
                         is RechargeResult.Pending -> {
-                            call.respond(ApiResponse(
-                                code = 0,
-                                message = "订单已创建，请完成支付",
-                                data = RechargeResponseDto(
-                                    recordId = result.recordId,
-                                    status = "pending",
-                                    mock = false,
-                                    amount = result.amount,
-                                    bonusAmount = result.bonusAmount,
-                                    payParams = PayParamsDto(
-                                        timeStamp = result.payParams.timeStamp,
-                                        nonceStr = result.payParams.nonceStr,
-                                        packageValue = result.payParams.packageValue,
-                                        signType = result.payParams.signType,
-                                        paySign = result.payParams.paySign
+                            call.respond(
+                                ApiResponse(
+                                    code = 0,
+                                    message = "订单已创建，请完成支付",
+                                    data = RechargeResponseDto(
+                                        recordId = result.recordId,
+                                        status = "pending",
+                                        mock = false,
+                                        amount = result.amount,
+                                        bonusAmount = result.bonusAmount,
+                                        payParams = PayParamsDto(
+                                            timeStamp = result.payParams.timeStamp,
+                                            nonceStr = result.payParams.nonceStr,
+                                            packageValue = result.payParams.packageValue,
+                                            signType = result.payParams.signType,
+                                            paySign = result.payParams.paySign
+                                        )
                                     )
                                 )
-                            ))
+                            )
                         }
+
                         is RechargeResult.Success -> {
-                            call.respond(ApiResponse(
-                                code = 0,
-                                message = "充值成功",
-                                data = RechargeResponseDto(
-                                    recordId = result.recordId,
-                                    status = "success",
-                                    mock = true,
-                                    amount = result.amount,
-                                    bonusAmount = result.bonusAmount,
-                                    totalAdded = result.totalAdded,
-                                    pointsEarned = result.pointsEarned,
-                                    paidAt = result.paidAt
+                            call.respond(
+                                ApiResponse(
+                                    code = 0,
+                                    message = "充值成功",
+                                    data = RechargeResponseDto(
+                                        recordId = result.recordId,
+                                        status = "success",
+                                        mock = true,
+                                        amount = result.amount,
+                                        bonusAmount = result.bonusAmount,
+                                        totalAdded = result.totalAdded,
+                                        pointsEarned = result.pointsEarned,
+                                        paidAt = result.paidAt
+                                    )
                                 )
-                            ))
+                            )
                         }
+
                         is RechargeResult.Error -> {
-                            call.respond(ApiResponse<Unit>(
-                                code = 400,
-                                message = result.message
-                            ))
+                            call.respond(
+                                ApiResponse<Unit>(
+                                    code = 400,
+                                    message = result.message
+                                )
+                            )
                         }
                     }
                 } catch (e: ConflictException) {
                     // 乐观锁冲突属可重试的并发问题，回 409 让前端提示稍后再试，而不是当成服务器故障
                     logger.warn("[Recharge]: 用户 $userId 充值遇并发冲突: ${e.message}")
-                    call.respond(ApiResponse<Unit>(
-                        code = 409,
-                        message = e.message ?: "余额正在被其他操作变更，请稍后重试"
-                    ))
+                    call.respond(
+                        ApiResponse<Unit>(
+                            code = 409,
+                            message = e.message ?: "余额正在被其他操作变更，请稍后重试"
+                        )
+                    )
                 } catch (e: Exception) {
                     val (code, message) = translateApiError(
                         logger, "[Recharge]: 用户 $userId 充值", "充值失败，请稍后重试", e
@@ -235,7 +245,8 @@ fun Application.userRechargeRoutes(
                     logger.warn("[Recharge]: 读取充值档位失败: ${e.message}")
                     RechargeTierService.FALLBACK_TIERS
                 }
-                call.respond(ApiResponse(
+                call.respond(
+                    ApiResponse(
                     code = 0,
                     message = "success",
                     data = tiers.map { tier ->

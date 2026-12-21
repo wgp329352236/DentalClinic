@@ -13,31 +13,8 @@ import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.Op
-import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.case
-import org.jetbrains.exposed.v1.core.count
-import org.jetbrains.exposed.v1.core.countDistinct
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greater
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.lessEq
-import org.jetbrains.exposed.v1.core.like
-import org.jetbrains.exposed.v1.core.lowerCase
-import org.jetbrains.exposed.v1.core.max
-import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.sum
-import org.jetbrains.exposed.v1.core.times
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.r2dbc.andWhere
-import org.jetbrains.exposed.v1.r2dbc.deleteWhere
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.r2dbc.*
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -52,22 +29,22 @@ class AdminPointsService : BaseService() {
      */
     suspend fun getPointsRules(): List<PointsRuleDto> = dbQuery {
         PointsRules.selectAll()
-                .orderBy(PointsRules.id, SortOrder.ASC)
-                .toList()
-                .map { row ->
-                    PointsRuleDto(
-                        id = row[PointsRules.id],
-                        ruleName = row[PointsRules.ruleName],
-                        ruleType = row[PointsRules.ruleType],
-                        actionType = row[PointsRules.actionType],
-                        pointsPerUnit = row[PointsRules.pointsPerUnit],
-                        unitDescription = row[PointsRules.unitDescription],
-                        dailyLimit = row[PointsRules.dailyLimit],
-                        monthlyLimit = row[PointsRules.monthlyLimit],
-                        validityMonths = row[PointsRules.validityMonths],
-                        status = row[PointsRules.status]
-                    )
-                }
+            .orderBy(PointsRules.id, SortOrder.ASC)
+            .toList()
+            .map { row ->
+                PointsRuleDto(
+                    id = row[PointsRules.id],
+                    ruleName = row[PointsRules.ruleName],
+                    ruleType = row[PointsRules.ruleType],
+                    actionType = row[PointsRules.actionType],
+                    pointsPerUnit = row[PointsRules.pointsPerUnit],
+                    unitDescription = row[PointsRules.unitDescription],
+                    dailyLimit = row[PointsRules.dailyLimit],
+                    monthlyLimit = row[PointsRules.monthlyLimit],
+                    validityMonths = row[PointsRules.validityMonths],
+                    status = row[PointsRules.status]
+                )
+            }
     }
 
     /**
@@ -76,16 +53,16 @@ class AdminPointsService : BaseService() {
     suspend fun createPointsRule(request: CreatePointsRuleRequest): Long = dbQuery {
         assertActionTypeAvailable(request.actionType)
         PointsRules.insert {
-                it[ruleName] = request.ruleName
-                it[ruleType] = request.ruleType
-                it[actionType] = request.actionType
-                it[pointsPerUnit] = request.pointsPerUnit
-                it[unitDescription] = request.unitDescription
-                it[dailyLimit] = request.dailyLimit
-                it[monthlyLimit] = request.monthlyLimit
-                it[validityMonths] = request.validityMonths
-                it[status] = request.status
-            } get PointsRules.id
+            it[ruleName] = request.ruleName
+            it[ruleType] = request.ruleType
+            it[actionType] = request.actionType
+            it[pointsPerUnit] = request.pointsPerUnit
+            it[unitDescription] = request.unitDescription
+            it[dailyLimit] = request.dailyLimit
+            it[monthlyLimit] = request.monthlyLimit
+            it[validityMonths] = request.validityMonths
+            it[status] = request.status
+        } get PointsRules.id
     }
 
     /**
@@ -98,16 +75,16 @@ class AdminPointsService : BaseService() {
         if (!exists) throw NotFoundException("积分规则不存在")
         assertActionTypeAvailable(request.actionType, excludeId = id)
         PointsRules.update({ PointsRules.id eq id }) {
-                it[ruleName] = request.ruleName
-                it[ruleType] = request.ruleType
-                it[actionType] = request.actionType
-                it[pointsPerUnit] = request.pointsPerUnit
-                it[unitDescription] = request.unitDescription
-                it[dailyLimit] = request.dailyLimit
-                it[monthlyLimit] = request.monthlyLimit
-                it[validityMonths] = request.validityMonths
-                it[status] = request.status
-            }
+            it[ruleName] = request.ruleName
+            it[ruleType] = request.ruleType
+            it[actionType] = request.actionType
+            it[pointsPerUnit] = request.pointsPerUnit
+            it[unitDescription] = request.unitDescription
+            it[dailyLimit] = request.dailyLimit
+            it[monthlyLimit] = request.monthlyLimit
+            it[validityMonths] = request.validityMonths
+            it[status] = request.status
+        }
     }
 
     /**
@@ -369,7 +346,7 @@ class AdminPointsService : BaseService() {
                 currentBalance = balances[userId] ?: 0,
                 totalEarned = row[earned] ?: 0,
                 totalSpent = row[spent] ?: 0,
-                recordCount = row[recordCount] ?: 0L,
+                recordCount = row[recordCount],
                 lastChangeAt = row[lastChangeAt]?.format(formatter) ?: ""
             )
         }

@@ -1,7 +1,6 @@
 package com.dentalclinic.common.config
 
 import com.dentalclinic.admin.entity.AdminSystemConfigs
-import com.dentalclinic.common.config.DBConfig
 import kotlinx.coroutines.flow.singleOrNull
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.selectAll

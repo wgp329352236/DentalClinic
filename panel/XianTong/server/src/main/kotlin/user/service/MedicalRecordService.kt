@@ -1,19 +1,10 @@
 package com.dentalclinic.user.service
 
-import com.dentalclinic.admin.entity.Appointments
-import com.dentalclinic.admin.entity.Clinics
-import com.dentalclinic.admin.entity.ConsumptionRecords
-import com.dentalclinic.admin.entity.Departments
-import com.dentalclinic.admin.entity.Doctors
+import com.dentalclinic.admin.entity.*
 import com.dentalclinic.common.BaseService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.andWhere
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import java.time.format.DateTimeFormatter
@@ -43,7 +34,7 @@ class MedicalRecordService : BaseService() {
         var query = Appointments.selectAll()
             .where {
                 (Appointments.userId eq userId) and
-                (Appointments.status eq "completed")
+                        (Appointments.status eq "completed")
             }
 
         if (!startDate.isNullOrBlank()) {
@@ -89,7 +80,7 @@ class MedicalRecordService : BaseService() {
                 val doctorName = doctorsMap[row[Appointments.doctorId]]?.first?.lowercase() ?: ""
 
                 diagnosis.contains(kw) || remark.contains(kw) ||
-                clinicName.contains(kw) || doctorName.contains(kw)
+                        clinicName.contains(kw) || doctorName.contains(kw)
             }
         } else {
             rows
@@ -132,7 +123,7 @@ class MedicalRecordService : BaseService() {
         val appointmentRow = Appointments.selectAll()
             .where {
                 (Appointments.id eq appointmentId) and
-                (Appointments.userId eq userId)
+                        (Appointments.userId eq userId)
             }
             .toList()
             .firstOrNull() ?: return@dbQuery null
@@ -166,7 +157,7 @@ class MedicalRecordService : BaseService() {
             .toList()
         val settledConsumptionRows = consumptionRows.filter {
             it[ConsumptionRecords.status] == "success" &&
-                it[ConsumptionRecords.paymentStatus] == "success"
+                    it[ConsumptionRecords.paymentStatus] == "success"
         }
 
         val consumptionDetails = consumptionRows.map { row ->
@@ -245,8 +236,8 @@ class MedicalRecordService : BaseService() {
             .toList()
             .filter {
                 it[ConsumptionRecords.appointmentId] != null &&
-                    it[ConsumptionRecords.status] == "success" &&
-                    it[ConsumptionRecords.paymentStatus] == "success"
+                        it[ConsumptionRecords.status] == "success" &&
+                        it[ConsumptionRecords.paymentStatus] == "success"
             }
             .groupBy { it[ConsumptionRecords.appointmentId]!! }
             .mapValues { (_, rows) -> rows.sumOf { it[ConsumptionRecords.amount].toDouble() } }

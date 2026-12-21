@@ -1,41 +1,16 @@
 package com.dentalclinic.admin.service
 
-import com.dentalclinic.admin.entity.Appointments
-import com.dentalclinic.admin.entity.Clinics
-import com.dentalclinic.admin.entity.ConsumptionRecords
-import com.dentalclinic.admin.entity.CouponTemplates
-import com.dentalclinic.admin.entity.MemberLevels
-import com.dentalclinic.admin.entity.PointsRecords
-import com.dentalclinic.admin.entity.PointsRules
-import com.dentalclinic.admin.entity.ReferralRelations
-import com.dentalclinic.admin.entity.ReferralRewards
-import com.dentalclinic.admin.entity.UserCoupons
-import com.dentalclinic.admin.entity.UserMemberLevels
-import com.dentalclinic.admin.entity.UserPointsSummary
-import com.dentalclinic.admin.entity.UserWallets
-import com.dentalclinic.admin.entity.WalletTransactions
-import com.dentalclinic.admin.entity.Users
+import com.dentalclinic.admin.entity.*
 import com.dentalclinic.admin.util.ConflictException
 import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
-import com.dentalclinic.common.BaseService
-import com.dentalclinic.common.CouponRuleValidator
-import com.dentalclinic.common.CouponUseChannel
-import com.dentalclinic.common.CouponIssueRuleService
-import com.dentalclinic.common.security.PhoneCipherService
-import com.dentalclinic.common.ReferralRewardOutcome
-import com.dentalclinic.common.ReferralRewardService
-import com.dentalclinic.common.scheduler.ScheduledNotifier
+import com.dentalclinic.common.*
 import com.dentalclinic.common.config.GiftDeductConfig
+import com.dentalclinic.common.scheduler.ScheduledNotifier
+import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.andWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
@@ -110,7 +85,8 @@ class ConsumptionAdminService(
         // 1. 会员等级折扣（需求 3.3.2）
         val levelSnapshot = loadMemberLevel(request.userId)
         val originalAmount = request.originalAmount.toBigDecimal().money()
-        val discountAmount = originalAmount.subtract(originalAmount.multiply(levelSnapshot.discountRate).money()).money()
+        val discountAmount =
+            originalAmount.subtract(originalAmount.multiply(levelSnapshot.discountRate).money()).money()
         val discountedAmount = originalAmount.subtract(discountAmount)
 
         // 2. 优惠券抵扣（先校验并占用，避免同一张券在待支付期间被重复使用）
@@ -269,7 +245,7 @@ class ConsumptionAdminService(
         val now = LocalDateTime.now()
         val flipped = ConsumptionRecords.update({
             (ConsumptionRecords.id eq consumptionId) and
-                (ConsumptionRecords.paymentStatus eq "pending")
+                    (ConsumptionRecords.paymentStatus eq "pending")
         }) {
             it[ConsumptionRecords.paymentStatus] = "success"
             it[ConsumptionRecords.paidAt] = now
@@ -528,7 +504,7 @@ class ConsumptionAdminService(
         val referralPointsByUser = PointsRecords.selectAll()
             .where {
                 (PointsRecords.sourceId eq id) and
-                    (PointsRecords.sourceType inList ReferralRewardService.REFERRAL_SOURCE_TYPES)
+                        (PointsRecords.sourceType inList ReferralRewardService.REFERRAL_SOURCE_TYPES)
             }
             .toList()
             .groupBy { it[PointsRecords.userId] }
@@ -538,7 +514,7 @@ class ConsumptionAdminService(
         val referralBonusByUser = WalletTransactions.selectAll()
             .where {
                 (WalletTransactions.relatedId eq id) and
-                    (WalletTransactions.changeType eq "referral_reward")
+                        (WalletTransactions.changeType eq "referral_reward")
             }
             .toList()
             .groupBy { it[WalletTransactions.userId] }
@@ -964,7 +940,8 @@ class ConsumptionAdminService(
         if (raw <= 0) return PointsAward(0, validityMonths)
 
         val cappedByDay = minOf(raw, remainingQuota(userId, "consumption", rule[PointsRules.dailyLimit], daily = true))
-        val points = minOf(cappedByDay, remainingQuota(userId, "consumption", rule[PointsRules.monthlyLimit], daily = false))
+        val points =
+            minOf(cappedByDay, remainingQuota(userId, "consumption", rule[PointsRules.monthlyLimit], daily = false))
         return PointsAward(points, validityMonths)
     }
 
@@ -980,8 +957,8 @@ class ConsumptionAdminService(
         val granted = PointsRecords.selectAll()
             .where {
                 (PointsRecords.userId eq userId) and
-                    (PointsRecords.sourceType eq sourceType) and
-                    (PointsRecords.createdAt greaterEq periodStart)
+                        (PointsRecords.sourceType eq sourceType) and
+                        (PointsRecords.createdAt greaterEq periodStart)
             }
             .toList()
             .sumOf { it[PointsRecords.changeAmount] }
@@ -1026,7 +1003,7 @@ class ConsumptionAdminService(
                 .where { (MemberLevels.levelCode eq DEFAULT_LEVEL_CODE) and (MemberLevels.status eq 1) }
                 .toList()
                 .firstOrNull()
-                ?: return LevelChangeResult(accumulated.toDouble(), DEFAULT_LEVEL_CODE, null, false)
+            ?: return LevelChangeResult(accumulated.toDouble(), DEFAULT_LEVEL_CODE, null, false)
 
             UserMemberLevels.insert {
                 it[UserMemberLevels.userId] = userId
@@ -1112,7 +1089,7 @@ class ConsumptionAdminService(
             templateKey = "level_change",
             title = "会员等级提升",
             content = "恭喜！您的累计消费已达 ${accumulated.money()} 元，会员等级提升为" +
-                "「${level[MemberLevels.levelName]}」，可享 ${formatDiscount(level[MemberLevels.discountRate])} 诊疗折扣。",
+                    "「${level[MemberLevels.levelName]}」，可享 ${formatDiscount(level[MemberLevels.discountRate])} 诊疗折扣。",
             subscribeData = mapOf(
                 "thing1" to level[MemberLevels.levelName],
                 "thing2" to "等级提升"
@@ -1166,11 +1143,13 @@ class ConsumptionAdminService(
             newcomerCouponValue = outcome.newcomerCouponValue,
             referrerCouponValue = outcome.referrerCouponValue
         )
+
         is ReferralRewardOutcome.Ongoing -> ReferralRewardSummary(
             stage = "ongoing",
             referrerId = outcome.referrerId,
             points = outcome.points
         )
+
         is ReferralRewardOutcome.NoReward -> ReferralRewardSummary(
             stage = "none",
             referrerId = outcome.referrerId,

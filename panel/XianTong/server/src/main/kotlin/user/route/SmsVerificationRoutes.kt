@@ -3,7 +3,6 @@ package com.dentalclinic.user.route
 import com.dentalclinic.admin.dto.response.ApiResponse
 import com.dentalclinic.common.security.SmsVerificationService
 import com.dentalclinic.user.auth.userAuthenticated
-import com.dentalclinic.user.auth.userId
 import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
@@ -20,12 +19,11 @@ fun Application.smsVerificationRoutes(smsService: SmsVerificationService) {
                 // 发送验证码
                 post("/send") {
                     val request = call.receive<SendSmsRequest>()
-                    val result = smsService.sendVerificationCode(request.phone)
-
-                    when (result) {
+                    when (val result = smsService.sendVerificationCode(request.phone)) {
                         is SmsVerificationService.SendResult.Success -> {
                             call.respond(ApiResponse.ok<Any>(message = "验证码已发送"))
                         }
+
                         is SmsVerificationService.SendResult.Error -> {
                             call.respond(ApiResponse.error<Any>(400, result.message))
                         }
@@ -35,12 +33,11 @@ fun Application.smsVerificationRoutes(smsService: SmsVerificationService) {
                 // 验证验证码
                 post("/verify") {
                     val request = call.receive<VerifySmsRequest>()
-                    val result = smsService.verifyCode(request.phone, request.code)
-
-                    when (result) {
+                    when (val result = smsService.verifyCode(request.phone, request.code)) {
                         is SmsVerificationService.VerifyResult.Success -> {
                             call.respond(ApiResponse.ok<Any>(message = "验证成功"))
                         }
+
                         is SmsVerificationService.VerifyResult.Error -> {
                             call.respond(ApiResponse.error<Any>(400, result.message))
                         }

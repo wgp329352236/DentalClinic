@@ -20,153 +20,158 @@ fun Application.userCouponRoutes(couponService: CouponService) {
     routing {
         route("/api/v1/coupons") {
             userAuthenticated {
-            /**
-             * Get user's coupon list.
-             * GET /api/v1/coupons?status=unused
-             */
-            get("") {
-                val userId = call.userId()
-                val status = call.request.queryParameters["status"]
-                val coupons = couponService.getUserCoupons(userId, status)
-                call.respond(ApiResponse(code = 0, message = "success", data = coupons))
-            }
-
-            /**
-             * Get coupon detail for QR code generation.
-             * GET /api/v1/coupons/{id}/detail
-             */
-            get("/{id}/detail") {
-                val userId = call.userId()
-                val couponId = call.parameters["id"]?.toLongOrNull()
-
-                if (couponId == null) {
-                    call.respond(ApiResponse<Unit>(code = 400, message = "无效的优惠券ID"))
-                    return@get
+                /**
+                 * Get user's coupon list.
+                 * GET /api/v1/coupons?status=unused
+                 */
+                get("") {
+                    val userId = call.userId()
+                    val status = call.request.queryParameters["status"]
+                    val coupons = couponService.getUserCoupons(userId, status)
+                    call.respond(ApiResponse(code = 0, message = "success", data = coupons))
                 }
 
-                val detail = couponService.getCouponDetail(userId, couponId)
-                if (detail != null) {
-                    call.respond(ApiResponse(code = 0, message = "success", data = detail))
-                } else {
-                    call.respond(ApiResponse<Unit>(code = 404, message = "优惠券不存在"))
-                }
-            }
+                /**
+                 * Get coupon detail for QR code generation.
+                 * GET /api/v1/coupons/{id}/detail
+                 */
+                get("/{id}/detail") {
+                    val userId = call.userId()
+                    val couponId = call.parameters["id"]?.toLongOrNull()
 
-            /**
-             * Redeem a coupon.
-             * POST /api/v1/coupons/redeem
-             * Body: { "couponCode": "NEW20057523", "appointmentId": 1 }
-             */
-            post("/redeem") {
-                val userId = call.userId()
-
-                try {
-                    val request = call.receive<RedeemCouponRequest>()
-                    val result = couponService.redeemCoupon(userId, request.couponCode, request.appointmentId)
-
-                    when (result) {
-                        is CouponRedeemResult.Success -> {
-                            call.respond(ApiResponse(
-                                code = 0,
-                                message = "核销成功",
-                                data = CouponRedeemDto(result.couponName, result.faceValue)
-                            ))
-                        }
-                        is CouponRedeemResult.Error -> {
-                            call.respond(ApiResponse<Unit>(code = 400, message = result.message))
-                        }
+                    if (couponId == null) {
+                        call.respond(ApiResponse<Unit>(code = 400, message = "无效的优惠券ID"))
+                        return@get
                     }
-                } catch (e: Exception) {
-                    // 业务错误已由 CouponRedeemResult.Error 走 400 分支，落到这里的只能是底层异常
-                    val (code, message) = translateApiError(
-                        logger, "[Coupon]: 用户 $userId 核销", "核销失败，请稍后重试", e
-                    )
-                    call.respond(ApiResponse<Unit>(code = code, message = message))
+
+                    val detail = couponService.getCouponDetail(userId, couponId)
+                    if (detail != null) {
+                        call.respond(ApiResponse(code = 0, message = "success", data = detail))
+                    } else {
+                        call.respond(ApiResponse<Unit>(code = 404, message = "优惠券不存在"))
+                    }
                 }
-            }
 
-            /**
-             * 推广领券：扫码进入小程序自动领取 2 张券（幂等，每人每模板限领一次）。
-             * POST /api/v1/coupons/promo-claim
-             * Body: { "templateId": 1 }
-             */
-            post("/promo-claim") {
-                val userId = call.userId()
+                /**
+                 * Redeem a coupon.
+                 * POST /api/v1/coupons/redeem
+                 * Body: { "couponCode": "NEW20057523", "appointmentId": 1 }
+                 */
+                post("/redeem") {
+                    val userId = call.userId()
 
-                try {
-                    val request = call.receive<PromoClaimRequest>()
-                    if (request.templateId == null) {
-                        call.respond(ApiResponse<Unit>(code = 400, message = "缺少模板ID"))
+                    try {
+                        val request = call.receive<RedeemCouponRequest>()
+                        val result = couponService.redeemCoupon(userId, request.couponCode, request.appointmentId)
+
+                        when (result) {
+                            is CouponRedeemResult.Success -> {
+                                call.respond(
+                                    ApiResponse(
+                                        code = 0,
+                                        message = "核销成功",
+                                        data = CouponRedeemDto(result.couponName, result.faceValue)
+                                    )
+                                )
+                            }
+
+                            is CouponRedeemResult.Error -> {
+                                call.respond(ApiResponse<Unit>(code = 400, message = result.message))
+                            }
+                        }
+                    } catch (e: Exception) {
+                        // 业务错误已由 CouponRedeemResult.Error 走 400 分支，落到这里的只能是底层异常
+                        val (code, message) = translateApiError(
+                            logger, "[Coupon]: 用户 $userId 核销", "核销失败，请稍后重试", e
+                        )
+                        call.respond(ApiResponse<Unit>(code = code, message = message))
+                    }
+                }
+
+                /**
+                 * 推广领券：扫码进入小程序自动领取 2 张券（幂等，每人每模板限领一次）。
+                 * POST /api/v1/coupons/promo-claim
+                 * Body: { "templateId": 1 }
+                 */
+                post("/promo-claim") {
+                    val userId = call.userId()
+
+                    try {
+                        val request = call.receive<PromoClaimRequest>()
+                        if (request.templateId == null) {
+                            call.respond(ApiResponse<Unit>(code = 400, message = "缺少模板ID"))
+                            return@post
+                        }
+                        when (val result = couponService.claimPromo(userId, request.templateId)) {
+                            is PromoClaimResult.Success -> {
+                                call.respond(
+                                    ApiResponse(
+                                        code = 0,
+                                        message = "领取成功",
+                                        data = PromoClaimDto(result.coupons)
+                                    )
+                                )
+                            }
+
+                            is PromoClaimResult.Error -> {
+                                call.respond(ApiResponse<Unit>(code = 400, message = result.message))
+                            }
+                        }
+                    } catch (e: Exception) {
+                        val (code, message) = translateApiError(
+                            logger,
+                            "[Coupon]: 用户 $userId 推广领券",
+                            "领取失败，请稍后重试",
+                            e
+                        )
+                        call.respond(ApiResponse<Unit>(code = code, message = message))
+                    }
+                }
+
+                /**
+                 * Claim a coupon by template ID.
+                 * POST /api/v1/coupons/claim/{templateId}
+                 */
+                post("/claim/{templateId}") {
+                    val userId = call.userId()
+                    val templateId = call.parameters["templateId"]?.toLongOrNull()
+
+                    if (templateId == null) {
+                        call.respond(ApiResponse<Unit>(code = 400, message = "无效的模板ID"))
                         return@post
                     }
-                    val result = couponService.claimPromo(userId, request.templateId)
 
-                    when (result) {
-                        is PromoClaimResult.Success -> {
-                            call.respond(ApiResponse(
-                                code = 0,
-                                message = "领取成功",
-                                data = PromoClaimDto(result.coupons)
-                            ))
-                        }
-                        is PromoClaimResult.Error -> {
-                            call.respond(ApiResponse<Unit>(code = 400, message = result.message))
-                        }
-                    }
-                } catch (e: Exception) {
-                    val (code, message) = translateApiError(
-                        logger,
-                        "[Coupon]: 用户 $userId 推广领券",
-                        "领取失败，请稍后重试",
-                        e
-                    )
-                    call.respond(ApiResponse<Unit>(code = code, message = message))
-                }
-            }
-
-            /**
-             * Claim a coupon by template ID.
-             * POST /api/v1/coupons/claim/{templateId}
-             */
-            post("/claim/{templateId}") {
-                val userId = call.userId()
-                val templateId = call.parameters["templateId"]?.toLongOrNull()
-
-                if (templateId == null) {
-                    call.respond(ApiResponse<Unit>(code = 400, message = "无效的模板ID"))
-                    return@post
-                }
-
-                try {
-                    val result = couponService.claimCoupon(userId, templateId)
-
-                    when (result) {
-                        is CouponClaimResult.Success -> {
-                            call.respond(ApiResponse(
-                                code = 0,
-                                message = "领取成功",
-                                data = CouponClaimDto(
-                                    couponCode = result.couponCode,
-                                    couponName = result.couponName,
-                                    faceValue = result.faceValue,
-                                    validTo = result.validTo
+                    try {
+                        when (val result = couponService.claimCoupon(userId, templateId)) {
+                            is CouponClaimResult.Success -> {
+                                call.respond(
+                                    ApiResponse(
+                                        code = 0,
+                                        message = "领取成功",
+                                        data = CouponClaimDto(
+                                            couponCode = result.couponCode,
+                                            couponName = result.couponName,
+                                            faceValue = result.faceValue,
+                                            validTo = result.validTo
+                                        )
+                                    )
                                 )
-                            ))
+                            }
+
+                            is CouponClaimResult.Error -> {
+                                call.respond(ApiResponse<Unit>(code = 400, message = result.message))
+                            }
                         }
-                        is CouponClaimResult.Error -> {
-                            call.respond(ApiResponse<Unit>(code = 400, message = result.message))
-                        }
+                    } catch (e: Exception) {
+                        val (code, message) = translateApiError(
+                            logger,
+                            "[Coupon]: 用户 $userId 领取优惠券, templateId=$templateId",
+                            "领取失败，请稍后重试",
+                            e
+                        )
+                        call.respond(ApiResponse<Unit>(code = code, message = message))
                     }
-                } catch (e: Exception) {
-                    val (code, message) = translateApiError(
-                        logger,
-                        "[Coupon]: 用户 $userId 领取优惠券, templateId=$templateId",
-                        "领取失败，请稍后重试",
-                        e
-                    )
-                    call.respond(ApiResponse<Unit>(code = code, message = message))
                 }
-            }
             }
         }
     }

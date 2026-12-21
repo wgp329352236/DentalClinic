@@ -10,7 +10,7 @@ import io.ktor.server.response.*
 import io.ktor.util.*
 import org.slf4j.LoggerFactory
 import org.slf4j.event.Level
-import java.util.UUID
+import java.util.*
 
 /** 请求追踪 ID 响应头：客户端报障时带上它，可定位整条请求日志 */
 const val REQUEST_ID_HEADER = "X-Request-Id"
@@ -97,10 +97,10 @@ private fun actor(call: ApplicationCall): String =
 
 private fun clientIp(request: ApplicationRequest): String =
     (
-        request.headers["X-Forwarded-For"]?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() }
-            ?: request.headers["X-Real-IP"]?.trim()?.takeIf { it.isNotEmpty() }
-            ?: request.local.remoteAddress
-        ).take(45)
+            request.headers["X-Forwarded-For"]?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() }
+                ?: request.headers["X-Real-IP"]?.trim()?.takeIf { it.isNotEmpty() }
+                ?: request.local.remoteAddress
+            ).take(45)
 
 private fun sanitizedQuery(request: ApplicationRequest): String {
     val params = request.queryParameters

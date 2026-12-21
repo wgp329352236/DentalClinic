@@ -62,15 +62,15 @@ object CouponRuleValidator {
         val normalizedCode = couponCode?.trim()
         val couponQuery = UserCoupons.selectAll().where {
             (UserCoupons.userId eq userId) and
-                if (userCouponId != null) {
-                    if (normalizedCode.isNullOrBlank()) {
-                        (UserCoupons.id eq userCouponId)
+                    if (userCouponId != null) {
+                        if (normalizedCode.isNullOrBlank()) {
+                            (UserCoupons.id eq userCouponId)
+                        } else {
+                            (UserCoupons.id eq userCouponId) and (UserCoupons.couponCode eq normalizedCode)
+                        }
                     } else {
-                        (UserCoupons.id eq userCouponId) and (UserCoupons.couponCode eq normalizedCode)
+                        (UserCoupons.couponCode eq normalizedCode!!)
                     }
-                } else {
-                    (UserCoupons.couponCode eq normalizedCode!!)
-                }
         }.forUpdate().toList()
         val coupon = couponQuery.singleOrNull() ?: return Result.Error("优惠券不存在")
 
@@ -95,17 +95,17 @@ object CouponRuleValidator {
         }
 
         val couponName = coupon[UserCoupons.nameSnapshot] ?: template?.get(CouponTemplates.name)
-            ?: return Result.Error("优惠券规则快照不完整")
+        ?: return Result.Error("优惠券规则快照不完整")
         val couponType = coupon[UserCoupons.couponTypeSnapshot] ?: template?.get(CouponTemplates.couponType)
-            ?: return Result.Error("优惠券类型缺失")
+        ?: return Result.Error("优惠券类型缺失")
         val faceValue = coupon[UserCoupons.faceValueSnapshot] ?: template?.get(CouponTemplates.faceValue)
-            ?: return Result.Error("优惠券面额缺失")
+        ?: return Result.Error("优惠券面额缺失")
         val minConsumption = coupon[UserCoupons.minConsumptionSnapshot] ?: template?.get(CouponTemplates.minConsumption)
-            ?: BigDecimal.ZERO
+        ?: BigDecimal.ZERO
         val validFrom = coupon[UserCoupons.validFromSnapshot] ?: template?.get(CouponTemplates.validFrom)
-            ?: return Result.Error("优惠券有效期缺失")
+        ?: return Result.Error("优惠券有效期缺失")
         val validTo = coupon[UserCoupons.validToSnapshot] ?: template?.get(CouponTemplates.validTo)
-            ?: return Result.Error("优惠券有效期缺失")
+        ?: return Result.Error("优惠券有效期缺失")
         val applicableDepartments = coupon[UserCoupons.applicableDepartmentsSnapshot]
             ?: template?.get(CouponTemplates.applicableDepartments)
 
@@ -174,6 +174,7 @@ object CouponRulePolicy {
         CouponUseChannel.APPOINTMENT -> if (couponType != "service") {
             "预约仅支持服务券，现金券请在消费结算时使用"
         } else null
+
         CouponUseChannel.CONSUMPTION -> if (couponType != "cash") {
             when (couponType) {
                 "discount" -> "折扣券暂不支持在消费录入中抵扣，请改用现金券"
@@ -181,6 +182,7 @@ object CouponRulePolicy {
                 else -> "未知的优惠券类型：$couponType"
             }
         } else null
+
         CouponUseChannel.SCAN -> if (couponType !in setOf("cash", "service")) {
             "扫码核销暂不支持折扣券"
         } else null

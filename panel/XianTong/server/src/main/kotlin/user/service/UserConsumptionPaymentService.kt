@@ -42,7 +42,7 @@ class UserConsumptionPaymentService(
         ConsumptionRecords.selectAll()
             .where {
                 (ConsumptionRecords.userId eq userId) and
-                    (ConsumptionRecords.paymentStatus eq "pending")
+                        (ConsumptionRecords.paymentStatus eq "pending")
             }
             .orderBy(ConsumptionRecords.createdAt, SortOrder.DESC)
             .toList()
@@ -65,8 +65,8 @@ class UserConsumptionPaymentService(
             val record = ConsumptionRecords.selectAll()
                 .where {
                     (ConsumptionRecords.id eq consumptionId) and
-                        (ConsumptionRecords.userId eq userId) and
-                        (ConsumptionRecords.paymentStatus eq "pending")
+                            (ConsumptionRecords.userId eq userId) and
+                            (ConsumptionRecords.paymentStatus eq "pending")
                 }
                 .toList()
                 .singleOrNull()
@@ -129,7 +129,7 @@ class UserConsumptionPaymentService(
 
             ConsumptionRecords.update({
                 (ConsumptionRecords.id eq context.recordId) and
-                    (ConsumptionRecords.paymentStatus eq "pending")
+                        (ConsumptionRecords.paymentStatus eq "pending")
             }) {
                 it[ConsumptionRecords.outTradeNo] = outTradeNo
                 it[ConsumptionRecords.prepayId] = createdPrepayId
@@ -178,7 +178,7 @@ class UserConsumptionPaymentService(
         if (notification.totalFen != expectedFen) {
             logger.error(
                 "[ConsumptionPayment] 回调金额不符 out_trade_no=${notification.outTradeNo} " +
-                    "期望=${expectedFen}分 回调=${notification.totalFen}分"
+                        "期望=${expectedFen}分 回调=${notification.totalFen}分"
             )
             return false
         }
@@ -188,6 +188,7 @@ class UserConsumptionPaymentService(
                 logger.info("[ConsumptionPayment] 消费 {} 已结算，忽略重复回调", record[ConsumptionRecords.id])
                 true
             }
+
             "pending" -> {
                 if (notification.tradeState == "SUCCESS") {
                     settlementService.finalizePaidConsumption(
@@ -203,6 +204,7 @@ class UserConsumptionPaymentService(
                     true
                 }
             }
+
             else -> true
         }
     }
@@ -215,7 +217,7 @@ class UserConsumptionPaymentService(
             ConsumptionRecords.selectAll()
                 .where {
                     (ConsumptionRecords.id eq consumptionId) and
-                        (ConsumptionRecords.userId eq userId)
+                            (ConsumptionRecords.userId eq userId)
                 }
                 .toList()
                 .singleOrNull()
@@ -240,7 +242,7 @@ class UserConsumptionPaymentService(
                     "CLOSED", "REVOKED", "PAYERROR" -> dbQuery {
                         ConsumptionRecords.update({
                             (ConsumptionRecords.id eq consumptionId) and
-                                (ConsumptionRecords.paymentStatus eq "pending")
+                                    (ConsumptionRecords.paymentStatus eq "pending")
                         }) {
                             it[ConsumptionRecords.outTradeNo] = null
                             it[ConsumptionRecords.prepayId] = null

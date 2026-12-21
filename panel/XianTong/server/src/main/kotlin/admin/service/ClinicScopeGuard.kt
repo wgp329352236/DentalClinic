@@ -1,26 +1,12 @@
 package com.dentalclinic.admin.service
 
 import com.dentalclinic.admin.auth.ClinicScope
-import com.dentalclinic.admin.entity.Appointments
-import com.dentalclinic.admin.entity.Clinics
-import com.dentalclinic.admin.entity.CustomerClinicRelations
-import com.dentalclinic.admin.entity.Departments
-import com.dentalclinic.admin.entity.DoctorClinicRels
-import com.dentalclinic.admin.entity.DoctorSchedules
-import com.dentalclinic.admin.entity.Doctors
-import com.dentalclinic.admin.entity.Users
+import com.dentalclinic.admin.entity.*
 import com.dentalclinic.admin.util.ForbiddenException
 import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
-import org.jetbrains.exposed.v1.core.Op
-import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.like
-import org.jetbrains.exposed.v1.core.lowerCase
-import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.andWhere
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 
@@ -92,12 +78,12 @@ suspend fun requireUserInScope(userId: Long, scope: ClinicScope): ResultRow {
 
     if (!scope.all) {
         val related = scope.clinicIds.isNotEmpty() &&
-            CustomerClinicRelations.selectAll()
-                .where {
-                    (CustomerClinicRelations.userId eq userId) and
-                        (CustomerClinicRelations.clinicId inList scope.clinicIds)
-                }
-                .count() > 0L
+                CustomerClinicRelations.selectAll()
+                    .where {
+                        (CustomerClinicRelations.userId eq userId) and
+                                (CustomerClinicRelations.clinicId inList scope.clinicIds)
+                    }
+                    .count() > 0L
         if (!related) throw ForbiddenException("无权访问该客户")
     }
     return user

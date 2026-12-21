@@ -45,7 +45,7 @@ object CustomerClinicRelationService {
         val existing = CustomerClinicRelations.selectAll()
             .where {
                 (CustomerClinicRelations.userId eq userId) and
-                    (CustomerClinicRelations.clinicId eq clinicId)
+                        (CustomerClinicRelations.clinicId eq clinicId)
             }
             .toList()
             .singleOrNull()
@@ -65,7 +65,7 @@ object CustomerClinicRelationService {
         } else {
             CustomerClinicRelations.update({
                 (CustomerClinicRelations.userId eq userId) and
-                    (CustomerClinicRelations.clinicId eq clinicId)
+                        (CustomerClinicRelations.clinicId eq clinicId)
             }) {
                 if (at < existing[CustomerClinicRelations.firstVisitAt]) {
                     it[CustomerClinicRelations.firstVisitAt] = at

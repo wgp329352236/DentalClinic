@@ -13,7 +13,7 @@ import com.dentalclinic.common.wx.WechatMiniClient
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.Serializable
-import java.util.Base64
+import java.util.*
 
 /**
  * 推广二维码响应。
@@ -181,6 +181,7 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
                         is com.dentalclinic.admin.service.DeleteCouponResult.Success -> {
                             call.ok<Unit>(message = "删除成功")
                         }
+
                         is com.dentalclinic.admin.service.DeleteCouponResult.Error -> {
                             throw ValidationException(result.message)
                         }
@@ -209,6 +210,7 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
                         is com.dentalclinic.admin.service.GrantResult.Success -> {
                             call.ok(mapOf("successCount" to result.count), "发放成功")
                         }
+
                         is com.dentalclinic.admin.service.GrantResult.PartialSuccess -> {
                             call.ok(
                                 mapOf(
@@ -218,6 +220,7 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
                                 "部分发放成功"
                             )
                         }
+
                         is com.dentalclinic.admin.service.GrantResult.Error -> {
                             throw ValidationException(result.message)
                         }
@@ -296,6 +299,7 @@ fun Route.couponRoutes(couponService: AdminCouponService) {
                                 "核销成功"
                             )
                         }
+
                         is com.dentalclinic.admin.service.ScanRedeemResult.Error -> {
                             throw ValidationException(result.message)
                         }

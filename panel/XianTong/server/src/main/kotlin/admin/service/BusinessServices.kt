@@ -9,24 +9,11 @@ import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.CouponUsageSupport
 import com.dentalclinic.common.CustomerIdentityService
-import com.dentalclinic.common.security.PhoneCipherService
 import com.dentalclinic.common.scheduler.ScheduledNotifier
+import com.dentalclinic.common.security.PhoneCipherService
 import kotlinx.coroutines.flow.toList
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.lessEq
-import org.jetbrains.exposed.v1.core.like
-import org.jetbrains.exposed.v1.core.lowerCase
-import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.r2dbc.andWhere
-import org.jetbrains.exposed.v1.r2dbc.deleteWhere
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.r2dbc.*
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -34,7 +21,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
-import java.util.UUID
+import java.util.*
 
 /**
  * 门诊管理
@@ -562,8 +549,8 @@ class AppointmentAdminService : BaseService() {
         val consumptionRows = ConsumptionRecords.selectAll()
             .where {
                 (ConsumptionRecords.appointmentId eq id) and
-                    (ConsumptionRecords.status eq "success") and
-                    (ConsumptionRecords.paymentStatus eq "success")
+                        (ConsumptionRecords.status eq "success") and
+                        (ConsumptionRecords.paymentStatus eq "success")
             }
             .toList()
 
@@ -671,7 +658,7 @@ class AppointmentAdminService : BaseService() {
             it[updatedAt] = now
         }
         CouponUsageSupport.releaseForAppointment(appointment[Appointments.userId], id)
-        
+
         // P1-6: 预约取消通知（微信订阅消息优先，降级站内信）
         val userId = appointment[Appointments.userId]
         val reasonText = if (reason.isNullOrBlank()) "未说明" else reason
@@ -791,7 +778,7 @@ class AppointmentAdminService : BaseService() {
         Appointments.update({ Appointments.id eq id }) {
             it[status] = "confirmed"
         }
-        
+
         // P1-6: 预约确认通知（微信订阅消息优先，降级站内信）
         val userId = appointment[Appointments.userId]
         val appointmentDate = appointment[Appointments.appointmentDate]
@@ -936,8 +923,8 @@ class AppointmentAdminService : BaseService() {
             val schedule = DoctorSchedules.selectAll()
                 .where {
                     (DoctorSchedules.doctorId eq req.doctorId) and
-                        (DoctorSchedules.dayOfWeek eq dayOfWeek) and
-                        (DoctorSchedules.isEnabled eq 1)
+                            (DoctorSchedules.dayOfWeek eq dayOfWeek) and
+                            (DoctorSchedules.isEnabled eq 1)
                 }
                 .toList()
                 .firstOrNull { row ->
@@ -949,9 +936,9 @@ class AppointmentAdminService : BaseService() {
             val bookedCount = Appointments.selectAll()
                 .where {
                     (Appointments.doctorId eq req.doctorId) and
-                        (Appointments.appointmentDate eq appointmentDate) and
-                        (Appointments.startTime eq req.startTime) and
-                        (Appointments.status neq "cancelled")
+                            (Appointments.appointmentDate eq appointmentDate) and
+                            (Appointments.startTime eq req.startTime) and
+                            (Appointments.status neq "cancelled")
                 }
                 .count()
             if (bookedCount >= schedule[DoctorSchedules.maxAppointments]) {
@@ -962,9 +949,9 @@ class AppointmentAdminService : BaseService() {
             val userBooked = Appointments.selectAll()
                 .where {
                     (Appointments.userId eq req.userId) and
-                        (Appointments.appointmentDate eq appointmentDate) and
-                        (Appointments.startTime eq req.startTime) and
-                        (Appointments.status neq "cancelled")
+                            (Appointments.appointmentDate eq appointmentDate) and
+                            (Appointments.startTime eq req.startTime) and
+                            (Appointments.status neq "cancelled")
                 }
                 .count()
             if (userBooked > 0L) {
@@ -1039,6 +1026,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
                 requireClinicInScope(clinicId, scope)
                 listOf(clinicId)
             }
+
             !scope.all -> scope.clinicIds
             else -> null
         }
@@ -1064,7 +1052,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
             }
             ids
         } else null
-        
+
         // P2-18: 会员等级筛选：先定位该等级的 userId 集合
         val levelUserIds: List<Long>? = if (memberLevel != null) {
             val levelId = MemberLevels.selectAll()
@@ -1082,7 +1070,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
                 ids
             } else null
         } else null
-        
+
         var query = Users.selectAll()
         if (status != null) {
             query = query.andWhere { Users.status eq status }
@@ -1098,11 +1086,11 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         }
         // P2-18: 注册日期范围筛选
         if (!startDate.isNullOrBlank()) {
-            val start = java.time.LocalDate.parse(startDate).atStartOfDay()
+            val start = LocalDate.parse(startDate).atStartOfDay()
             query = query.andWhere { Users.createdAt greaterEq start }
         }
         if (!endDate.isNullOrBlank()) {
-            val end = java.time.LocalDate.parse(endDate).atTime(23, 59, 59)
+            val end = LocalDate.parse(endDate).atTime(23, 59, 59)
             query = query.andWhere { Users.createdAt lessEq end }
         }
         // keyword 下推到 SQL：原先是「全表捞出再内存过滤」，客户量增长后每翻一页都要扫全表，
@@ -1112,7 +1100,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         if (!keyword.isNullOrBlank()) {
             val pattern = "%${keyword.trim().lowercase()}%"
             val nameCondition = (Users.nickname.lowerCase() like pattern) or
-                (Users.realName.lowerCase() like pattern)
+                    (Users.realName.lowerCase() like pattern)
             // 手机号密文不可做 LIKE；完整手机号通过 HMAC 盲索引精确匹配，部分号码只匹配姓名/昵称。
             val keywordCondition = if (PhoneCipherService.isValidMainlandMobile(keyword)) {
                 (Users.phoneHash eq PhoneCipherService.blindIndex(keyword)) or nameCondition
@@ -1159,8 +1147,8 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
             ConsumptionRecords.selectAll()
                 .where {
                     (ConsumptionRecords.userId inList userIds) and
-                        (ConsumptionRecords.status eq "success") and
-                        (ConsumptionRecords.paymentStatus eq "success")
+                            (ConsumptionRecords.status eq "success") and
+                            (ConsumptionRecords.paymentStatus eq "success")
                 }
                 .toList()
                 .groupBy { it[ConsumptionRecords.userId] }
@@ -1303,7 +1291,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         val recentConsumptions = allConsumptions.take(20)
         val successfulConsumptions = allConsumptions.filter {
             it[ConsumptionRecords.status] == "success" &&
-                it[ConsumptionRecords.paymentStatus] == "success"
+                    it[ConsumptionRecords.paymentStatus] == "success"
         }
 
         val appointmentClinicIds = recentAppointments.map { it[Appointments.clinicId] }.distinct()
@@ -1611,7 +1599,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         val discount = discountRate.multiply(BigDecimal.TEN).stripTrailingZeros().toPlainString()
         val verb = if (upgraded) "提升" else "调整"
         return "您的会员等级已${verb}为「$levelName」，可享 $discount 折诊疗折扣。" +
-            "调整原因：${reason.take(100)}。"
+                "调整原因：${reason.take(100)}。"
     }
 
     suspend fun adjustPoints(
@@ -1784,7 +1772,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         if (balance > BigDecimal.ZERO || bonus > BigDecimal.ZERO) {
             throw ValidationException(
                 "该客户钱包仍有余额（本金 ${balance.stripTrailingZeros().toPlainString()} 元、" +
-                    "赠送 ${bonus.stripTrailingZeros().toPlainString()} 元），请先清算后再删除"
+                        "赠送 ${bonus.stripTrailingZeros().toPlainString()} 元），请先清算后再删除"
             )
         }
         val points = UserPointsSummary.selectAll()
@@ -1797,7 +1785,7 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         val unfinished = Appointments.selectAll()
             .where {
                 (Appointments.userId eq id) and
-                    (Appointments.status inList listOf("pending", "confirmed", "arrived"))
+                        (Appointments.status inList listOf("pending", "confirmed", "arrived"))
             }
             .count()
         if (unfinished > 0) throw ValidationException("该客户还有 $unfinished 个未完成预约，请先处理预约")

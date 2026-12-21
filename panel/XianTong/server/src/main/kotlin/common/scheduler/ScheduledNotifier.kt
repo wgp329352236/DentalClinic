@@ -4,15 +4,8 @@ import com.dentalclinic.admin.entity.MessageTemplates
 import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.wx.WechatMiniClient
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.jetbrains.exposed.v1.core.and
@@ -68,12 +61,12 @@ object ScheduledNotifier : BaseService() {
         }
 
         val sent = channel.templateId != null &&
-            WechatMiniClient.sendSubscribeMessage(
-                openid = channel.openid,
-                templateId = channel.templateId,
-                data = subscribeData,
-                page = page
-            )
+                WechatMiniClient.sendSubscribeMessage(
+                    openid = channel.openid,
+                    templateId = channel.templateId,
+                    data = subscribeData,
+                    page = page
+                )
         if (sent) return
 
         dbQuery {

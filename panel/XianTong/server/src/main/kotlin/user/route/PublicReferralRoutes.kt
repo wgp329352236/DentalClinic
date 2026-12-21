@@ -3,7 +3,7 @@ package com.dentalclinic.user.route
 import com.dentalclinic.admin.dto.response.ApiResponse
 import com.dentalclinic.common.wx.WechatMiniClient
 import com.dentalclinic.user.service.ReferralService
-import io.ktor.http.HttpStatusCode
+import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*

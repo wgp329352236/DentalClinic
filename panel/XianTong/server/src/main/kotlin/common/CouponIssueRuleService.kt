@@ -75,8 +75,8 @@ object CouponIssueRuleService {
         val rule = CouponIssueRules.selectAll()
             .where {
                 (CouponIssueRules.scene eq scene) and
-                    (CouponIssueRules.enabled eq 1) and
-                    (CouponIssueRules.triggerType eq triggerType)
+                        (CouponIssueRules.enabled eq 1) and
+                        (CouponIssueRules.triggerType eq triggerType)
             }
             .orderBy(CouponIssueRules.id, SortOrder.ASC)
             .forUpdate()
@@ -115,13 +115,13 @@ object CouponIssueRuleService {
         val alreadyIssued = if (perUserLimit > 0) {
             val query = UserCoupons.selectAll().where {
                 (UserCoupons.userId eq beneficiary) and
-                    (UserCoupons.issueRuleId eq rule[CouponIssueRules.id]) and
-                    (UserCoupons.issueRuleVersionSnapshot eq rule[CouponIssueRules.version]) and
-                    if (issuePeriod != null) {
-                        (UserCoupons.issuePeriod eq issuePeriod)
-                    } else {
-                        org.jetbrains.exposed.v1.core.Op.TRUE
-                    }
+                        (UserCoupons.issueRuleId eq rule[CouponIssueRules.id]) and
+                        (UserCoupons.issueRuleVersionSnapshot eq rule[CouponIssueRules.version]) and
+                        if (issuePeriod != null) {
+                            (UserCoupons.issuePeriod eq issuePeriod)
+                        } else {
+                            org.jetbrains.exposed.v1.core.Op.TRUE
+                        }
             }
             query.count()
         } else {
@@ -139,7 +139,8 @@ object CouponIssueRuleService {
         if (issueQuantity <= 0) return Result.Skipped("用户已达当前规则版本的发券上限")
 
         val periodSuffix = issuePeriod?.let { ":period:$it" }.orEmpty()
-        val eventPrefix = "rule:${rule[CouponIssueRules.id]}:v${rule[CouponIssueRules.version]}:user:$eventUser:event:$eventKey$periodSuffix"
+        val eventPrefix =
+            "rule:${rule[CouponIssueRules.id]}:v${rule[CouponIssueRules.version]}:user:$eventUser:event:$eventKey$periodSuffix"
         val couponValidDays = rule[CouponIssueRules.couponValidDays]?.takeIf { it > 0 }
         return when (val result = CouponIssuanceService.issueToUser(
             templateId = templateId,

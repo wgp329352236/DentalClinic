@@ -12,20 +12,14 @@ import com.dentalclinic.common.config.DBConfig
 import com.dentalclinic.common.config.SchemaMigration
 import com.dentalclinic.common.logging.causeChainMessage
 import com.dentalclinic.common.logging.requestIdOrNull
-import com.dentalclinic.common.scheduler.AppointmentReminderService
-import com.dentalclinic.common.scheduler.AutoNoShowService
-import com.dentalclinic.common.scheduler.BirthdayCouponService
-import com.dentalclinic.common.scheduler.CustomerWinbackCouponService
-import com.dentalclinic.common.scheduler.MemberLevelReviewService
-import com.dentalclinic.common.scheduler.NotificationRuleEngine
-import com.dentalclinic.common.scheduler.PointsExpireService
+import com.dentalclinic.common.scheduler.*
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.*
+import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.plugins.NotFoundException
 import io.ktor.server.plugins.statuspages.*
-import io.ktor.server.request.httpMethod
-import io.ktor.server.request.path
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.runBlocking
@@ -201,7 +195,7 @@ private fun Application.installAdminStatusPages() {
             // 必须把 cause 链一并写日志，否则只能看到「Failed to convert request body to class ...」无从定位
             logger.warn(
                 "Content transformation error ${call.request.httpMethod.value} ${call.request.path()}: " +
-                    cause.causeChainMessage(),
+                        cause.causeChainMessage(),
                 cause
             )
             call.respond(
@@ -212,7 +206,7 @@ private fun Application.installAdminStatusPages() {
         exception<Exception> { call, cause ->
             logger.error(
                 "Unhandled exception in admin API ${call.request.httpMethod.value} ${call.request.path()}" +
-                    " requestId=${call.requestIdOrNull()}",
+                        " requestId=${call.requestIdOrNull()}",
                 cause
             )
             call.respond(

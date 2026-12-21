@@ -1,6 +1,9 @@
 package com.dentalclinic.user.service
 
-import com.dentalclinic.admin.entity.*
+import com.dentalclinic.admin.entity.PointsRules
+import com.dentalclinic.admin.entity.ReferralRelations
+import com.dentalclinic.admin.entity.ReferralRewards
+import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.ReferralRewardOutcome
 import com.dentalclinic.common.ReferralRewardService
@@ -41,7 +44,7 @@ class ReferralService(
         val existing = ReferralRelations.selectAll()
             .where {
                 (ReferralRelations.referrerId eq userId) and
-                (ReferralRelations.refereeId eq userId)
+                        (ReferralRelations.refereeId eq userId)
             }
             .limit(1)
             .toList()
@@ -90,20 +93,20 @@ class ReferralService(
             row[ReferralRelations.referrerId] != row[ReferralRelations.refereeId]
         }
         val total = filtered.size.toLong()
-        
+
         // Calculate monthly count
         val monthStart = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay()
         val monthlyCount = filtered.count { row ->
             row[ReferralRelations.registeredAt] >= monthStart
         }
-        
+
         val paginatedRows = filtered.drop((page - 1) * pageSize).take(pageSize)
 
         // Batch load referee info to avoid N+1
         val refereeIds = paginatedRows.map { it[ReferralRelations.refereeId] }.distinct()
         val usersMap = if (refereeIds.isNotEmpty()) {
             Users.selectAll()
-                .where { Users.id inList(refereeIds) }
+                .where { Users.id inList (refereeIds) }
                 .toList()
                 .associateBy { it[Users.id] }
         } else emptyMap()
@@ -122,8 +125,8 @@ class ReferralService(
         val ongoingRewards = rewardRows
             .filter {
                 it[ReferralRewards.relationId] == 0L &&
-                    it[ReferralRewards.refereeId] != 0L &&
-                    it[ReferralRewards.refereeId] in pageRefereeIds
+                        it[ReferralRewards.refereeId] != 0L &&
+                        it[ReferralRewards.refereeId] in pageRefereeIds
             }
             .groupBy { it[ReferralRewards.refereeId] }
 
@@ -149,7 +152,7 @@ class ReferralService(
                     )
                 )
             }
-            
+
             ReferralRecordDto(
                 id = row[ReferralRelations.id],
                 refereeName = desensitizedName,
@@ -235,7 +238,7 @@ class ReferralService(
         val codeOwner = ReferralRelations.selectAll()
             .where {
                 (ReferralRelations.referralCode eq referralCode) and
-                (ReferralRelations.referrerId eq ReferralRelations.refereeId)
+                        (ReferralRelations.referrerId eq ReferralRelations.refereeId)
             }
             .toList()
             .firstOrNull()
@@ -303,7 +306,7 @@ class ReferralService(
         val rule = PointsRules.selectAll()
             .where {
                 (PointsRules.actionType eq "referral") and
-                (PointsRules.status eq 1)
+                        (PointsRules.status eq 1)
             }
             .toList()
             .singleOrNull()
@@ -323,7 +326,7 @@ class ReferralService(
             // Update referral relation status
             ReferralRelations.update({
                 (ReferralRelations.referrerId eq referrerId) and
-                (ReferralRelations.refereeId eq refereeId)
+                        (ReferralRelations.refereeId eq refereeId)
             }) {
                 it[ReferralRelations.rewardStatus] = "partial"
             }

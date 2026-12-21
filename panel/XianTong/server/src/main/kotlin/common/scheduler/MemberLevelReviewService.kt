@@ -74,11 +74,11 @@ object MemberLevelReviewService : BaseService() {
         val yearlyConsumption = ConsumptionRecords.selectAll()
             .where {
                 (ConsumptionRecords.createdAt greaterEq yearStart) and
-                    (ConsumptionRecords.createdAt less yearEnd) and
-                    (ConsumptionRecords.status eq "success") and
-                    // 与营收看板、客户累计消费保持一致：待支付尾款不算年度消费，
-                    // 否则 status=success + paymentStatus=pending 的记录会虚增复评金额。
-                    (ConsumptionRecords.paymentStatus eq "success")
+                        (ConsumptionRecords.createdAt less yearEnd) and
+                        (ConsumptionRecords.status eq "success") and
+                        // 与营收看板、客户累计消费保持一致：待支付尾款不算年度消费，
+                        // 否则 status=success + paymentStatus=pending 的记录会虚增复评金额。
+                        (ConsumptionRecords.paymentStatus eq "success")
             }
             .toList()
             // 双重保障：即使后续有人调整 SQL 条件，也不会把未支付记录计入年度消费。
@@ -127,7 +127,7 @@ object MemberLevelReviewService : BaseService() {
                     userId = userId,
                     title = "会员等级年度复评通知",
                     content = "根据您 ${reviewYear} 年度的消费记录，您的会员等级已调整为" +
-                        "「${targetLevel[MemberLevels.levelName]}」。新年度继续消费可重新升级，感谢您的支持。",
+                            "「${targetLevel[MemberLevels.levelName]}」。新年度继续消费可重新升级，感谢您的支持。",
                     msgType = "system"
                 )
             }

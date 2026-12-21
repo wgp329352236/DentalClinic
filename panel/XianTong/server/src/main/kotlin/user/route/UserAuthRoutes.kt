@@ -43,17 +43,19 @@ fun Application.userAuthRoutes(authService: UserAuthService) {
                         }
                     )
 
-                    call.respond(ApiResponse(
-                        code = 0,
-                        message = if (response.isNewUser) "注册成功" else "登录成功",
-                        data = WechatLoginResponseDto(
-                            userId = response.userId,
-                            accessToken = response.accessToken,
-                            refreshToken = response.refreshToken,
-                            isNewUser = response.isNewUser,
-                            phone = response.phone
+                    call.respond(
+                        ApiResponse(
+                            code = 0,
+                            message = if (response.isNewUser) "注册成功" else "登录成功",
+                            data = WechatLoginResponseDto(
+                                userId = response.userId,
+                                accessToken = response.accessToken,
+                                refreshToken = response.refreshToken,
+                                isNewUser = response.isNewUser,
+                                phone = response.phone
+                            )
                         )
-                    ))
+                    )
                 } catch (e: AccountDeletedException) {
                     call.respond(ApiResponse<Unit>(code = 403, message = "账号已注销，无法登录"))
                 } catch (e: PhoneAlreadyBoundException) {
@@ -79,16 +81,20 @@ fun Application.userAuthRoutes(authService: UserAuthService) {
                     val newToken = authService.refreshToken(request.refreshToken)
 
                     if (newToken != null) {
-                        call.respond(ApiResponse(
-                            code = 0,
-                            message = "success",
-                            data = mapOf("accessToken" to newToken)
-                        ))
+                        call.respond(
+                            ApiResponse(
+                                code = 0,
+                                message = "success",
+                                data = mapOf("accessToken" to newToken)
+                            )
+                        )
                     } else {
-                        call.respond(ApiResponse<Unit>(
-                            code = 401,
-                            message = "无效的刷新令牌"
-                        ))
+                        call.respond(
+                            ApiResponse<Unit>(
+                                code = 401,
+                                message = "无效的刷新令牌"
+                            )
+                        )
                     }
                 } catch (e: Exception) {
                     // 同上：scene 里不拼 refreshToken

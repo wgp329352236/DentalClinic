@@ -41,6 +41,7 @@ fun Application.userPointsMallRoutes(pointsMallService: PointsMallService) {
                                     ApiResponse(code = 0, message = "兑换成功，请凭核销码到店使用", data = result.order)
                                 )
                             }
+
                             is PointsMallResult.Error -> {
                                 call.respond(ApiResponse<Unit>(code = 400, message = result.message))
                             }

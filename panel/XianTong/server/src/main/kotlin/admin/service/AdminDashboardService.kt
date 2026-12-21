@@ -483,7 +483,7 @@ class AdminDashboardService : BaseService() {
         val rows = CustomerClinicRelations.selectAll()
             .where {
                 (CustomerClinicRelations.firstVisitAt greaterEq start) and
-                    (CustomerClinicRelations.firstVisitAt less end)
+                        (CustomerClinicRelations.firstVisitAt less end)
             }
             .let { query ->
                 if (scope.all) query

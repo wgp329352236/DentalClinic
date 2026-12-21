@@ -97,8 +97,8 @@ object CouponUsageSupport {
         val coupons = UserCoupons.selectAll()
             .where {
                 (UserCoupons.userId eq userId) and
-                    (UserCoupons.appointmentId eq appointmentId) and
-                    (UserCoupons.status eq "used")
+                        (UserCoupons.appointmentId eq appointmentId) and
+                        (UserCoupons.status eq "used")
             }
             .forUpdate()
             .toList()
@@ -114,8 +114,8 @@ object CouponUsageSupport {
 
             UserCoupons.update({
                 (UserCoupons.id eq coupon[UserCoupons.id]) and
-                    (UserCoupons.appointmentId eq appointmentId) and
-                    (UserCoupons.status eq "used")
+                        (UserCoupons.appointmentId eq appointmentId) and
+                        (UserCoupons.status eq "used")
             }) {
                 it[UserCoupons.status] = "unused"
                 it[UserCoupons.usedAt] = null
