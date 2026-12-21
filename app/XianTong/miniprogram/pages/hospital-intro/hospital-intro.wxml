@@ -9,7 +9,6 @@
   <view class="card">
     <view class="section-title">医院简介</view>
     <view class="intro-paragraph">{{intro}}</view>
-    <view class="intro-paragraph">{{team}}</view>
   </view>
 
   <view class="card">
