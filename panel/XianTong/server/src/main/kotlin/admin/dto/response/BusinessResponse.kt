@@ -69,6 +69,22 @@ data class ScheduleRequest(
     val slotDuration: Int = 30
 )
 
+/** 批量排班：一次为多个星期写入同一时间段 */
+@Serializable
+data class ScheduleBatchRequest(
+    val doctorId: Long, val days: List<Int> = emptyList(),
+    val startTime: String, val endTime: String,
+    val maxAppointments: Int = 1,
+    val slotDuration: Int = 30
+)
+
+/** 医生排班总览：医生信息 + 该医生全部排班（无排班时 schedules 为空数组） */
+@Serializable
+data class DoctorScheduleOverview(
+    val doctorId: Long, val name: String, val title: String?, val specialties: String?,
+    val avatar: String?, val schedules: List<ScheduleResponse>
+)
+
 // ==================== 预约管理 ====================
 
 @Serializable

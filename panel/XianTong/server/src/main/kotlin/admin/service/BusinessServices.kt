@@ -185,42 +185,49 @@ class DepartmentService : BaseService() {
 }
 
 /**
+ * 查询当前数据范围内可见的在职医生（须在事务内调用），供医生列表与排班总览复用
+ */
+private suspend fun queryDoctorsInScope(scope: ClinicScope): List<DoctorResponse> {
+    if (scope.isEmpty) return emptyList()
+    val doctors = Doctors.selectAll()
+        .where { Doctors.status eq 1 }
+        .toList()
+
+    // Batch load clinic relations to avoid N+1
+    val doctorIds = doctors.map { it[Doctors.id] }
+    val allRels = if (doctorIds.isNotEmpty()) {
+        var relQuery = DoctorClinicRels.selectAll()
+            .where { DoctorClinicRels.doctorId inList doctorIds }
+        if (!scope.all) {
+            relQuery = relQuery.andWhere { DoctorClinicRels.clinicId inList scope.clinicIds }
+        }
+        relQuery.toList()
+    } else emptyList()
+    val relsByDoctor = allRels.groupBy { it[DoctorClinicRels.doctorId] }
+
+    return doctors.mapNotNull { row ->
+        val cids = relsByDoctor[row[Doctors.id]]
+            ?.map { it[DoctorClinicRels.clinicId] } ?: emptyList()
+        if (cids.isEmpty()) return@mapNotNull null
+        DoctorResponse(
+            id = row[Doctors.id],
+            name = row[Doctors.name],
+            title = row[Doctors.title],
+            specialties = row[Doctors.specialties],
+            introduction = row[Doctors.introduction],
+            avatar = row[Doctors.avatar],
+            clinicIds = cids
+        )
+    }
+}
+
+/**
  * 医生管理
  */
 class DoctorService : BaseService() {
 
     suspend fun listDoctors(scope: ClinicScope): List<DoctorResponse> = dbQuery {
-        if (scope.isEmpty) return@dbQuery emptyList()
-        val doctors = Doctors.selectAll()
-            .where { Doctors.status eq 1 }
-            .toList()
-
-        // Batch load clinic relations to avoid N+1
-        val doctorIds = doctors.map { it[Doctors.id] }
-        val allRels = if (doctorIds.isNotEmpty()) {
-            var relQuery = DoctorClinicRels.selectAll()
-                .where { DoctorClinicRels.doctorId inList doctorIds }
-            if (!scope.all) {
-                relQuery = relQuery.andWhere { DoctorClinicRels.clinicId inList scope.clinicIds }
-            }
-            relQuery.toList()
-        } else emptyList()
-        val relsByDoctor = allRels.groupBy { it[DoctorClinicRels.doctorId] }
-
-        doctors.mapNotNull { row ->
-            val cids = relsByDoctor[row[Doctors.id]]
-                ?.map { it[DoctorClinicRels.clinicId] } ?: emptyList()
-            if (cids.isEmpty()) return@mapNotNull null
-            DoctorResponse(
-                id = row[Doctors.id],
-                name = row[Doctors.name],
-                title = row[Doctors.title],
-                specialties = row[Doctors.specialties],
-                introduction = row[Doctors.introduction],
-                avatar = row[Doctors.avatar],
-                clinicIds = cids
-            )
-        }
+        queryDoctorsInScope(scope)
     }
 
     suspend fun createDoctor(req: DoctorRequest, scope: ClinicScope): Long = dbQuery {
@@ -278,6 +285,17 @@ class DoctorService : BaseService() {
  */
 class ScheduleService : BaseService() {
 
+    private fun ResultRow.toScheduleResponse() = ScheduleResponse(
+        id = this[DoctorSchedules.id],
+        doctorId = this[DoctorSchedules.doctorId],
+        dayOfWeek = this[DoctorSchedules.dayOfWeek],
+        startTime = this[DoctorSchedules.startTime],
+        endTime = this[DoctorSchedules.endTime],
+        maxAppointments = this[DoctorSchedules.maxAppointments],
+        slotDuration = this[DoctorSchedules.slotDuration],
+        isEnabled = this[DoctorSchedules.isEnabled]
+    )
+
     suspend fun listSchedules(doctorId: Long, scope: ClinicScope): List<ScheduleResponse> = dbQuery {
         requireDoctorInScope(doctorId, scope)
         DoctorSchedules.selectAll()
@@ -285,18 +303,29 @@ class ScheduleService : BaseService() {
             .orderBy(DoctorSchedules.dayOfWeek, SortOrder.ASC)
             .orderBy(DoctorSchedules.startTime, SortOrder.ASC)
             .toList()
-            .map { r ->
-                ScheduleResponse(
-                    id = r[DoctorSchedules.id],
-                    doctorId = r[DoctorSchedules.doctorId],
-                    dayOfWeek = r[DoctorSchedules.dayOfWeek],
-                    startTime = r[DoctorSchedules.startTime],
-                    endTime = r[DoctorSchedules.endTime],
-                    maxAppointments = r[DoctorSchedules.maxAppointments],
-                    slotDuration = r[DoctorSchedules.slotDuration],
-                    isEnabled = r[DoctorSchedules.isEnabled]
-                )
-            }
+            .map { it.toScheduleResponse() }
+    }
+
+    /** 排班总览：范围内全部在职医生（含无排班）及其排班，供管理端折叠展示 */
+    suspend fun listScheduleOverview(scope: ClinicScope): List<DoctorScheduleOverview> = dbQuery {
+        val doctors = queryDoctorsInScope(scope)
+        if (doctors.isEmpty()) return@dbQuery emptyList()
+        val schedulesByDoctor = DoctorSchedules.selectAll()
+            .where { DoctorSchedules.doctorId inList doctors.map { it.id } }
+            .orderBy(DoctorSchedules.dayOfWeek, SortOrder.ASC)
+            .orderBy(DoctorSchedules.startTime, SortOrder.ASC)
+            .toList()
+            .groupBy { it[DoctorSchedules.doctorId] }
+        doctors.map { doctor ->
+            DoctorScheduleOverview(
+                doctorId = doctor.id,
+                name = doctor.name,
+                title = doctor.title,
+                specialties = doctor.specialties,
+                avatar = doctor.avatar,
+                schedules = schedulesByDoctor[doctor.id].orEmpty().map { it.toScheduleResponse() }
+            )
+        }
     }
 
     suspend fun createSchedule(req: ScheduleRequest, scope: ClinicScope): Long = dbQuery {
@@ -313,6 +342,45 @@ class ScheduleService : BaseService() {
             it[isEnabled] = 1
         } get DoctorSchedules.id
     }
+
+    /**
+     * 批量创建：一次事务内为多个星期写入同一时间段。
+     * 任一天与已有排班冲突则整体回滚，并把冲突星期带回提示。
+     */
+    suspend fun createSchedules(req: ScheduleBatchRequest, scope: ClinicScope): List<Long> = dbQuery {
+        requireDoctorInScope(req.doctorId, scope)
+        if (req.days.isEmpty()) throw ValidationException("请至少选择一个星期")
+        val days = req.days.distinct().sorted()
+        days.firstOrNull { it !in 1..7 }?.let { throw ValidationException("星期取值必须为 1-7") }
+        val values = validateSchedule(
+            ScheduleRequest(
+                doctorId = req.doctorId,
+                dayOfWeek = days.first(),
+                startTime = req.startTime,
+                endTime = req.endTime,
+                maxAppointments = req.maxAppointments,
+                slotDuration = req.slotDuration
+            )
+        )
+        days.map { day ->
+            try {
+                ensureNoScheduleOverlap(req.doctorId, day, values, excludeId = null)
+            } catch (e: ConflictException) {
+                throw ConflictException("${weekdayLabel(day)}${e.message}")
+            }
+            DoctorSchedules.insert {
+                it[doctorId] = req.doctorId
+                it[dayOfWeek] = day
+                it[startTime] = values.startTime
+                it[endTime] = values.endTime
+                it[maxAppointments] = values.maxAppointments
+                it[slotDuration] = values.slotDuration
+                it[isEnabled] = 1
+            } get DoctorSchedules.id
+        }
+    }
+
+    private fun weekdayLabel(day: Int): String = "周" + "一二三四五六日"[day - 1] + " "
 
     suspend fun updateSchedule(id: Long, req: ScheduleRequest, scope: ClinicScope): Unit = dbQuery {
         requireScheduleInScope(id, scope)

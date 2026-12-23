@@ -146,6 +146,12 @@ fun Route.scheduleRoutes(scheduleService: ScheduleService) {
     route("/schedules") {
         authenticated {
             requirePermission("doctor:list") {
+                get("/overview") {
+                    val data = scheduleService.listScheduleOverview(call.clinicScope())
+                    call.ok(data)
+                }
+            }
+            requirePermission("doctor:list") {
                 get {
                     val did = call.request.queryParameters["doctorId"]?.toLongOrNull()
                         ?: throw ValidationException("缺少医生ID")
@@ -158,6 +164,14 @@ fun Route.scheduleRoutes(scheduleService: ScheduleService) {
                     val req = call.receive<ScheduleRequest>()
                     val id = scheduleService.createSchedule(req, call.clinicScope())
                     call.ok(mapOf("id" to id), "创建成功")
+                }
+            }
+            requirePermission("doctor:update") {
+                post("/batch") {
+                    val req = call.receive<ScheduleBatchRequest>()
+                    val ids = scheduleService.createSchedules(req, call.clinicScope())
+                    // 返回纯数组，避免 Map 混类型值触发序列化推断问题
+                    call.ok(ids, "创建成功")
                 }
             }
             requirePermission("doctor:update") {
