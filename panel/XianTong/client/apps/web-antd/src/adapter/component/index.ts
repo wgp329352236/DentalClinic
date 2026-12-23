@@ -119,6 +119,12 @@ const Textarea = defineAsyncComponent(() =>
 const TimePicker = defineAsyncComponent(
   () => import('ant-design-vue/es/time-picker'),
 );
+// 时间段选择器（TimePicker.RangePicker）：ant 只把 RangePicker 挂在 default 上
+const TimeRangePicker = defineAsyncComponent(() =>
+  import('ant-design-vue/es/time-picker').then(
+    (res: any) => res.default?.RangePicker ?? res.TimeRangePicker,
+  ),
+);
 const TreeSelect = defineAsyncComponent(
   () => import('ant-design-vue/es/tree-select'),
 );
@@ -622,6 +628,7 @@ export type ComponentType =
   | 'Switch'
   | 'Textarea'
   | 'TimePicker'
+  | 'TimeRangePicker'
   | 'TreeSelect'
   | 'Upload'
   | BaseFormComponentType;
@@ -655,6 +662,7 @@ export interface ComponentPropsMap {
   Switch: SwitchProps;
   Textarea: TextAreaProps;
   TimePicker: TimePickerProps;
+  TimeRangePicker: RangePickerProps;
   TreeSelect: TreeSelectProps;
   Upload: AdapterUploadProps;
 }
@@ -718,6 +726,7 @@ async function initComponentAdapter() {
     Switch,
     Textarea: withDefaultPlaceholder(Textarea, 'input'),
     TimePicker,
+    TimeRangePicker,
     TreeSelect: withDefaultPlaceholder(TreeSelect, 'select'),
     Upload: withPreviewUpload(),
   };

@@ -7,18 +7,51 @@ import { message } from 'ant-design-vue';
 
 import { useAdminForm } from '#/adapter/form';
 import { getDoctors } from '#/api/doctor';
-import { createSchedule, updateSchedule } from '#/api/schedule';
+import { createSchedulesBatch, updateSchedule } from '#/api/schedule';
 
 const emit = defineEmits<{ success: [] }>();
 
 const mode = ref<'create' | 'edit'>('create');
 const editingId = ref(0);
+const slotHint = ref('');
 const title = computed(() =>
   mode.value === 'create' ? '新建排班' : '编辑排班',
 );
 
+const weekdayOptions = [
+  { label: '周一', value: 1 },
+  { label: '周二', value: 2 },
+  { label: '周三', value: 3 },
+  { label: '周四', value: 4 },
+  { label: '周五', value: 5 },
+  { label: '周六', value: 6 },
+  { label: '周日', value: 7 },
+];
+
+/** "HH:mm" → 当日分钟数，解析失败返回 null */
+function toMinutes(value?: string): null | number {
+  if (!value || !/^\d{2}:\d{2}$/.test(value)) return null;
+  const parts = value.split(':');
+  return Number(parts[0]) * 60 + Number(parts[1]);
+}
+
+/** 时间段变化时给出总时长与可约时段数，避免用户自己算 */
+function updateSlotHint(values: Record<string, any>) {
+  const [start, end] = (values.timeRange as string[]) || [];
+  const duration = Number(values.slotDuration) || 0;
+  const startAt = toMinutes(start);
+  const endAt = toMinutes(end);
+  if (startAt === null || endAt === null || endAt <= startAt || duration <= 0) {
+    slotHint.value = '';
+    return;
+  }
+  const total = endAt - startAt;
+  slotHint.value = `共 ${total} 分钟，按每 ${duration} 分钟一个时段计算，可排 ${Math.floor(total / duration)} 个时段`;
+}
+
 const [Form, formApi] = useAdminForm({
   showDefaultActions: false,
+  handleValuesChange: (values) => updateSlotHint(values),
   schema: [
     {
       component: 'ApiSelect',
@@ -34,41 +67,25 @@ const [Form, formApi] = useAdminForm({
     },
     {
       component: 'Select',
-      fieldName: 'dayOfWeek',
+      fieldName: 'days',
       label: '星期',
       rules: 'selectRequired',
       componentProps: {
-        options: [
-          { label: '周一', value: 1 },
-          { label: '周二', value: 2 },
-          { label: '周三', value: 3 },
-          { label: '周四', value: 4 },
-          { label: '周五', value: 5 },
-          { label: '周六', value: 6 },
-          { label: '周日', value: 7 },
-        ],
+        mode: 'multiple',
+        options: weekdayOptions,
+        placeholder: '可多选，如周一、周三、周五',
       },
     },
     {
-      component: 'TimePicker',
-      fieldName: 'startTime',
-      label: '开始时间',
+      component: 'TimeRangePicker',
+      fieldName: 'timeRange',
+      label: '时间段',
       rules: 'required',
       componentProps: {
         format: 'HH:mm',
-        placeholder: '请选择开始时间',
         valueFormat: 'HH:mm',
-      },
-    },
-    {
-      component: 'TimePicker',
-      fieldName: 'endTime',
-      label: '结束时间',
-      rules: 'required',
-      componentProps: {
-        format: 'HH:mm',
-        placeholder: '请选择结束时间',
-        valueFormat: 'HH:mm',
+        minuteStep: 5,
+        placeholder: ['开始时间', '结束时间'],
       },
     },
     {
@@ -97,15 +114,30 @@ const [Modal, modalApi] = useVbenModal({
       const row = data?.row;
       mode.value = row ? 'edit' : 'create';
       editingId.value = row?.id ?? 0;
+      slotHint.value = '';
       formApi.resetForm();
+      // 新建可多选星期批量生成；编辑针对已有单条记录，保持单选避免歧义
+      formApi.updateSchema([
+        {
+          fieldName: 'days',
+          componentProps: {
+            mode: row ? undefined : 'multiple',
+            options: weekdayOptions,
+            placeholder: row ? '请选择星期' : '可多选，如周一、周三、周五',
+          },
+        },
+      ]);
       if (row) {
         formApi.setValues({
-          dayOfWeek: row.dayOfWeek,
+          days: [row.dayOfWeek],
           doctorId: row.doctorId,
-          endTime: row.endTime,
           maxAppointments: row.maxAppointments,
           slotDuration: row.slotDuration,
-          startTime: row.startTime,
+          timeRange: [row.startTime, row.endTime],
+        });
+        updateSlotHint({
+          timeRange: [row.startTime, row.endTime],
+          slotDuration: row.slotDuration,
         });
       } else if (data?.doctorId) {
         formApi.setValues({ doctorId: data.doctorId });
@@ -116,11 +148,36 @@ const [Modal, modalApi] = useVbenModal({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
+    const days = ((values.days as number[]) || []).filter(
+      (day) => day >= 1 && day <= 7,
+    );
+    const [startTime, endTime] = (values.timeRange as string[]) || [];
+    if (days.length === 0) {
+      message.warning('请至少选择一个星期');
+      return;
+    }
+    if (!startTime || !endTime || endTime <= startTime) {
+      message.warning('结束时间必须晚于开始时间');
+      return;
+    }
+    const payload = {
+      doctorId: values.doctorId,
+      startTime,
+      endTime,
+      maxAppointments: values.maxAppointments,
+      slotDuration: values.slotDuration,
+    };
     if (mode.value === 'create') {
-      await createSchedule(values);
-      message.success('创建成功');
+      const ids = (await createSchedulesBatch({
+        ...payload,
+        days,
+      })) as number[];
+      message.success(`已创建 ${ids?.length || days.length} 条排班`);
     } else {
-      await updateSchedule(editingId.value, values);
+      await updateSchedule(editingId.value, {
+        ...payload,
+        dayOfWeek: days[0],
+      });
       message.success('更新成功');
     }
     emit('success');
@@ -132,5 +189,8 @@ const [Modal, modalApi] = useVbenModal({
 <template>
   <Modal :title="title">
     <Form />
+    <div v-if="slotHint" class="text-muted-foreground mt-2 text-xs">
+      {{ slotHint }}
+    </div>
   </Modal>
 </template>

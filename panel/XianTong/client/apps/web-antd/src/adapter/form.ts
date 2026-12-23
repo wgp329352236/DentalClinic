@@ -60,6 +60,7 @@ const FULL_WIDTH_COMPONENTS = new Set([
   'Select',
   'Textarea',
   'TimePicker',
+  'TimeRangePicker',
   'TreeSelect',
 ]);
 

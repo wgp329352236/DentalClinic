@@ -1,14 +1,24 @@
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page, useVbenModal } from '@vben/common-ui';
-import { EmptyIcon, Plus } from '@vben/icons';
+import { Plus } from '@vben/icons';
 
-import { Button, message, Modal, Tag } from 'ant-design-vue';
+import {
+  Avatar,
+  Button,
+  Collapse,
+  CollapsePanel,
+  Empty,
+  Input,
+  message,
+  Modal,
+  Spin,
+  Table,
+  Tag,
+} from 'ant-design-vue';
 
-import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getDoctors } from '#/api/doctor';
-import { deleteSchedule, getSchedules } from '#/api/schedule';
+import { deleteSchedule, getScheduleOverview } from '#/api/schedule';
 
 import ScheduleFormModal from './form-modal.vue';
 
@@ -22,82 +32,63 @@ const dayOfWeekMap: Record<number, string> = {
   7: '周日',
 };
 
-const selectedDoctorId = ref<number | undefined>();
+const columns = [
+  { dataIndex: 'dayOfWeek', key: 'dayOfWeek', title: '星期', width: 90 },
+  { key: 'timeRange', title: '时间段', width: 180 },
+  {
+    dataIndex: 'maxAppointments',
+    key: 'maxAppointments',
+    title: '最大预约数',
+    width: 110,
+  },
+  { key: 'slotDuration', title: '时段时长', width: 110 },
+  { key: 'isEnabled', title: '状态', width: 90 },
+  { key: 'action', title: '操作', width: 150 },
+];
+
+const loading = ref(false);
+const doctors = ref<any[]>([]);
+const keyword = ref('');
+const activeKeys = ref<number[]>([]);
+
+const filteredDoctors = computed(() => {
+  const kw = keyword.value.trim();
+  if (!kw) return doctors.value;
+  return doctors.value.filter(
+    (d) => d.name?.includes(kw) || d.specialties?.includes(kw),
+  );
+});
+
+const allExpanded = computed(
+  () =>
+    filteredDoctors.value.length > 0 &&
+    filteredDoctors.value.every((d) => activeKeys.value.includes(d.doctorId)),
+);
+
+async function loadOverview() {
+  loading.value = true;
+  try {
+    doctors.value = (await getScheduleOverview()) as any[];
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(loadOverview);
+
+function toggleAll() {
+  activeKeys.value = allExpanded.value
+    ? []
+    : filteredDoctors.value.map((d) => d.doctorId);
+}
 
 const [FormModal, formModalApi] = useVbenModal({
   connectedComponent: ScheduleFormModal,
   destroyOnClose: true,
 });
 
-const [Grid, gridApi] = useVbenVxeGrid({
-  formOptions: {
-    schema: [
-      {
-        component: 'ApiSelect',
-        componentProps: {
-          api: getDoctors,
-          labelField: 'name',
-          placeholder: '请选择医生',
-          style: 'width: 100%',
-          valueField: 'id',
-        },
-        fieldName: 'doctorId',
-        label: '医生',
-      },
-    ],
-    submitOnChange: true,
-  },
-  gridOptions: {
-    columns: [
-      { field: 'id', title: 'ID', width: 70 },
-      {
-        field: 'dayOfWeek',
-        title: '星期',
-        width: 90,
-        slots: { default: 'dayOfWeek' },
-      },
-      {
-        field: 'startTime',
-        title: '时间段',
-        minWidth: 150,
-        slots: { default: 'timeRange' },
-      },
-      { field: 'maxAppointments', title: '最大预约数', width: 110 },
-      { field: 'slotDuration', title: '时段时长', width: 100 },
-      {
-        field: 'isEnabled',
-        title: '状态',
-        width: 90,
-        slots: { default: 'enabled' },
-      },
-      {
-        field: 'action',
-        title: '操作',
-        width: 140,
-        fixed: 'right',
-        slots: { default: 'action' },
-      },
-    ],
-    height: 'auto',
-    proxyConfig: {
-      ajax: {
-        query: async (_params: any, formValues: any) => {
-          selectedDoctorId.value = formValues?.doctorId;
-          // 后端要求必须带 doctorId，未选择医生时不发请求，避免报错
-          if (!formValues?.doctorId) {
-            return { items: [], total: 0 };
-          }
-          const data = await getSchedules({ doctorId: formValues.doctorId });
-          return { items: data, total: data.length };
-        },
-      },
-    },
-    toolbarConfig: { custom: true, refresh: true, search: true, zoom: true },
-  },
-});
-
-function onCreate() {
-  formModalApi.setData({ doctorId: selectedDoctorId.value }).open();
+function onCreate(doctorId?: number) {
+  formModalApi.setData({ doctorId }).open();
 }
 
 function onEdit(row: any) {
@@ -112,7 +103,7 @@ async function onDelete(row: any) {
     async onOk() {
       await deleteSchedule(row.id);
       message.success('删除成功');
-      gridApi.query();
+      loadOverview();
     },
   });
 }
@@ -120,42 +111,128 @@ async function onDelete(row: any) {
 
 <template>
   <Page auto-content-height>
-    <FormModal @success="gridApi.query()" />
-    <Grid table-title="医生排班">
-      <template #toolbar-tools>
-        <Button type="primary" @click="onCreate">
-          <Plus class="size-5" />
-          新建排班
+    <FormModal @success="loadOverview" />
+    <div class="flex h-full flex-col gap-3 overflow-hidden">
+      <div class="flex flex-wrap items-center gap-2">
+        <Input
+          v-model:value="keyword"
+          allow-clear
+          class="w-56"
+          placeholder="搜索医生姓名/擅长"
+        />
+        <Button @click="loadOverview">刷新</Button>
+        <Button :disabled="filteredDoctors.length === 0" @click="toggleAll">
+          {{ allExpanded ? '全部折叠' : '全部展开' }}
         </Button>
-      </template>
-      <template #dayOfWeek="{ row }">
-        {{ dayOfWeekMap[row.dayOfWeek] || row.dayOfWeek }}
-      </template>
-      <template #timeRange="{ row }">
-        {{ row.startTime }} - {{ row.endTime }}
-      </template>
-      <template #enabled="{ row }">
-        <Tag :color="row.isEnabled === 1 ? 'green' : 'default'">
-          {{ row.isEnabled === 1 ? '启用' : '停用' }}
-        </Tag>
-      </template>
-      <template #action="{ row }">
-        <Button type="link" size="small" @click="onEdit(row)">编辑</Button>
-        <Button type="link" size="small" danger @click="onDelete(row)">
-          删除
-        </Button>
-      </template>
-      <!-- 后端按医生查询排班，未选医生时不发请求，需明确提示而非只显示「暂无数据」 -->
-      <template #empty>
-        <EmptyIcon class="mx-auto" />
-        <div class="mt-2">
-          {{
-            selectedDoctorId
-              ? '该医生暂无排班，可点击右上角「新建排班」添加'
-              : '请先在上方选择医生，再查看或新建排班'
-          }}
+        <div class="ml-auto">
+          <Button type="primary" @click="onCreate()">
+            <Plus class="size-5" />
+            新建排班
+          </Button>
         </div>
-      </template>
-    </Grid>
+      </div>
+      <Spin
+        :spinning="loading"
+        wrapper-class-name="min-h-0 flex-1 overflow-hidden"
+      >
+        <div class="h-full overflow-auto pr-1">
+          <Collapse
+            v-if="filteredDoctors.length > 0"
+            v-model:active-key="activeKeys"
+          >
+            <CollapsePanel
+              v-for="doctor in filteredDoctors"
+              :key="doctor.doctorId"
+            >
+              <template #header>
+                <div class="flex items-center gap-3">
+                  <Avatar :src="doctor.avatar" :size="36">
+                    {{ doctor.name?.charAt(0) }}
+                  </Avatar>
+                  <div class="flex flex-col gap-0.5">
+                    <div class="flex items-center gap-2">
+                      <span class="font-medium">{{ doctor.name }}</span>
+                      <span
+                        v-if="doctor.title"
+                        class="text-muted-foreground text-xs"
+                      >
+                        {{ doctor.title }}
+                      </span>
+                      <Tag
+                        :color="doctor.schedules.length > 0 ? 'blue' : 'default'"
+                        class="m-0"
+                      >
+                        {{
+                          doctor.schedules.length > 0
+                            ? `${doctor.schedules.length} 条排班`
+                            : '暂无排班'
+                        }}
+                      </Tag>
+                    </div>
+                    <div class="text-muted-foreground text-xs">
+                      擅长：{{ doctor.specialties || '—' }}
+                    </div>
+                  </div>
+                </div>
+              </template>
+              <div class="mb-2 flex justify-end">
+                <Button size="small" @click="onCreate(doctor.doctorId)">
+                  为 {{ doctor.name }} 新建排班
+                </Button>
+              </div>
+              <Table
+                v-if="doctor.schedules.length > 0"
+                :columns="columns"
+                :data-source="doctor.schedules"
+                :pagination="false"
+                row-key="id"
+                size="small"
+              >
+                <template #bodyCell="{ column, record }">
+                  <template v-if="column.key === 'dayOfWeek'">
+                    {{ dayOfWeekMap[record.dayOfWeek] || record.dayOfWeek }}
+                  </template>
+                  <template v-else-if="column.key === 'timeRange'">
+                    {{ record.startTime }} - {{ record.endTime }}
+                  </template>
+                  <template v-else-if="column.key === 'slotDuration'">
+                    {{ record.slotDuration }} 分钟
+                  </template>
+                  <template v-else-if="column.key === 'isEnabled'">
+                    <Tag :color="record.isEnabled === 1 ? 'green' : 'default'">
+                      {{ record.isEnabled === 1 ? '启用' : '停用' }}
+                    </Tag>
+                  </template>
+                  <template v-else-if="column.key === 'action'">
+                    <Button type="link" size="small" @click="onEdit(record)">
+                      编辑
+                    </Button>
+                    <Button
+                      type="link"
+                      size="small"
+                      danger
+                      @click="onDelete(record)"
+                    >
+                      删除
+                    </Button>
+                  </template>
+                </template>
+              </Table>
+              <div
+                v-else
+                class="text-muted-foreground py-4 text-center text-xs"
+              >
+                暂无排班，可点击右上角「新建排班」添加
+              </div>
+            </CollapsePanel>
+          </Collapse>
+          <Empty
+            v-else-if="!loading"
+            class="mt-16"
+            :description="keyword ? '没有匹配的医生' : '暂无在职医生'"
+          />
+        </div>
+      </Spin>
+    </div>
   </Page>
 </template>

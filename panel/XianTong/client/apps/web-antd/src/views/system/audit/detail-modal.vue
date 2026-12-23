@@ -84,3 +84,21 @@ const [Modal, modalApi] = useVbenModal({
     </div>
   </Modal>
 </template>
+
+<style scoped>
+/*
+ * User-Agent、JWT、JSON 都是无空格长串，Descriptions 单元格默认不折断，
+ * 会把表格撑出弹窗导致页面横向爆框，这里强制在任意字符处折行。
+ */
+:deep(.ant-descriptions-item-content) {
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+/* 请求参数块内长 token 同样折行，保留纵向滚动，不再出现横向滚动条 */
+:deep(.ant-descriptions-item-content pre) {
+  margin: 0;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+</style>
