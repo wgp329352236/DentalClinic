@@ -14,6 +14,7 @@ import {
   Switch,
   Table,
   Tag,
+  Tooltip,
 } from 'ant-design-vue';
 
 import { getConfigs, updateConfig } from '#/api/config';
@@ -94,7 +95,12 @@ function maskSensitive(value: string, sensitive: boolean): string {
 const columns: TableColumnsType = [
   { title: '分类', dataIndex: 'category', width: 120 },
   { title: '配置项', dataIndex: 'key', width: 200 },
-  { title: '描述', dataIndex: 'description', ellipsis: true },
+  {
+    title: '描述',
+    dataIndex: 'description',
+    key: 'description',
+    ellipsis: { showTitle: false },
+  },
   { title: '值', dataIndex: 'value', width: 200, key: 'value' },
   { title: '类型', dataIndex: 'valueType', width: 80 },
   { title: '热更新', dataIndex: 'hotReload', width: 80, key: 'hotReload' },
@@ -113,9 +119,13 @@ onMounted(fetchConfigs);
         :pagination="false"
         row-key="key"
         size="small"
-        :scroll="{ y: 500 }"
       >
         <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'description'">
+            <Tooltip :title="record.description" placement="topLeft">
+              <span class="block truncate">{{ record.description }}</span>
+            </Tooltip>
+          </template>
           <template v-if="column.key === 'value'">
             <template v-if="editingKey === record.key">
               <Input
