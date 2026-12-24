@@ -13,6 +13,9 @@ import com.dentalclinic.common.wx.WechatApiException
 import com.dentalclinic.common.wx.WechatConfig
 import com.dentalclinic.common.wx.WechatMiniClient
 import com.dentalclinic.user.auth.UserJwtConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
@@ -339,6 +342,9 @@ class UserAuthService : BaseService() {
         return try {
             WechatMiniClient.getPhoneNumber(phoneCode)
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             // 登录与重新授权共用：失败返回 null，登录静默降级、重新授权由路由层提示用户重试
             logger.warn("[Auth]: 获取微信手机号失败: ${e.message}")
             null

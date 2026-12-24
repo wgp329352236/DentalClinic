@@ -7,6 +7,9 @@ import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.RechargeTierService
 import com.dentalclinic.common.scheduler.ScheduledNotifier
 import com.dentalclinic.common.wx.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -109,6 +112,9 @@ class RechargeService(
                 openid = order.openid
             )
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             logger.warn("[Recharge]: 用户 $userId 统一下单失败 ${order.outTradeNo}: ${e.message}")
             markOrderFailed(order.recordId)
             return RechargeResult.Error("微信支付下单失败，请稍后重试")
@@ -439,12 +445,12 @@ class RechargeService(
             userId = userId,
             templateKey = "recharge_success",
             title = "充值成功",
-            content = "您充值 ${amount} 元已到账" +
-                    (if (bonusAmount > BigDecimal.ZERO) "，赠送 ${bonusAmount} 元" else "") +
-                    "，当前余额 ${balanceNow} 元。",
+            content = "您充值 $amount 元已到账" +
+                    (if (bonusAmount > BigDecimal.ZERO) "，赠送 $bonusAmount 元" else "") +
+                    "，当前余额 $balanceNow 元。",
             subscribeData = mapOf(
                 "amount1" to amount.toPlainString(),
-                "thing2" to if (bonusAmount > BigDecimal.ZERO) "含赠送 ${bonusAmount}" else "无赠送",
+                "thing2" to if (bonusAmount > BigDecimal.ZERO) "含赠送 $bonusAmount" else "无赠送",
                 "amount3" to balanceNow.toPlainString()
             ),
             page = "/pages/wallet/wallet",

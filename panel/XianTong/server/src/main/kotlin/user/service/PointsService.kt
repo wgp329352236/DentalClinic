@@ -16,6 +16,7 @@ import org.jetbrains.exposed.v1.r2dbc.selectAll
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 
 /**
  * Points service for user loyalty program.
@@ -96,14 +97,14 @@ class PointsService : BaseService() {
             .sumOf { it[PointsRecords.changeAmount] }
         val monthlySpent = allRows
             .filter { it[PointsRecords.createdAt] >= monthStart && it[PointsRecords.changeAmount] < 0 }
-            .sumOf { Math.abs(it[PointsRecords.changeAmount]) }
+            .sumOf { abs(it[PointsRecords.changeAmount]) }
 
         // 有效期分布（FIFO 冲抵）：积分消耗不按批次归因，先统计「真实消费量」
         // （含兑换/抵扣/手动扣减，排除 points_expired 过期清零——它已按批次全额标记，
         // 从 expiredAmount 体现，无需再参与冲抵），再按获得时间序冲抵最早的未过期批次。
         val consumed = allRows
             .filter { it[PointsRecords.changeAmount] < 0 && it[PointsRecords.sourceType] != "points_expired" }
-            .sumOf { Math.abs(it[PointsRecords.changeAmount]) }
+            .sumOf { abs(it[PointsRecords.changeAmount]) }
 
         val pending = allRows
             .filter { it[PointsRecords.changeAmount] > 0 && it[PointsRecords.expiresAt] > now }
