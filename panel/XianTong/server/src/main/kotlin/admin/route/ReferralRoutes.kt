@@ -25,7 +25,6 @@ fun Route.referralRoutes(referralService: AdminReferralService) {
                         ?: throw ValidationException("缺少用户ID")
                     val depth = call.request.queryParameters["depth"]?.toIntOrNull()?.coerceIn(1, 5) ?: 3
                     val tree = referralService.getReferralTree(userId, depth, call.clinicScope())
-                        ?: throw ValidationException("用户不存在")
                     call.ok(tree)
                 }
             }

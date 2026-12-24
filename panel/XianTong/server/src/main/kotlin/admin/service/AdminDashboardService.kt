@@ -12,6 +12,7 @@ import org.jetbrains.exposed.v1.r2dbc.selectAll
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 /**
  * 数据看板服务（需求 4.10）。
@@ -505,14 +506,14 @@ class AdminDashboardService : BaseService() {
             .groupBy { it[CustomerClinicRelations.userId] }
             .mapValues { (_, list) -> list.minOf { it[CustomerClinicRelations.firstVisitAt] } }
         return firstVisitByUser
-            .filterValues { it >= start && it < end }
+            .filterValues { it in start..<end }
             .entries
             .groupBy({ it.value.toLocalDate() }, { it.key })
             .mapValues { (_, ids) -> ids.toSet() }
     }
 
     /** 金额与百分比统一保留两位小数：Double 直除会产生 9.090909090909092 这类长尾。 */
-    private fun Double.round2(): Double = Math.round(this * 100) / 100.0
+    private fun Double.round2(): Double = (this * 100).roundToInt() / 100.0
 
     /**
      * 非全店范围时给查询追加「门店列 IN 授权门店」过滤；全店范围原样返回。

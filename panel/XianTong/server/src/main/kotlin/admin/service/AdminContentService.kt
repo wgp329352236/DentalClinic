@@ -402,7 +402,7 @@ class AdminContentService : BaseService() {
             } else {
                 LocalDateTime.parse(date + if (endOfDay) "T23:59:59" else "T00:00:00")
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             throw ValidationException("日期格式无效，应为 yyyy-MM-dd")
         }
     }

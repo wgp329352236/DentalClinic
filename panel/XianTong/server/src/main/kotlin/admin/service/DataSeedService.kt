@@ -161,23 +161,23 @@ object DataSeedService {
             .toList()
             .groupBy { it[PointsRules.actionType] }
 
-        for (seed in pointsRuleSeeds) {
-            val rows = rowsByActionType[seed.actionType].orEmpty()
+        for ((ruleName, actionType, pointsPerUnit1, unitDescription, unitAmount1, dailyLimit) in pointsRuleSeeds) {
+            val rows = rowsByActionType[actionType].orEmpty()
 
             if (rows.isEmpty()) {
                 PointsRules.insert {
-                    it[PointsRules.ruleName] = seed.ruleName
+                    it[PointsRules.ruleName] = ruleName
                     it[PointsRules.ruleType] = "earn"
-                    it[PointsRules.actionType] = seed.actionType
-                    it[PointsRules.pointsPerUnit] = seed.pointsPerUnit
-                    it[PointsRules.unitAmount] = seed.unitAmount
-                    it[PointsRules.unitDescription] = seed.unitDescription
-                    it[PointsRules.dailyLimit] = seed.dailyLimit
-                    it[PointsRules.monthlyLimit] = if (seed.actionType == "review") 4 else null
+                    it[PointsRules.actionType] = actionType
+                    it[PointsRules.pointsPerUnit] = pointsPerUnit1
+                    it[PointsRules.unitAmount] = unitAmount1
+                    it[PointsRules.unitDescription] = unitDescription
+                    it[PointsRules.dailyLimit] = dailyLimit
+                    it[PointsRules.monthlyLimit] = if (actionType == "review") 4 else null
                     it[PointsRules.validityMonths] = 12
                     it[PointsRules.status] = 1
                 }
-                logger.info("[DataSeed]: Created points rule: ${seed.actionType}")
+                logger.info("[DataSeed]: Created points rule: $actionType")
                 continue
             }
 
@@ -188,14 +188,14 @@ object DataSeedService {
                 if (pointsPerUnit > 0 && unitAmount > 0) continue
 
                 PointsRules.update({ PointsRules.id eq row[PointsRules.id] }) {
-                    it[PointsRules.pointsPerUnit] = seed.pointsPerUnit
-                    it[PointsRules.unitAmount] = seed.unitAmount
-                    it[PointsRules.unitDescription] = seed.unitDescription
+                    it[PointsRules.pointsPerUnit] = pointsPerUnit1
+                    it[PointsRules.unitAmount] = unitAmount1
+                    it[PointsRules.unitDescription] = unitDescription
                 }
                 logger.warn(
-                    "[DataSeed]: Repaired points rule ${seed.actionType} (id=${row[PointsRules.id]}): " +
+                    "[DataSeed]: Repaired points rule $actionType (id=${row[PointsRules.id]}): " +
                             "invalid ratio $pointsPerUnit 分/$unitAmount 单位 -> " +
-                            "${seed.pointsPerUnit} 分/${seed.unitAmount} 单位."
+                            "$pointsPerUnit1 分/$unitAmount1 单位."
                 )
             }
         }
@@ -325,28 +325,28 @@ object DataSeedService {
                 couponValidDays = 30
             )
         )
-        for (seed in seeds) {
+        for ((scene, templateName, beneficiaryType, defaultEnabled, triggerType, repeatType, advanceDays, inactivityDays, couponValidDays) in seeds) {
             val exists = CouponIssueRules.selectAll()
-                .where { CouponIssueRules.scene eq seed.scene }
+                .where { CouponIssueRules.scene eq scene }
                 .count() > 0
             if (exists) continue
-            val template = legacyTemplates[seed.templateName]?.firstOrNone() ?: continue
+            val template = legacyTemplates[templateName]?.firstOrNone() ?: continue
             val selectedTemplateId = template[CouponTemplates.id]
             CouponIssueRules.insert {
-                it[scene] = seed.scene
-                it[templateId] = selectedTemplateId
-                it[beneficiaryType] = seed.beneficiaryType
-                it[triggerType] = seed.triggerType
-                it[repeatType] = seed.repeatType
-                it[advanceDays] = seed.advanceDays
-                it[inactivityDays] = seed.inactivityDays
-                it[couponValidDays] = seed.couponValidDays
-                it[quantity] = 1
-                it[perUserLimit] = 1
-                it[enabled] = if (seed.defaultEnabled && template[CouponTemplates.status] == 1) 1 else 0
-                it[version] = 1
+                it[CouponIssueRules.scene] = scene
+                it[CouponIssueRules.templateId] = selectedTemplateId
+                it[CouponIssueRules.beneficiaryType] = beneficiaryType
+                it[CouponIssueRules.triggerType] = triggerType
+                it[CouponIssueRules.repeatType] = repeatType
+                it[CouponIssueRules.advanceDays] = advanceDays
+                it[CouponIssueRules.inactivityDays] = inactivityDays
+                it[CouponIssueRules.couponValidDays] = couponValidDays
+                it[CouponIssueRules.quantity] = 1
+                it[CouponIssueRules.perUserLimit] = 1
+                it[CouponIssueRules.enabled] = if (defaultEnabled && template[CouponTemplates.status] == 1) 1 else 0
+                it[CouponIssueRules.version] = 1
             }
-            logger.info("[DataSeed]: Created coupon issue rule {} -> template {}", seed.scene, selectedTemplateId)
+            logger.info("[DataSeed]: Created coupon issue rule {} -> template {}", scene, selectedTemplateId)
         }
     }
 
@@ -392,19 +392,19 @@ object DataSeedService {
             )
         )
 
-        for (seed in goodsSeeds) {
-            if (existingGoods.containsKey(seed.name)) continue
+        for ((name, goodsType, pointsPrice, sortOrder, description, coverImage) in goodsSeeds) {
+            if (existingGoods.containsKey(name)) continue
             PointsGoods.insert {
-                it[PointsGoods.name] = seed.name
-                it[PointsGoods.goodsType] = seed.goodsType
-                it[PointsGoods.pointsPrice] = seed.pointsPrice
-                it[PointsGoods.coverImage] = seed.coverImage
-                it[PointsGoods.description] = seed.description
+                it[PointsGoods.name] = name
+                it[PointsGoods.goodsType] = goodsType
+                it[PointsGoods.pointsPrice] = pointsPrice
+                it[PointsGoods.coverImage] = coverImage
+                it[PointsGoods.description] = description
                 it[PointsGoods.totalStock] = -1
-                it[PointsGoods.sortOrder] = seed.sortOrder
+                it[PointsGoods.sortOrder] = sortOrder
                 it[PointsGoods.status] = 1
             }
-            logger.info("[DataSeed]: Created points goods: ${seed.name}")
+            logger.info("[DataSeed]: Created points goods: $name")
         }
 
         // 存量封面兜底：种子商品与 demo-data.sql 导入的演示商品，仅在封面为空时补默认图，
@@ -461,21 +461,21 @@ object DataSeedService {
                 desc = "是否允许当天预约（1=允许，0=不允许）"
             )
         )
-        for (seed in seeds) {
+        for ((key, value, desc) in seeds) {
             val exists = AdminSystemConfigs.selectAll()
-                .where { AdminSystemConfigs.configKey eq seed.key }
+                .where { AdminSystemConfigs.configKey eq key }
                 .count() > 0
             if (exists) continue
             AdminSystemConfigs.insert {
-                it[configKey] = seed.key
-                it[configValue] = seed.value
+                it[configKey] = key
+                it[configValue] = value
                 it[configType] = "int"
                 it[category] = "appointment"
-                it[description] = seed.desc
+                it[description] = desc
                 it[minValue] = 0
                 it[maxValue] = null
             }
-            logger.info("[DataSeed]: Created appointment config: ${seed.key} = ${seed.value}")
+            logger.info("[DataSeed]: Created appointment config: $key = $value")
         }
     }
 
@@ -508,21 +508,21 @@ object DataSeedService {
                 desc = "双倍奖励活动结束日期（含当天，yyyy-MM-dd）"
             )
         )
-        for (seed in seeds) {
+        for ((key, value, type, desc) in seeds) {
             val exists = AdminSystemConfigs.selectAll()
-                .where { AdminSystemConfigs.configKey eq seed.key }
+                .where { AdminSystemConfigs.configKey eq key }
                 .count() > 0
             if (exists) continue
             AdminSystemConfigs.insert {
-                it[configKey] = seed.key
-                it[configValue] = seed.value
-                it[configType] = seed.type
+                it[configKey] = key
+                it[configValue] = value
+                it[configType] = type
                 it[category] = "referral"
-                it[description] = seed.desc
+                it[description] = desc
                 it[minValue] = null
                 it[maxValue] = null
             }
-            logger.info("[DataSeed]: Created referral activity config: ${seed.key}")
+            logger.info("[DataSeed]: Created referral activity config: $key")
         }
     }
 
@@ -583,34 +583,34 @@ object DataSeedService {
                 desc = "推荐阶梯奖励积分数（默认 200 分）"
             )
         )
-        for (seed in seeds) {
+        for ((key, value, desc, category, minValue, maxValue) in seeds) {
             val existing = AdminSystemConfigs.selectAll()
-                .where { AdminSystemConfigs.configKey eq seed.key }
+                .where { AdminSystemConfigs.configKey eq key }
                 .toList()
                 .singleOrNull()
             if (existing != null) {
-                val metadataChanged = existing[AdminSystemConfigs.description] != seed.desc ||
-                        existing[AdminSystemConfigs.minValue] != seed.minValue ||
-                        existing[AdminSystemConfigs.maxValue] != seed.maxValue
+                val metadataChanged = existing[AdminSystemConfigs.description] != desc ||
+                        existing[AdminSystemConfigs.minValue] != minValue ||
+                        existing[AdminSystemConfigs.maxValue] != maxValue
                 if (metadataChanged) {
-                    AdminSystemConfigs.update({ AdminSystemConfigs.configKey eq seed.key }) {
-                        it[description] = seed.desc
-                        it[minValue] = seed.minValue
-                        it[maxValue] = seed.maxValue
+                    AdminSystemConfigs.update({ AdminSystemConfigs.configKey eq key }) {
+                        it[description] = desc
+                        it[AdminSystemConfigs.minValue] = minValue
+                        it[AdminSystemConfigs.maxValue] = maxValue
                     }
                 }
                 continue
             }
             AdminSystemConfigs.insert {
-                it[configKey] = seed.key
-                it[configValue] = seed.value
-                it[configType] = "int"
-                it[category] = seed.category
-                it[description] = seed.desc
-                it[minValue] = seed.minValue
-                it[maxValue] = seed.maxValue
+                it[AdminSystemConfigs.configKey] = key
+                it[AdminSystemConfigs.configValue] = value
+                it[AdminSystemConfigs.configType] = "int"
+                it[AdminSystemConfigs.category] = category
+                it[AdminSystemConfigs.description] = desc
+                it[AdminSystemConfigs.minValue] = minValue
+                it[AdminSystemConfigs.maxValue] = maxValue
             }
-            logger.info("[DataSeed]: Created consumption/referral config: ${seed.key} = ${seed.value}")
+            logger.info("[DataSeed]: Created consumption/referral config: $key = $value")
         }
     }
 
@@ -719,18 +719,18 @@ object DataSeedService {
             )
         )
 
-        for (seed in templateSeeds) {
-            if (seed.templateKey in existingKeys) continue
+        for ((templateKey, title, content) in templateSeeds) {
+            if (templateKey in existingKeys) continue
             MessageTemplates.insert {
-                it[MessageTemplates.templateKey] = seed.templateKey
+                it[MessageTemplates.templateKey] = templateKey
                 it[MessageTemplates.templateId] = ""
-                it[MessageTemplates.title] = seed.title
-                it[MessageTemplates.content] = seed.content
-                it[MessageTemplates.triggerEvent] = seed.templateKey
+                it[MessageTemplates.title] = title
+                it[MessageTemplates.content] = content
+                it[MessageTemplates.triggerEvent] = templateKey
                 it[MessageTemplates.status] = 1
 
             }
-            logger.info("[DataSeed]: Created message template: ${seed.templateKey}")
+            logger.info("[DataSeed]: Created message template: $templateKey")
         }
     }
 

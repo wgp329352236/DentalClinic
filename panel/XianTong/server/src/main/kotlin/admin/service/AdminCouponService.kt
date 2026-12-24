@@ -6,6 +6,9 @@ import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.*
 import com.dentalclinic.common.security.PhoneCipherService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.*
@@ -135,6 +138,9 @@ class AdminCouponService : BaseService() {
                     is CouponIssuanceService.Result.Success -> successCount++
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 failedUsers.add(userId)
             }
         }
@@ -240,6 +246,9 @@ class AdminCouponService : BaseService() {
                 }
             }
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             ScanRedeemResult.Error("核销失败: ${e.message}")
         }
     }

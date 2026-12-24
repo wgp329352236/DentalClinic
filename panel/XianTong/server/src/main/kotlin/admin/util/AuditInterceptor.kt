@@ -6,6 +6,9 @@ import com.dentalclinic.common.config.DBConfig
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
@@ -74,6 +77,9 @@ val AuditPlugin = createRouteScopedPlugin("AuditPlugin") {
                     sanitized.toString().take(2000) // 限制长度
                 } else null
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 auditLogger.debug("[Audit]: 无法解析请求体: ${e.message}")
                 null
             }

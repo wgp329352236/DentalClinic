@@ -90,7 +90,7 @@ class RechargeTierAdminService : BaseService() {
     private fun validateTier(req: RechargeTierUpsertRequest) {
         if (req.tierName.isBlank()) throw ValidationException("档位名称不能为空")
         if (req.minAmount <= 0) throw ValidationException("起充门槛必须大于0")
-        if (req.bonusRate < 0 || req.bonusRate > 1) {
+        if (req.bonusRate !in 0.0..1.0) {
             throw ValidationException("赠送比例必须在 0~1 之间（0.1 表示赠送10%）")
         }
         if (req.status != 0 && req.status != 1) throw ValidationException("状态值非法")
@@ -106,7 +106,7 @@ class RechargeTierAdminService : BaseService() {
             .toList()
             .firstOrNull { it[RechargeTiers.id] != excludeId }
         if (conflict != null) {
-            throw ConflictException("起充门槛 ${scaled} 元的档位已存在（ID ${conflict[RechargeTiers.id]}）")
+            throw ConflictException("起充门槛 $scaled 元的档位已存在（ID ${conflict[RechargeTiers.id]}）")
         }
     }
 }

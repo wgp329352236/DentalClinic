@@ -1367,7 +1367,11 @@ class CustomerService(private val pointsService: AdminPointsService) : BaseServi
         val appointmentDepartmentIds = recentAppointments.mapNotNull { it[Appointments.departmentId] }.distinct()
         val consumptionClinicIds = recentConsumptions.map { it[ConsumptionRecords.clinicId] }.distinct()
         val relationClinicIds = relations.map { it[CustomerClinicRelations.clinicId] }.distinct()
-        val allClinicIds = (appointmentClinicIds + consumptionClinicIds + relationClinicIds).distinct()
+        val allClinicIds = buildList {
+            addAll(appointmentClinicIds)
+            addAll(consumptionClinicIds)
+            addAll(relationClinicIds)
+        }.distinct()
 
         val clinicsMap = if (allClinicIds.isNotEmpty()) {
             Clinics.selectAll().where { Clinics.id inList allClinicIds }.toList()
