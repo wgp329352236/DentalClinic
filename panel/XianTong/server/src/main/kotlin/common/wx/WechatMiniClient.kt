@@ -6,6 +6,9 @@ import io.ktor.client.plugins.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -167,13 +170,16 @@ object WechatMiniClient {
                 setBody(body.toString())
             }.bodyAsText()
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             logger.warn("[Wechat]: 订阅消息网络异常 openid={} tpl={}: {}", openid, templateId, e.message)
             return false
         }
 
         val resp = try {
             json.decodeFromString<SubscribeSendResp>(text)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             logger.warn("[Wechat]: 订阅消息响应解析失败: {}", text)
             return false
         }
@@ -222,6 +228,9 @@ object WechatMiniClient {
                 setBody(body.toString())
             }
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             logger.warn("[Wechat]: 小程序码网络异常 scene={}: {}", scene, e.message)
             return null
         }
@@ -229,6 +238,9 @@ object WechatMiniClient {
         val bytes = try {
             response.readRawBytes()
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             logger.warn("[Wechat]: 小程序码响应读取失败 scene={}: {}", scene, e.message)
             return null
         }
@@ -239,7 +251,7 @@ object WechatMiniClient {
             val text = String(bytes, Charsets.UTF_8)
             val resp = try {
                 json.decodeFromString<WxaCodeResp>(text)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 logger.warn("[Wechat]: 小程序码响应解析失败: {}", text.take(200))
                 return null
             }
@@ -290,13 +302,16 @@ object WechatMiniClient {
                 setBody(body.toString())
             }.bodyAsText()
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             logger.warn("[Wechat]: URL Link 网络异常 query={}: {}", query, e.message)
             return null
         }
 
         val resp = try {
             json.decodeFromString<UrlLinkResp>(text)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             logger.warn("[Wechat]: URL Link 响应解析失败: {}", text.take(200))
             return null
         }

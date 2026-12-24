@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 通知规则执行引擎（P1-11）。
@@ -56,7 +57,7 @@ object NotificationRuleEngine : BaseService() {
                 } catch (e: Exception) {
                     logger.error("[NotificationRuleEngine] 执行规则失败", e)
                 }
-                delay(3600_000) // 1小时
+                delay(3600_000.milliseconds) // 1小时
             }
         }
         logger.info("[NotificationRuleEngine] 通知规则执行引擎已启动")

@@ -3,6 +3,9 @@ package com.dentalclinic.common.scheduler
 import com.dentalclinic.admin.entity.PointsRecords
 import com.dentalclinic.admin.entity.UserPointsSummary
 import com.dentalclinic.common.BaseService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.insert
@@ -79,6 +82,9 @@ object PointsExpireService : BaseService() {
                     deductedPoints += deducted
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 logger.warn("[PointsExpire]: 用户 {} 积分清零失败: {}", userId, e.message)
             }
         }
@@ -194,6 +200,9 @@ object PointsExpireService : BaseService() {
                     msgType = "activity"
                 )
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 logger.warn("[PointsExpire]: 用户 {} 到期提醒失败: {}", userId, e.message)
             }
         }

@@ -63,7 +63,7 @@ class SmsVerificationService : BaseService() {
      * @param code 验证码
      * @return 验证结果
      */
-    suspend fun verifyCode(phone: String, code: String): VerifyResult {
+    fun verifyCode(phone: String, code: String): VerifyResult {
         val entry = codeStore[phone]
             ?: return VerifyResult.Error("验证码不存在或已过期")
 

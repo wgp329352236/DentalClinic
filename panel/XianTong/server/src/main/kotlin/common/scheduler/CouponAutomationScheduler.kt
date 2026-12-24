@@ -5,6 +5,9 @@ import com.dentalclinic.admin.entity.CustomerClinicRelations
 import com.dentalclinic.admin.entity.Users
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.CouponIssueRuleService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -96,6 +99,9 @@ object BirthdayCouponService : BaseService() {
                     )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 logger.warn("[BirthdayCoupon]: 用户 {} 生日券发放失败: {}", userId, e.message)
             }
         }
@@ -180,6 +186,9 @@ object CustomerWinbackCouponService : BaseService() {
                     )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 logger.warn("[CustomerWinbackCoupon]: 用户 {} 召回券发放失败: {}", userId, e.message)
             }
         }

@@ -4,6 +4,9 @@ import com.dentalclinic.admin.entity.Appointments
 import com.dentalclinic.admin.entity.Clinics
 import com.dentalclinic.admin.entity.Doctors
 import com.dentalclinic.common.config.DBConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -116,6 +119,9 @@ object AppointmentReminderService {
                 if (evening) sendEvening(r) else sendMorning(r)
                 ok++
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 // 单条失败不影响整批（ScheduledNotifier 内部已兜底，这里防的是兜底本身异常）
                 logger.warn("[AppointmentReminder]: 预约 ${r.appointmentId} 提醒失败: ${e.message}")
             }

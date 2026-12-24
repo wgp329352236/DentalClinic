@@ -5,6 +5,9 @@ import com.dentalclinic.admin.entity.MemberLevels
 import com.dentalclinic.admin.entity.UserMemberLevels
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.config.DBConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -57,6 +60,9 @@ object MemberLevelReviewService : BaseService() {
             markAnnualJobDone(jobKey)
             logger.info("[MemberLevelReview]: {} 年度复评完成，降级 {} 人", reviewYear, downgraded)
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             // 台账占位行已写入但业务失败：为保证次日 tick 可重试，这里需要释放占位。
             // 复评是全量批处理，未做半程提交（整事务回滚），释放后重跑安全。
             logger.error("[MemberLevelReview]: {} 年度复评失败，将在下个 tick 重试", reviewYear, e)
@@ -106,7 +112,7 @@ object MemberLevelReviewService : BaseService() {
             val targetLevel = if (currentLevel != null) {
                 val currentCode = currentLevel[MemberLevels.levelCode]
                 val threshold = currentLevel[MemberLevels.minConsumption].multiply(DOWNGRADE_THRESHOLD_RATIO)
-                if (currentCode > 1 && lastYear.compareTo(threshold) < 0) {
+                if (currentCode > 1 && lastYear < threshold) {
                     levelByCode[currentCode - 1]
                 } else null
             } else null
@@ -126,7 +132,7 @@ object MemberLevelReviewService : BaseService() {
                 sendNotification(
                     userId = userId,
                     title = "会员等级年度复评通知",
-                    content = "根据您 ${reviewYear} 年度的消费记录，您的会员等级已调整为" +
+                    content = "根据您 $reviewYear 年度的消费记录，您的会员等级已调整为" +
                             "「${targetLevel[MemberLevels.levelName]}」。新年度继续消费可重新升级，感谢您的支持。",
                     msgType = "system"
                 )

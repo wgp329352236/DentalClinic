@@ -2,6 +2,9 @@ package com.dentalclinic.common.scheduler
 
 import com.dentalclinic.admin.entity.Appointments
 import com.dentalclinic.common.config.DBConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.inList
@@ -74,6 +77,9 @@ object AutoNoShowService {
                     relatedId = item.appointmentId
                 )
             } catch (e: Exception) {
+                if (e is CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                }
                 logger.warn("[AutoNoShow]: 爽约通知失败 appointmentId={}: {}", item.appointmentId, e.message)
             }
         }
