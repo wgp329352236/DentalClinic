@@ -94,7 +94,7 @@ fun Application.publicReferralRoutes(referralService: ReferralService) {
                 } else {
                     linkMutex.withLock {
                         // 二次检查：等锁期间可能已被其他请求写入
-                        UrlLinkCache.get(code)?.let { it.url } ?: generateAndCache(code)
+                        UrlLinkCache.get(code)?.url ?: generateAndCache(code)
                     }
                 }
 

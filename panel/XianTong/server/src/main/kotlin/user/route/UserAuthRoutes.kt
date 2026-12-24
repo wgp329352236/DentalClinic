@@ -56,7 +56,7 @@ fun Application.userAuthRoutes(authService: UserAuthService) {
                             )
                         )
                     )
-                } catch (e: AccountDeletedException) {
+                } catch (_: AccountDeletedException) {
                     call.respond(ApiResponse<Unit>(code = 403, message = "账号已注销，无法登录"))
                 } catch (e: PhoneAlreadyBoundException) {
                     // 门店建档认领的号码归属冲突：属业务分支而非故障，回 409 让用户找门店核实

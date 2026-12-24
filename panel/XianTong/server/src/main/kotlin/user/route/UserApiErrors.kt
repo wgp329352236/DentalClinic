@@ -124,6 +124,5 @@ private val WECHAT_LOGIN_ERRORS: Map<Int, Pair<Int, String>> = mapOf(
 internal fun translateWechatLoginError(logger: Logger, e: Exception): Pair<Int, String> {
     val wx = e as? WechatApiException
     val mapped = wx?.errcode?.let(WECHAT_LOGIN_ERRORS::get)
-    return if (mapped != null) mapped
-    else translateApiError(logger, "[Auth]: 微信登录", "登录失败，请稍后重试", e)
+    return mapped ?: translateApiError(logger, "[Auth]: 微信登录", "登录失败，请稍后重试", e)
 }

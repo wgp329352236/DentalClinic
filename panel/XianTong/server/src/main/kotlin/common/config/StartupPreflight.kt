@@ -142,7 +142,7 @@ object StartupPreflight {
 
         if (url.isNullOrBlank()) {
             val msg = "数据库连接 URL 未配置（环境变量 DB_URL 或配置项 database.url）"
-            if (GlobalConfig.isProd) errors += msg else errors += "$msg（无数据库任何环境都无法运行）"
+            errors += if (GlobalConfig.isProd) msg else "$msg（无数据库任何环境都无法运行）"
         }
         if (username.isNullOrBlank()) {
             errors += "数据库用户名未配置（环境变量 DB_USERNAME 或配置项 database.username）"

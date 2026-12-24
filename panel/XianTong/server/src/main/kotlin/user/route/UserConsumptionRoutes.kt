@@ -10,6 +10,9 @@ import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * User consumption record routes (protected by JWT).
@@ -101,6 +104,9 @@ fun Application.userConsumptionRoutes(
                             ApiResponse<Unit>(code = 404, message = e.message ?: "消费记录不存在")
                         )
                     } catch (e: Exception) {
+                        if (e is CancellationException) {
+                            currentCoroutineContext().ensureActive()
+                        }
                         call.respond(
                             HttpStatusCode.InternalServerError,
                             ApiResponse<Unit>(code = 500, message = "发起支付失败，请稍后重试")

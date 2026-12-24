@@ -224,6 +224,9 @@ object NotificationRuleEngine : BaseService() {
             }
             response.status.isSuccess()
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             logger.error("[NotificationRuleEngine] Webhook 发送失败: ${e.message}")
             false
         }

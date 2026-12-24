@@ -14,6 +14,9 @@ import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
@@ -242,6 +245,9 @@ fun Application.userRechargeRoutes(
                 val tiers = try {
                     rechargeService.listTiers()
                 } catch (e: Exception) {
+                    if (e is CancellationException) {
+                        currentCoroutineContext().ensureActive()
+                    }
                     logger.warn("[Recharge]: 读取充值档位失败: ${e.message}")
                     RechargeTierService.FALLBACK_TIERS
                 }
