@@ -36,6 +36,7 @@ object DataSeedService {
             seedReferralRewardRules()
             seedCouponIssueRules()
             seedPointsGoods()
+            seedCustomerTags()
             seedAppointmentConfigs()
             seedReferralActivityConfigs()
             seedConsumptionAndReferralConfigs()
@@ -428,6 +429,39 @@ object DataSeedService {
         "口腔检查套餐" to "/api/v1/files/seed-clinic2.jpg",
         "儿童涂氟券" to "/api/v1/files/seed-clinic3.jpg"
     )
+
+    /**
+     * 播种客户标签默认值（口腔诊所常用运营分组）。
+     *
+     * 按标签名幂等补齐：已存在的同名标签跳过，不覆盖管理端改过的颜色/备注；
+     * 管理端删除某个默认标签后，下次启动会按本清单重新补回，如需永久移除需同时调整本清单。
+     */
+    private suspend fun seedCustomerTags() {
+        val existingNames = CustomerTags.selectAll().toList()
+            .map { it[CustomerTags.tagName] }
+            .toSet()
+
+        val tagSeeds = listOf(
+            Triple("高价值客户", "gold", "客单价高、消费能力强"),
+            Triple("种植意向", "orange", "咨询或待成交种植"),
+            Triple("正畸意向", "cyan", "咨询或待成交正畸"),
+            Triple("洁牙保健", "green", "定期洁牙/保健客户"),
+            Triple("儿童口腔", "blue", "儿牙、涂氟、窝沟封闭"),
+            Triple("复诊待回访", "purple", "治疗后需回访"),
+            Triple("价格敏感", "magenta", "关注优惠、对价格敏感"),
+            Triple("流失风险", "red", "长期未到店需唤醒")
+        )
+        for ((tagName, color, remark) in tagSeeds) {
+            if (tagName in existingNames) continue
+            CustomerTags.insert {
+                it[CustomerTags.tagName] = tagName
+                it[CustomerTags.color] = color
+                it[CustomerTags.remark] = remark
+                it[CustomerTags.status] = 1
+            }
+            logger.info("[DataSeed]: Created customer tag: $tagName")
+        }
+    }
 
     /**
      * 播种预约规则配置（需求 3.2.4）。
