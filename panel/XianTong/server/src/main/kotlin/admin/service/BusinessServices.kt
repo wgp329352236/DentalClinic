@@ -323,6 +323,7 @@ class ScheduleService : BaseService() {
                 title = doctor.title,
                 specialties = doctor.specialties,
                 avatar = doctor.avatar,
+                clinicIds = doctor.clinicIds,
                 schedules = schedulesByDoctor[doctor.id].orEmpty().map { it.toScheduleResponse() }
             )
         }

@@ -82,7 +82,8 @@ data class ScheduleBatchRequest(
 @Serializable
 data class DoctorScheduleOverview(
     val doctorId: Long, val name: String, val title: String?, val specialties: String?,
-    val avatar: String?, val schedules: List<ScheduleResponse>
+    val avatar: String?, val schedules: List<ScheduleResponse>,
+    val clinicIds: List<Long> = emptyList()
 )
 
 // ==================== 预约管理 ====================
