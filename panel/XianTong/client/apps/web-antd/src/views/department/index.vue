@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page, useVbenModal } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
@@ -9,17 +9,20 @@ import { Button, message, Modal } from 'ant-design-vue';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getClinics } from '#/api/clinic';
 import { deleteDepartment, getDepartments } from '#/api/department';
+import ClinicSidebar from '#/components/clinic-sidebar.vue';
 
 import DepartmentFormModal from './form-modal.vue';
 
-const clinicMap = ref<Record<number, string>>({});
+const clinics = ref<any[]>([]);
+const selectedClinicId = ref<number>();
+const deptCountMap = ref<Record<number, number>>({});
 
-onMounted(async () => {
-  const clinics = await getClinics();
-  clinicMap.value = Object.fromEntries(
-    (clinics as any[]).map((c) => [c.id, c.name]),
-  );
-});
+const selectedClinic = computed(() =>
+  clinics.value.find((item) => item.id === selectedClinicId.value),
+);
+const tableTitle = computed(() =>
+  selectedClinic.value ? `${selectedClinic.value.name} · 科室列表` : '科室管理',
+);
 
 const [FormModal, formModalApi] = useVbenModal({
   connectedComponent: DepartmentFormModal,
@@ -27,35 +30,11 @@ const [FormModal, formModalApi] = useVbenModal({
 });
 
 const [Grid, gridApi] = useVbenVxeGrid({
-  formOptions: {
-    schema: [
-      {
-        component: 'ApiSelect',
-        componentProps: {
-          allowClear: true,
-          api: getClinics,
-          labelField: 'name',
-          placeholder: '全部门诊',
-          style: 'width: 100%',
-          valueField: 'id',
-        },
-        fieldName: 'clinicId',
-        label: '所属门诊',
-      },
-    ],
-    submitOnChange: true,
-  },
   gridOptions: {
     columns: [
       { field: 'id', title: 'ID', width: 70 },
-      { field: 'deptName', title: '科室名称', minWidth: 140 },
-      {
-        field: 'clinicId',
-        title: '所属门诊',
-        minWidth: 140,
-        slots: { default: 'clinic' },
-      },
-      { field: 'description', title: '描述', minWidth: 200 },
+      { field: 'deptName', title: '科室名称', minWidth: 160 },
+      { field: 'description', title: '描述', minWidth: 240 },
       {
         field: 'action',
         title: '操作',
@@ -67,18 +46,49 @@ const [Grid, gridApi] = useVbenVxeGrid({
     height: 'auto',
     proxyConfig: {
       ajax: {
-        query: async (_params: any, formValues: any) => {
-          const data = await getDepartments(formValues);
-          return { items: data, total: data.length };
+        // 一次拉取范围内全部门诊的科室：右侧按选中门诊过滤，同时刷新左侧各门诊科室数
+        query: async () => {
+          if (selectedClinicId.value === undefined) {
+            deptCountMap.value = {};
+            return { items: [], total: 0 };
+          }
+          const data = (await getDepartments()) as any[];
+          const counts: Record<number, number> = {};
+          for (const item of data) {
+            counts[item.clinicId] = (counts[item.clinicId] ?? 0) + 1;
+          }
+          deptCountMap.value = counts;
+          const items = data.filter(
+            (item) => item.clinicId === selectedClinicId.value,
+          );
+          return { items, total: items.length };
         },
       },
     },
-    toolbarConfig: { custom: true, refresh: true, search: true, zoom: true },
+    toolbarConfig: { custom: true, refresh: true, zoom: true },
   },
 });
 
+onMounted(async () => {
+  clinics.value = (await getClinics()) as any[];
+  const firstClinic = clinics.value[0];
+  if (firstClinic) {
+    selectedClinicId.value = firstClinic.id;
+    gridApi.query();
+  }
+});
+
+function onSelectClinic(clinic: any) {
+  if (clinic.id === selectedClinicId.value) return;
+  selectedClinicId.value = clinic.id;
+  gridApi.query();
+}
+
 function onCreate() {
-  formModalApi.setData({ mode: 'create' }).open();
+  if (selectedClinicId.value === undefined) return;
+  formModalApi
+    .setData({ mode: 'create', clinicId: selectedClinicId.value })
+    .open();
 }
 
 function onEdit(row: any) {
@@ -86,9 +96,10 @@ function onEdit(row: any) {
 }
 
 async function onDelete(row: any) {
+  const clinicName = selectedClinic.value?.name ?? '当前门诊';
   Modal.confirm({
     title: '删除科室',
-    content: `确定删除科室「${row.deptName}」？`,
+    content: `确定删除门诊「${clinicName}」下的科室「${row.deptName}」？`,
     okType: 'danger',
     async onOk() {
       await deleteDepartment(row.id);
@@ -102,22 +113,47 @@ async function onDelete(row: any) {
 <template>
   <Page auto-content-height>
     <FormModal @success="gridApi.query()" />
-    <Grid table-title="科室管理">
-      <template #toolbar-tools>
-        <Button type="primary" @click="onCreate">
-          <Plus class="size-5" />
-          新建科室
-        </Button>
-      </template>
-      <template #clinic="{ row }">
-        {{ clinicMap[row.clinicId] || `门诊#${row.clinicId}` }}
-      </template>
-      <template #action="{ row }">
-        <Button type="link" size="small" @click="onEdit(row)">编辑</Button>
-        <Button type="link" size="small" danger @click="onDelete(row)">
-          删除
-        </Button>
-      </template>
-    </Grid>
+    <div class="dept-layout">
+      <ClinicSidebar
+        :active-id="selectedClinicId"
+        :clinics="clinics"
+        :counts="deptCountMap"
+        @select="onSelectClinic"
+      />
+      <div class="dept-main">
+        <Grid :table-title="tableTitle">
+          <template #toolbar-tools>
+            <Button
+              type="primary"
+              :disabled="selectedClinicId === undefined"
+              @click="onCreate"
+            >
+              <Plus class="size-5" />
+              新建科室
+            </Button>
+          </template>
+          <template #action="{ row }">
+            <Button type="link" size="small" @click="onEdit(row)">编辑</Button>
+            <Button type="link" size="small" danger @click="onDelete(row)">
+              删除
+            </Button>
+          </template>
+        </Grid>
+      </div>
+    </div>
   </Page>
 </template>
+
+<style scoped>
+.dept-layout {
+  display: flex;
+  gap: 12px;
+  height: 100%;
+}
+
+.dept-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+</style>

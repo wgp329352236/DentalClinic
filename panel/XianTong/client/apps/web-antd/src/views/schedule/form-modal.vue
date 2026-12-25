@@ -54,15 +54,15 @@ const [Form, formApi] = useAdminForm({
   handleValuesChange: (values) => updateSlotHint(values),
   schema: [
     {
-      component: 'ApiSelect',
+      component: 'Select',
       fieldName: 'doctorId',
       label: '医生',
       rules: 'selectRequired',
       componentProps: {
-        api: getDoctors,
-        labelField: 'name',
-        valueField: 'id',
+        options: [],
+        optionFilterProp: 'label',
         placeholder: '请选择医生',
+        showSearch: true,
       },
     },
     {
@@ -108,16 +108,37 @@ const [Form, formApi] = useAdminForm({
 });
 
 const [Modal, modalApi] = useVbenModal({
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
-      const data = modalApi.getData<{ doctorId?: number; row?: any }>();
+      const data = modalApi.getData<{
+        clinicId?: number;
+        doctorId?: number;
+        row?: any;
+      }>();
       const row = data?.row;
       mode.value = row ? 'edit' : 'create';
       editingId.value = row?.id ?? 0;
       slotHint.value = '';
-      formApi.resetForm();
+      await formApi.resetForm();
+
+      // 医生可选项收敛到当前选中的门诊，避免跨门诊排班误选
+      const doctors = (await getDoctors()) as any[];
+      const clinicId = data?.clinicId;
+      const doctorOptions = (
+        typeof clinicId === 'number'
+          ? doctors.filter((d) => (d.clinicIds || []).includes(clinicId))
+          : doctors
+      ).map((d) => ({
+        label: d.title ? `${d.name}（${d.title}）` : d.name,
+        value: d.id,
+      }));
+
       // 新建可多选星期批量生成；编辑针对已有单条记录，保持单选避免歧义
       formApi.updateSchema([
+        {
+          fieldName: 'doctorId',
+          componentProps: { options: doctorOptions },
+        },
         {
           fieldName: 'days',
           componentProps: {

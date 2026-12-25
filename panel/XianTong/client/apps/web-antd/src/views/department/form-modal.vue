@@ -52,8 +52,20 @@ const [Form, formApi] = useAdminForm({
 const [Modal, modalApi] = useVbenModal({
   async onOpenChange(isOpen) {
     if (isOpen) {
-      const data = modalApi.getData<{ mode: string; row?: any }>();
+      const data = modalApi.getData<{
+        clinicId?: number;
+        mode: string;
+        row?: any;
+      }>();
       mode.value = (data?.mode as any) || 'create';
+
+      // 新建时科室归属由左侧选中的门诊决定，门诊字段仅展示不可改；编辑时允许调整
+      formApi.updateSchema([
+        {
+          fieldName: 'clinicId',
+          componentProps: { disabled: mode.value === 'create' },
+        },
+      ]);
 
       if (mode.value === 'edit' && data?.row) {
         editingId.value = data.row.id;
@@ -64,7 +76,11 @@ const [Modal, modalApi] = useVbenModal({
           description: data.row.description,
         });
       } else {
-        formApi.resetForm();
+        editingId.value = 0;
+        await formApi.resetForm();
+        if (typeof data?.clinicId === 'number') {
+          formApi.setValues({ clinicId: data.clinicId });
+        }
       }
     }
   },
