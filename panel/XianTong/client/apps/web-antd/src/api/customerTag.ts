@@ -4,6 +4,28 @@ import { requestClient } from '#/api/request';
 // 客户标签（配置化 CRUD + 客户贴标签）
 // ============================================================
 
+/** 标签颜色英文键 → 中文名称（存库仍用 antd Tag 预设色英文键，仅展示中文） */
+const TAG_COLOR_LABELS: Record<string, string> = {
+  blue: '蓝色',
+  green: '绿色',
+  orange: '橙色',
+  red: '红色',
+  purple: '紫色',
+  cyan: '青色',
+  gold: '金色',
+  magenta: '洋红',
+};
+
+// 与 antd Tag 预设色一致，顺序即下拉选项顺序
+export const customerTagColorOptions = Object.entries(TAG_COLOR_LABELS).map(
+  ([value, label]) => ({ label, value }),
+);
+
+// 未知颜色值原样返回，避免运营手工改库后的值显示为空
+export function formatCustomerTagColor(color?: string) {
+  return color ? (TAG_COLOR_LABELS[color] ?? color) : '-';
+}
+
 export interface CustomerTag {
   id: number;
   tagName: string;

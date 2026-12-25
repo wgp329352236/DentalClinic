@@ -7,6 +7,7 @@ import { Button, message, Modal, Tag } from 'ant-design-vue';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   deleteCustomerTag,
+  formatCustomerTagColor,
   getCustomerTags,
 } from '#/api/customerTag';
 
@@ -27,7 +28,13 @@ const [Grid, gridApi] = useVbenVxeGrid({
         minWidth: 140,
         slots: { default: 'tagName' },
       },
-      { field: 'color', title: '颜色标识', width: 110 },
+      {
+        field: 'color',
+        title: '颜色标识',
+        width: 110,
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          formatCustomerTagColor(cellValue),
+      },
       { field: 'remark', title: '备注', minWidth: 180 },
       {
         field: 'action',
@@ -70,7 +77,6 @@ function onDelete(row: any) {
     },
   });
 }
-
 </script>
 
 <template>

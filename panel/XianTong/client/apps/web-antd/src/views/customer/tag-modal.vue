@@ -3,27 +3,43 @@ import { computed, ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
 
-import { message } from 'ant-design-vue';
+import { message, Tag } from 'ant-design-vue';
 
 import { useAdminForm } from '#/adapter/form';
-import { createCustomerTag, updateCustomerTag } from '#/api/customerTag';
+import {
+  createCustomerTag,
+  customerTagColorOptions,
+  updateCustomerTag,
+} from '#/api/customerTag';
 
 const emit = defineEmits<{ success: [] }>();
 
 const mode = ref<'create' | 'edit'>('create');
 const editingId = ref<number>(0);
 
-// 与 antd Tag 预设色保持一致
-const colorOptions = [
-  'blue',
-  'green',
-  'orange',
-  'red',
-  'purple',
-  'cyan',
-  'gold',
-  'magenta',
-].map((value) => ({ label: value, value }));
+// 推荐标签：与后端 DataSeedService.seedCustomerTags 的默认标签保持一致
+const recommendedTags = [
+  { tagName: '高价值客户', color: 'gold', remark: '客单价高、消费能力强' },
+  { tagName: '种植意向', color: 'orange', remark: '咨询或待成交种植' },
+  { tagName: '正畸意向', color: 'cyan', remark: '咨询或待成交正畸' },
+  { tagName: '洁牙保健', color: 'green', remark: '定期洁牙/保健客户' },
+  {
+    tagName: '儿童口腔',
+    color: 'blue',
+    remark: '儿牙、涂氟、窝沟封闭',
+  },
+  { tagName: '复诊待回访', color: 'purple', remark: '治疗后需回访' },
+  { tagName: '价格敏感', color: 'magenta', remark: '关注优惠、对价格敏感' },
+  { tagName: '流失风险', color: 'red', remark: '长期未到店需唤醒' },
+];
+
+function applyRecommended(tag: (typeof recommendedTags)[number]) {
+  formApi.setValues({
+    tagName: tag.tagName,
+    color: tag.color,
+    remark: tag.remark,
+  });
+}
 
 const title = computed(() =>
   mode.value === 'create' ? '新建客户标签' : '编辑客户标签',
@@ -44,7 +60,7 @@ const [Form, formApi] = useAdminForm({
       fieldName: 'color',
       label: '颜色',
       defaultValue: 'blue',
-      componentProps: { options: colorOptions },
+      componentProps: { options: customerTagColorOptions },
     },
     {
       component: 'Textarea',
@@ -93,5 +109,17 @@ const [Modal, modalApi] = useVbenModal({
 <template>
   <Modal :title="title">
     <Form />
+    <div class="flex flex-wrap items-center gap-y-1 pl-[130px]">
+      <span class="mr-1 text-xs text-gray-400">推荐标签：</span>
+      <Tag
+        v-for="item in recommendedTags"
+        :key="item.tagName"
+        :color="item.color"
+        class="cursor-pointer"
+        @click="applyRecommended(item)"
+      >
+        {{ item.tagName }}
+      </Tag>
+    </div>
   </Modal>
 </template>
