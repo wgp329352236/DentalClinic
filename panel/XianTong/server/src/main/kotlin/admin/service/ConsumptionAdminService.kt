@@ -104,17 +104,15 @@ class ConsumptionAdminService(
             maxRatioPercent = giftMaxRatioPercent
         )
 
-        // 3. 余额扣减（需求 3.3.1：优先使用余额，不足部分由微信支付补齐）
+        // 3. 余额扣减（需求 3.3.1：优先使用余额；不足部分视为门店线下已收，不再走小程序微信尾款）
         val payment = deductBalance(
             userId = request.userId,
             payAmount = payAmount,
             useBalance = request.useBalance,
             giftDeductCap = giftDeductCap
         )
-        val paymentStatus = if (payment.wechatPaid > BigDecimal.ZERO) "pending" else "success"
 
-        // 4. 写消费记录。待微信尾款支付的订单先不发放消费积分/升级/推荐奖励，
-        //    也不把预约回写为已完成，这些权益统一由支付成功后的 finalize 流程发放。
+        // 4. 写消费记录。消费录入即完成结算，积分/升级/推荐奖励/预约完成在当前事务内一并处理。
         val recordId = ConsumptionRecords.insert {
             it[ConsumptionRecords.userId] = request.userId
             it[ConsumptionRecords.clinicId] = request.clinicId
@@ -128,13 +126,13 @@ class ConsumptionAdminService(
             it[ConsumptionRecords.principalUsed] = payment.fromBalance
             it[ConsumptionRecords.bonusUsed] = payment.fromBonus
             it[ConsumptionRecords.wechatPaid] = payment.wechatPaid
-            it[ConsumptionRecords.paymentStatus] = paymentStatus
+            it[ConsumptionRecords.paymentStatus] = "success"
             it[ConsumptionRecords.payAmount] = payAmount
             it[ConsumptionRecords.pointsEarned] = 0
             it[ConsumptionRecords.status] = "success"
             it[ConsumptionRecords.operatorName] = operator
             it[ConsumptionRecords.description] = request.description
-            if (paymentStatus == "success") it[ConsumptionRecords.paidAt] = now
+            it[ConsumptionRecords.paidAt] = now
         } get ConsumptionRecords.id
 
         if (coupon != null) {
@@ -160,40 +158,8 @@ class ConsumptionAdminService(
             )
         }
 
-        // 5. 无微信尾款的消费在当前事务内直接完成权益结算；有待支付尾款时只返回待支付结果。
-        val settlement = if (paymentStatus == "success") {
-            finalizeConsumption(recordId, paidAt = now)
-        } else {
-            val pointsBalanceNow = readPointsBalance(request.userId)
-            val currentAccumulated = levelSnapshot.userLevel
-                ?.get(UserMemberLevels.accumulatedConsumption)
-                ?: BigDecimal.ZERO
-            ConsumptionFinalizationOutcome(
-                pointsEarned = 0,
-                pointsBalanceAfter = pointsBalanceNow,
-                accumulatedConsumption = currentAccumulated.toDouble(),
-                levelName = levelSnapshot.level?.get(MemberLevels.levelName),
-                levelUpgraded = false,
-                referralReward = null
-            )
-        }
-
-        if (paymentStatus == "pending") {
-            ScheduledNotifier.notify(
-                userId = request.userId,
-                templateKey = "consumption_pending",
-                title = "消费待支付",
-                content = "本次消费已录入，尚需微信支付尾款 ${payment.wechatPaid.money()} 元。支付完成后将自动发放积分并完成本次就诊。",
-                subscribeData = mapOf(
-                    "thing1" to "诊疗消费",
-                    "amount2" to "${payment.wechatPaid.money()}元",
-                    "date3" to now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
-                ),
-                page = "/pages/wallet/wallet",
-                msgType = "consumption",
-                relatedId = recordId
-            )
-        }
+        // 5. 录入即结算，不再依赖小程序端确认支付。
+        val settlement = finalizeConsumption(recordId, paidAt = now)
 
         ConsumptionSettlementDto(
             recordId = recordId,
@@ -217,10 +183,43 @@ class ConsumptionAdminService(
             levelName = settlement.levelName,
             levelUpgraded = settlement.levelUpgraded,
             referralReward = settlement.referralReward,
-            paymentStatus = paymentStatus,
-            paidAt = if (paymentStatus == "success") now.format(DATE_TIME_FORMATTER) else null,
+            paymentStatus = "success",
+            paidAt = now.format(DATE_TIME_FORMATTER),
             createdAt = now.format(DATE_TIME_FORMATTER)
         )
+    }
+
+    /**
+     * 批量补结算历史待支付消费单（幂等）。
+     *
+     * 旧流程中余额不足的消费会停在 paymentStatus=pending，需客户在小程序确认微信支付后才结算；
+     * 现已改为服务端录入即结算，启动时把存量 pending 单按已结算补齐权益（积分/等级/推荐/预约）。
+     * 已结算或已撤销的记录不会进入处理范围，重复启动无副作用。
+     */
+    suspend fun settleLegacyPendingConsumptions(): Int {
+        val pendingIds = dbQuery {
+            ConsumptionRecords.selectAll()
+                .where {
+                    (ConsumptionRecords.paymentStatus eq "pending") and
+                            (ConsumptionRecords.status eq "success")
+                }
+                .orderBy(ConsumptionRecords.id, SortOrder.ASC)
+                .toList()
+                .map { it[ConsumptionRecords.id] }
+        }
+        if (pendingIds.isEmpty()) return 0
+
+        var settled = 0
+        pendingIds.forEach { id ->
+            try {
+                if (finalizePaidConsumption(id, wechatTransactionId = null)) settled++
+            } catch (e: Exception) {
+                // 单笔异常不阻断其余历史单补结算，记录日志便于人工排查
+                logger.error("[Consumption] 启动补结算历史待支付消费 $id 失败", e)
+            }
+        }
+        logger.info("[Consumption] 启动补结算历史待支付消费 $settled 笔（共发现 ${pendingIds.size} 笔）")
+        return settled
     }
 
     /**
@@ -440,7 +439,7 @@ class ConsumptionAdminService(
             throw ValidationException("该消费已撤销，请勿重复操作")
         }
         if (record[ConsumptionRecords.paymentStatus] != "success") {
-            throw ValidationException("该消费仍有微信尾款未支付，不能撤销")
+            throw ValidationException("该消费尚未结算完成，不能撤销")
         }
 
         val userId = record[ConsumptionRecords.userId]
@@ -1250,7 +1249,7 @@ data class CreateConsumptionRequest(
     val originalAmount: Double,
     /** 选用的用户优惠券ID，不传表示不使用优惠券 */
     val userCouponId: Long? = null,
-    /** 是否优先使用钱包余额支付；false 表示全额记为微信支付 */
+    /** 是否优先使用钱包余额支付；false 表示全额记为门店线下已收 */
     val useBalance: Boolean = true,
     val description: String? = null
 )

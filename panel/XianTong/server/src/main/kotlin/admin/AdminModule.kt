@@ -108,6 +108,12 @@ fun Application.adminModule() {
     runBlocking {
         DataSeedService.seed()
     }
+    // 兼容旧流程：历史上余额不足的消费停在 pending，需小程序确认支付；现已改为服务端直接结算，
+    // 启动时把存量 pending 消费批量补结算（幂等，处理完后续启动无待处理项）
+    runBlocking {
+        ConsumptionAdminService(AdminPointsService(), ReferralRewardService())
+            .settleLegacyPendingConsumptions()
+    }
     installAdminStatusPages()
     adminRouting()
     configureAdminStaticFiles()

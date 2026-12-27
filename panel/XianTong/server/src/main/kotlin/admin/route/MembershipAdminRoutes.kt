@@ -1,5 +1,6 @@
 package com.dentalclinic.admin.route
 
+import com.dentalclinic.admin.auth.adminPrincipal
 import com.dentalclinic.admin.auth.authenticated
 import com.dentalclinic.admin.auth.clinicScope
 import com.dentalclinic.admin.auth.requirePermission
@@ -107,6 +108,18 @@ fun Route.rechargeRecordRoutes(service: RechargeRecordAdminService) {
                         scope = call.clinicScope()
                     )
                     call.ok(data)
+                }
+            }
+
+            // POST /api/admin/recharge-records - 线下收款后直接创建充值订单并入账
+            requirePermission("recharge:list") {
+                post {
+                    val req = call.receive<CreateRechargeRecordRequest>()
+                    if (req.userId <= 0) throw ValidationException("无效的客户ID")
+                    if (req.clinicId <= 0) throw ValidationException("无效的门店ID")
+                    val principal = call.adminPrincipal()
+                    val result = service.createRecord(req, principal.username, call.clinicScope())
+                    call.ok(result, "充值成功")
                 }
             }
         }

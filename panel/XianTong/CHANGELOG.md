@@ -2,6 +2,19 @@
 
 本文件按日期倒序记录 XianTong 项目的代码改动，每条包含：改了什么、为什么改、影响范围。
 
+## 2026-12-27
+
+### 支付流程简化：管理端直接充值、消费录入即结算，小程序仅展示记录（Base + 管理端 + 小程序）
+
+- **改了什么**：
+  1. 后端新增 `POST /api/admin/recharge-records`（复用 `recharge:list` 权限）：校验门店权限、门店营业状态、客户状态与线下收款方式（cash/wechat/alipay/bank/other），按启用档位自动计算赠送金额，复用 C 端充值入账链路（钱包本金/赠送、资金流水、充值积分、客户-门店关系、到账通知）并直接置为 `success`，充值金额 1~100000 元、最多两位小数，钱包流水记录操作人。
+  2. 后端消费录入 `POST /api/admin/consumptions` 改为录入即结算：优先扣钱包余额，不足部分视为门店线下已收，`paymentStatus` 固定为 `success` 并立即发放积分、升级、推荐奖励、完成预约，不再产生待支付尾款与待支付通知；旧微信支付/待支付接口保留兼容。
+  3. 后端启动时幂等批量补结算存量 `paymentStatus=pending` 的消费单（`ConsumptionAdminService.settleLegacyPendingConsumptions`），单笔异常仅记日志不阻断其余单据。
+  4. 管理端充值流水页新增「充值」按钮与充值弹窗（客户、门店、金额、线下支付方式），支付方式列改为中文映射；消费相关页面「微信支付」文案改为「线下支付」，录入消费帮助文案同步更新。
+  5. 小程序删除充值页及首页/「我的」/钱包页充值入口；钱包页移除待支付页签、待支付横幅、微信支付调起与轮询逻辑，仅保留余额概览、充值记录、消费记录，消费记录不再显示尾款待支付标记；钱包页头部卡片高度、渐变与字号对齐个人中心头部，概览项与记录列表字号、间距同步收紧。
+- **原因**：原充值需小程序发起微信支付、余额不足消费需小程序确认尾款，支付链路依赖用户端操作，门店收银流程复杂。
+- **影响范围**：后端 `RechargeService.kt`、`MembershipAdminService.kt`、`MembershipAdminRoutes.kt`、`ConsumptionAdminService.kt`、`AdminModule.kt` 及对应 DTO；管理端 `api/recharge.ts`、`views/recharge/*`、`views/consumption/*`；小程序 `app.json`、`pages/index`、`pages/profile`、`pages/wallet`、`types/index.ts`，删除 `pages/recharge`。旧接口 `/api/v1/recharge/*`、`/api/v1/consumption/pay/*` 与小程序 `utils/api.ts` 相关方法保留未删除。后端编译、管理端类型检查、小程序类型检查均通过；未部署。
+
 ## 2026-12-25
 
 ### 科室管理、排班管理改为按门诊主从分栏（Base + 管理端）

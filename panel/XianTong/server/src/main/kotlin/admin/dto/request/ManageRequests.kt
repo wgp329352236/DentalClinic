@@ -17,6 +17,20 @@ data class RechargeTierUpsertRequest(
     val sortOrder: Int = 0
 )
 
+// ==================== 充值流水 ====================
+
+/**
+ * 管理端直接创建充值订单（线下收款后录入）。
+ * @param paymentMethod 线下收款方式：cash/wechat/alipay/bank/other
+ */
+@Serializable
+data class CreateRechargeRecordRequest(
+    val userId: Long,
+    val clinicId: Long,
+    val amount: Double,
+    val paymentMethod: String = "cash"
+)
+
 // ==================== 会员等级 ====================
 
 /**

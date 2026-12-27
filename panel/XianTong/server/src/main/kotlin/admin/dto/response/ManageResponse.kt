@@ -63,6 +63,18 @@ data class RechargeRecordListResponse(
     val pageSize: Int
 )
 
+/** 管理端直接充值结果（已入账） */
+@Serializable
+data class AdminRechargeResultDto(
+    val recordId: Long,
+    val amount: Double,
+    val bonusAmount: Double,
+    val totalAdded: Double,
+    val pointsEarned: Int,
+    val paymentMethod: String,
+    val paidAt: String
+)
+
 // ==================== 客户标签 ====================
 
 @Serializable

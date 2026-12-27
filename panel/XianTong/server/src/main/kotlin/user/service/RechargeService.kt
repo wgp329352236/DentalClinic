@@ -141,6 +141,69 @@ class RechargeService(
     }
 
     /**
+     * 管理端直接创建充值订单：门店线下收款后由操作员在后台录入，直接入账，不经过微信支付。
+     *
+     * 与 C 端充值共用同一入账链路（档位赠送、钱包、流水、积分、门店关系、通知），
+     * 区别是无需统一下单与回调，订单落库后立即置为 success。
+     */
+    suspend fun createAdminRechargeOrder(
+        userId: Long,
+        clinicId: Long,
+        amount: BigDecimal,
+        paymentMethod: String,
+        operatorName: String
+    ): RechargeResult {
+        if (amount < BigDecimal.ONE) {
+            return RechargeResult.Error("充值金额不能小于1元")
+        }
+        if (amount > BigDecimal.valueOf(100000)) {
+            return RechargeResult.Error("单笔充值不能超过100000元")
+        }
+        if (amount.stripTrailingZeros().scale() > 2) {
+            return RechargeResult.Error("充值金额最多保留两位小数")
+        }
+        if (clinicId <= 0) {
+            return RechargeResult.Error("请选择充值门店")
+        }
+
+        // 赠送金额在事务外按当前启用档位算好（档位读取自带独立事务，不能嵌套进入账事务）
+        val bonusAmount = tierService.calculateBonus(amount)
+        val paidAt = LocalDateTime.now()
+        return dbQuery {
+            val recordId = RechargeRecords.insert {
+                it[RechargeRecords.userId] = userId
+                it[RechargeRecords.clinicId] = clinicId
+                it[RechargeRecords.amount] = amount
+                it[RechargeRecords.bonusAmount] = bonusAmount
+                it[RechargeRecords.paymentMethod] = paymentMethod
+                it[RechargeRecords.status] = "pending"
+            } get RechargeRecords.id
+
+            creditIfPending(
+                recordId = recordId,
+                userId = userId,
+                clinicId = clinicId,
+                amount = amount,
+                bonusAmount = bonusAmount,
+                transactionId = null,
+                paidAt = paidAt,
+                operatorName = operatorName
+            )
+
+            // 入账事务内已算出积分，重放一次纯计算用于响应体
+            val pointsEarned = calculateRechargePoints(amount)
+            RechargeResult.Success(
+                recordId = recordId,
+                amount = amount.toDouble(),
+                bonusAmount = bonusAmount.toDouble(),
+                totalAdded = amount.add(bonusAmount).toDouble(),
+                pointsEarned = pointsEarned,
+                paidAt = paidAt.toString()
+            )
+        }
+    }
+
+    /**
      * 处理微信支付结果异步通知（回调路由已完成验签与解密后调用）。
      *
      * 安全与幂等：
@@ -399,7 +462,8 @@ class RechargeService(
         amount: BigDecimal,
         bonusAmount: BigDecimal,
         transactionId: String?,
-        paidAt: LocalDateTime
+        paidAt: LocalDateTime,
+        operatorName: String? = null
     ): Boolean {
         val flipped = RechargeRecords.update({
             (RechargeRecords.id eq recordId) and (RechargeRecords.status eq "pending")
@@ -432,6 +496,7 @@ class RechargeService(
             bonusBefore = change.bonusBefore,
             bonusAfter = change.bonusAfter,
             reason = "充值入账",
+            operatorName = operatorName,
             relatedId = recordId
         )
 

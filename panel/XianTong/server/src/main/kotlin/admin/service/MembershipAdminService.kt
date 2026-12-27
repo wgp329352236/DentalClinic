@@ -5,11 +5,14 @@ import com.dentalclinic.admin.dto.request.*
 import com.dentalclinic.admin.dto.response.*
 import com.dentalclinic.admin.entity.*
 import com.dentalclinic.admin.util.ConflictException
+import com.dentalclinic.admin.util.ForbiddenException
 import com.dentalclinic.admin.util.NotFoundException
 import com.dentalclinic.admin.util.ValidationException
 import com.dentalclinic.common.BaseService
 import com.dentalclinic.common.RechargeTierService
 import com.dentalclinic.common.security.PhoneCipherService
+import com.dentalclinic.user.service.RechargeResult
+import com.dentalclinic.user.service.RechargeService
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.r2dbc.*
@@ -220,7 +223,65 @@ class MemberLevelAdminService : BaseService() {
  * 数据隔离：按 recharge_record.clinic_id 收敛到账号授权门店（与消费流水一致），
  * scope 为空直接返回空页，避免无意义扫描与 SQL IN ()。
  */
-class RechargeRecordAdminService : BaseService() {
+class RechargeRecordAdminService(
+    private val rechargeService: RechargeService = RechargeService()
+) : BaseService() {
+
+    /**
+     * 管理端直接创建充值订单（线下收款后录入），直接完成入账，不经过微信支付。
+     *
+     * 赠送金额按启用档位自动计算；入账、流水、积分、门店关系与通知复用 C 端充值链路。
+     */
+    suspend fun createRecord(
+        request: CreateRechargeRecordRequest,
+        operator: String,
+        scope: ClinicScope
+    ): AdminRechargeResultDto {
+        val paymentMethod = request.paymentMethod.trim().lowercase()
+        if (paymentMethod !in ALLOWED_PAYMENT_METHODS) {
+            throw ValidationException("不支持的支付方式：${request.paymentMethod}")
+        }
+
+        dbQuery {
+            if (!scope.allowsClinic(request.clinicId)) {
+                throw ForbiddenException("无权在该门店录入充值")
+            }
+            val clinic = Clinics.selectAll()
+                .where { Clinics.id eq request.clinicId }
+                .toList()
+                .singleOrNull()
+                ?: throw NotFoundException("门店不存在")
+            if (clinic[Clinics.status] == 0) {
+                throw ValidationException("门店「${clinic[Clinics.name]}」已停业，无法录入充值")
+            }
+            val user = requireUserInScope(request.userId, scope)
+            if (user[Users.status] == 0) {
+                throw ValidationException("客户已被禁用，无法充值")
+            }
+        }
+
+        val result = rechargeService.createAdminRechargeOrder(
+            userId = request.userId,
+            clinicId = request.clinicId,
+            amount = BigDecimal(request.amount.toString()),
+            paymentMethod = paymentMethod,
+            operatorName = operator
+        )
+        return when (result) {
+            is RechargeResult.Success -> AdminRechargeResultDto(
+                recordId = result.recordId,
+                amount = result.amount,
+                bonusAmount = result.bonusAmount,
+                totalAdded = result.totalAdded,
+                pointsEarned = result.pointsEarned,
+                paymentMethod = paymentMethod,
+                paidAt = result.paidAt
+            )
+
+            is RechargeResult.Error -> throw ValidationException(result.message)
+            else -> throw ValidationException("充值失败，请稍后重试")
+        }
+    }
 
     suspend fun listRecords(
         keyword: String?,
@@ -320,6 +381,11 @@ class RechargeRecordAdminService : BaseService() {
         } catch (e: DateTimeParseException) {
             throw ValidationException("日期格式应为 yyyy-MM-dd，收到：$date")
         }
+
+    companion object {
+        /** 管理端线下收款方式：现金/微信/支付宝/银行卡/其他 */
+        private val ALLOWED_PAYMENT_METHODS = setOf("cash", "wechat", "alipay", "bank", "other")
+    }
 }
 
 /**
