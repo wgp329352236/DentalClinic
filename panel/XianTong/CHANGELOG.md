@@ -4,6 +4,15 @@
 
 ## 2026-12-27
 
+### 预约挂号/首页门诊列表排版放宽，定位缓存消除列表二次刷新（小程序）
+
+- **改了什么**：
+  1. 预约挂号页与首页门诊列表项放宽排版：item 上下内边距 12/10→22/20rpx，名称/地址/营业日行高 1.15→1.3~1.45、行间距 10→12rpx，右侧距离与营业状态间距 6→10rpx，缩略图 140×100→152×136rpx 并与文字区最小高度对齐。
+  2. `utils/util.ts` 新增定位缓存 `getCachedLocation()`（内存 + storage `cachedLocation`，有效期 10 分钟，坐标非法视为无效），`getCurrentLocation()` 定位成功后写入缓存。
+  3. 预约页 `loadClinics()` 有有效缓存时首帧直接按距离一次性渲染，不再先默认顺序再重排；无缓存时定位返回后经 `applyClinics()` 补距离，`isSameClinics()` 在顺序、距离、营业状态、营业时间、营业日均未变化时跳过 `setData`。
+- **原因**：门诊项三行文字间距过小显得紧凑；重新进入页面时两段式 `setData` 导致列表先按默认顺序渲染、定位返回后又整体重排重绘。
+- **影响范围**：小程序 `pages/appointment/appointment.scss`、`pages/appointment/appointment.ts`、`pages/index/index.scss`、`utils/util.ts`。小程序类型检查通过；未部署。
+
 ### 编辑资料页手机号去掉微信同步、出生日期去掉箭头，服务端显式校验手机号唯一（Base + 小程序）
 
 - **改了什么**：

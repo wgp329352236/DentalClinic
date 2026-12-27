@@ -515,28 +515,29 @@
 }
 
 .clinic-card {
-  padding-bottom: 10rpx;
+  padding-top: 6rpx;
+  padding-bottom: 6rpx;
 }
 
 .clinic-item {
   display: flex;
   align-items: flex-start;
-  padding: 12rpx 0 10rpx;
+  padding: 22rpx 0 20rpx;
   border-bottom: 1rpx solid #f0f0f0;
 }
 
 .clinic-item:last-child {
   border-bottom: none;
-  padding-bottom: 0;
+  padding-bottom: 20rpx;
 }
 
 .clinic-image-wrap {
-  width: 140rpx;
-  height: 100rpx;
+  width: 152rpx;
+  height: 136rpx;
   flex-shrink: 0;
-  margin-right: 20rpx;
+  margin-right: 22rpx;
   overflow: hidden;
-  border-radius: 12rpx;
+  border-radius: 14rpx;
   background: #e6f7ff;
 }
 
@@ -561,9 +562,9 @@
   display: flex;
   flex: 1;
   align-items: flex-start;
-  gap: 12rpx;
+  gap: 16rpx;
   min-width: 0;
-  min-height: 100rpx;
+  min-height: 136rpx;
 }
 
 .clinic-content {
@@ -571,37 +572,37 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  min-height: 100rpx;
+  min-height: 136rpx;
 }
 
 .clinic-name {
   margin: 0;
   overflow: hidden;
   font-size: 33rpx;
-  line-height: 1.15;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .clinic-address {
-  margin: 10rpx 0 0;
+  margin: 12rpx 0 0;
   overflow: hidden;
-  line-height: 1.15;
+  line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .clinic-hours {
-  margin-top: 10rpx;
+  margin-top: 12rpx;
   overflow: hidden;
-  line-height: 1.15;
+  line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .clinic-distance {
   font-size: 25rpx;
-  line-height: 1.35;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -610,7 +611,7 @@
   flex-shrink: 0;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6rpx;
+  gap: 10rpx;
 }
 
 .clinic-status {
@@ -619,7 +620,7 @@
   color: #389e0d;
   background: #f6ffed;
   font-size: 25rpx;
-  line-height: 1.35;
+  line-height: 1.4;
   white-space: nowrap;
 }
 

@@ -28,6 +28,40 @@ export interface UserLocation {
   longitude: number
 }
 
+const LOCATION_CACHE_KEY = 'cachedLocation'
+/** 定位缓存有效期：门店列表首帧可直接复用，过期后再重新定位。 */
+const LOCATION_CACHE_TTL = 10 * 60 * 1000
+
+interface CachedLocation extends UserLocation {
+  timestamp: number
+}
+
+let memoryLocationCache: CachedLocation | null = null
+
+/** 读取有效期内的定位缓存；无缓存、已过期或坐标非法时返回 null。 */
+export function getCachedLocation(now = Date.now()): UserLocation | null {
+  if (!memoryLocationCache) {
+    try {
+      memoryLocationCache = (wx.getStorageSync(LOCATION_CACHE_KEY) as CachedLocation) || null
+    } catch (error) {
+      memoryLocationCache = null
+    }
+  }
+  const cached = memoryLocationCache
+  if (!cached || now - cached.timestamp > LOCATION_CACHE_TTL) return null
+  if (!isValidCoordinate(cached.latitude, cached.longitude)) return null
+  return { latitude: cached.latitude, longitude: cached.longitude }
+}
+
+function cacheLocation(location: UserLocation) {
+  memoryLocationCache = { ...location, timestamp: Date.now() }
+  try {
+    wx.setStorageSync(LOCATION_CACHE_KEY, memoryLocationCache)
+  } catch (error) {
+    // 存储失败只影响下次冷启动的首帧，内存缓存本次仍可用
+  }
+}
+
 /** 获取一次当前定位；用户拒绝授权或设备不可用时静默返回 null。 */
 export function getCurrentLocation(): Promise<UserLocation | null> {
   return new Promise((resolve) => {
@@ -40,7 +74,9 @@ export function getCurrentLocation(): Promise<UserLocation | null> {
           resolve(null)
           return
         }
-        resolve({ latitude: res.latitude, longitude: res.longitude })
+        const location = { latitude: res.latitude, longitude: res.longitude }
+        cacheLocation(location)
+        resolve(location)
       },
       fail: (error) => {
         console.warn('[Location] 获取定位失败，已隐藏距离信息:', error)

@@ -411,26 +411,26 @@ button.guest-login-btn {
 }
 
 .clinic-card {
-  padding-bottom: 10rpx;
+  padding-bottom: 6rpx;
 }
 
 .clinic-item {
   display: flex;
   align-items: flex-start;
-  padding: 12rpx 0 10rpx;
+  padding: 22rpx 0 20rpx;
   border-bottom: 1rpx solid #f0f0f0;
 }
 
 .clinic-item:last-child {
   border-bottom: none;
-  padding-bottom: 0;
+  padding-bottom: 20rpx;
 }
 
 .clinic-image-wrap {
-  width: 140rpx;
-  height: 100rpx;
-  margin-right: 20rpx;
-  border-radius: 12rpx;
+  width: 152rpx;
+  height: 136rpx;
+  margin-right: 22rpx;
+  border-radius: 14rpx;
   overflow: hidden;
   flex-shrink: 0;
   background: #e6f7ff;
@@ -458,14 +458,14 @@ button.guest-login-btn {
   min-width: 0;
   display: flex;
   align-items: flex-start;
-  gap: 12rpx;
-  min-height: 100rpx;
+  gap: 16rpx;
+  min-height: 136rpx;
 }
 
 .clinic-content {
   flex: 1;
   min-width: 0;
-  min-height: 100rpx;
+  min-height: 136rpx;
   display: flex;
   flex-direction: column;
 }
@@ -473,23 +473,23 @@ button.guest-login-btn {
 .clinic-name {
   margin: 0;
   font-size: 33rpx;
-  line-height: 1.15;
+  line-height: 1.3;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .clinic-address {
-  margin: 10rpx 0 0;
-  line-height: 1.15;
+  margin: 12rpx 0 0;
+  line-height: 1.45;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .clinic-hours {
-  margin-top: 10rpx;
-  line-height: 1.15;
+  margin-top: 12rpx;
+  line-height: 1.45;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -497,7 +497,7 @@ button.guest-login-btn {
 
 .clinic-distance {
   font-size: 25rpx;
-  line-height: 1.35;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -506,7 +506,7 @@ button.guest-login-btn {
   flex-shrink: 0;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6rpx;
+  gap: 10rpx;
 }
 
 .clinic-status {
@@ -515,7 +515,7 @@ button.guest-login-btn {
   background: #f6ffed;
   color: #389e0d;
   font-size: 25rpx;
-  line-height: 1.35;
+  line-height: 1.4;
   white-space: nowrap;
 }
 

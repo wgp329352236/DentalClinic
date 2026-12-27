@@ -9,12 +9,14 @@ import {
   rescheduleAppointment
 } from '../../utils/api'
 import {
+  getCachedLocation,
   getCurrentLocation,
   mapClinicForDisplay,
   requestSubscribeMessage,
   resolveFileUrl,
   sortClinicsByDistance
 } from '../../utils/util'
+import type { UserLocation } from '../../utils/util'
 import type { Clinic, Department, Doctor, TimeSlot } from '../../types'
 
 interface SelectableSlot extends TimeSlot {
@@ -263,36 +265,57 @@ Page({
     try {
       const result = await getClinics()
       if (result.code !== 0 || !result.data) return
+      const rawList = result.data
 
-      // 与首页一致：先用服务端数据渲染，定位成功后只补充距离，避免阻塞门店展示。
-      this.setData({
-        clinics: sortClinicsByDistance(
-          result.data.map((item: any) => mapClinicForDisplay(item, null))
-        )
-      })
-
-      const selectedClinic = this.data.clinics.find(
-        clinic => clinic.id === this.data.selectedClinicId
-      )
-      if (selectedClinic) {
-        this.setData({
-          selectedClinicName: selectedClinic.name,
-          selectedClinicAddress: selectedClinic.address,
-          selectedClinicPhone: selectedClinic.phone
-        })
+      // 有有效定位缓存时首帧直接按距离渲染，避免先默认顺序再重排的二次刷新
+      const cachedLocation = getCachedLocation()
+      if (cachedLocation) {
+        this.applyClinics(rawList, cachedLocation)
+        return
       }
 
+      // 无缓存时先用服务端数据渲染，定位成功后再补距离；内容无变化不重复 setData
+      this.applyClinics(rawList, null)
       const location = await getCurrentLocation()
-      if (!location) return
-      this.setData({
-        clinics: sortClinicsByDistance(
-          result.data.map((item: any) => mapClinicForDisplay(item, location))
-        )
-      })
+      if (location) this.applyClinics(rawList, location)
     } catch (error) {
       console.error('加载门店失败:', error)
       wx.showToast({ title: '加载门店失败', icon: 'none' })
     }
+  },
+
+  /** 映射并渲染门店列表；列表顺序与展示字段无变化时跳过 setData。 */
+  applyClinics(rawList: any[], location: UserLocation | null) {
+    const clinics = sortClinicsByDistance(
+      rawList.map((item: any) => mapClinicForDisplay(item, location))
+    )
+    if (this.isSameClinics(clinics)) return
+
+    this.setData({ clinics })
+    const selectedClinic = clinics.find(clinic => clinic.id === this.data.selectedClinicId)
+    if (selectedClinic) {
+      this.setData({
+        selectedClinicName: selectedClinic.name,
+        selectedClinicAddress: selectedClinic.address,
+        selectedClinicPhone: selectedClinic.phone
+      })
+    }
+  },
+
+  /** 对比新列表与当前列表的顺序、距离和营业状态是否一致。 */
+  isSameClinics(next: Clinic[]): boolean {
+    const current = this.data.clinics
+    if (current.length !== next.length) return false
+    return next.every((clinic, index) => {
+      const prev = current[index]
+      return (
+        prev.id === clinic.id &&
+        prev.distanceText === clinic.distanceText &&
+        prev.openStatusText === clinic.openStatusText &&
+        prev.businessDayText === clinic.businessDayText &&
+        prev.businessHours === clinic.businessHours
+      )
+    })
   },
 
   // 加载科室列表
