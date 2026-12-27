@@ -36,10 +36,7 @@ export async function createRechargeTier(data: RechargeTierParams) {
 }
 
 // 编辑充值档位
-export async function updateRechargeTier(
-  id: number,
-  data: RechargeTierParams,
-) {
+export async function updateRechargeTier(id: number, data: RechargeTierParams) {
   return requestClient.put(`/recharge-tiers/${id}`, data);
 }
 
@@ -84,8 +81,31 @@ export interface RechargeRecordQuery {
 export async function getRechargeRecords(params?: RechargeRecordQuery) {
   return requestClient.get<{
     list: RechargeRecord[];
-    total: number;
     page: number;
     pageSize: number;
+    total: number;
   }>('/recharge-records', { params });
+}
+
+export interface CreateRechargeRecordParams {
+  userId: number;
+  clinicId: number;
+  amount: number;
+  /** 线下收款方式：cash/wechat/alipay/bank/other */
+  paymentMethod: string;
+}
+
+export interface AdminRechargeResult {
+  recordId: number;
+  amount: number;
+  bonusAmount: number;
+  totalAdded: number;
+  pointsEarned: number;
+  paymentMethod: string;
+  paidAt: string;
+}
+
+// 管理端直接创建充值订单（线下收款后录入，直接入账）
+export async function createRechargeRecord(data: CreateRechargeRecordParams) {
+  return requestClient.post<AdminRechargeResult>('/recharge-records', data);
 }

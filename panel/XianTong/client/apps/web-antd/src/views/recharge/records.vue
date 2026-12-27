@@ -1,12 +1,15 @@
 <script lang="ts" setup>
-import { Page } from '@vben/common-ui';
+import { Page, useVbenModal } from '@vben/common-ui';
+import { Plus } from '@vben/icons';
 import { formatDateTime } from '@vben/utils';
 
-import { Tag } from 'ant-design-vue';
+import { Button, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getClinics } from '#/api/clinic';
 import { getRechargeRecords } from '#/api/recharge';
+
+import RechargeCreateModal from './create-modal.vue';
 
 const statusMap: Record<string, { color: string; text: string }> = {
   pending: { color: 'orange', text: '待支付' },
@@ -15,7 +18,20 @@ const statusMap: Record<string, { color: string; text: string }> = {
   refunded: { color: 'default', text: '已退款' },
 };
 
-const [Grid] = useVbenVxeGrid({
+const paymentMethodMap: Record<string, string> = {
+  cash: '现金',
+  wechat: '微信支付',
+  alipay: '支付宝',
+  bank: '银行卡',
+  other: '其他',
+};
+
+const [CreateModal, createModalApi] = useVbenModal({
+  connectedComponent: RechargeCreateModal,
+  destroyOnClose: true,
+});
+
+const [Grid, gridApi] = useVbenVxeGrid({
   formOptions: {
     schema: [
       {
@@ -69,7 +85,12 @@ const [Grid] = useVbenVxeGrid({
       { field: 'clinicName', title: '门诊', minWidth: 120 },
       { field: 'amount', title: '充值金额', width: 100 },
       { field: 'bonusAmount', title: '赠送金额', width: 100 },
-      { field: 'paymentMethod', title: '支付方式', width: 100 },
+      {
+        field: 'paymentMethod',
+        title: '支付方式',
+        width: 100,
+        slots: { default: 'paymentMethod' },
+      },
       {
         field: 'status',
         title: '状态',
@@ -81,13 +102,15 @@ const [Grid] = useVbenVxeGrid({
         field: 'paidAt',
         title: '支付时间',
         minWidth: 170,
-        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          formatDateTime(cellValue),
       },
       {
         field: 'createdAt',
         title: '创建时间',
         minWidth: 170,
-        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          formatDateTime(cellValue),
       },
     ],
     height: 'auto',
@@ -112,11 +135,29 @@ const [Grid] = useVbenVxeGrid({
     toolbarConfig: { custom: true, refresh: true, search: true, zoom: true },
   },
 });
+
+function onCreate() {
+  createModalApi.open();
+}
+
+function onCreateSuccess() {
+  gridApi.query();
+}
 </script>
 
 <template>
   <Page auto-content-height>
+    <CreateModal @success="onCreateSuccess" />
     <Grid table-title="充值流水">
+      <template #toolbar-tools>
+        <Button type="primary" @click="onCreate">
+          <Plus class="size-5" />
+          充值
+        </Button>
+      </template>
+      <template #paymentMethod="{ row }">
+        {{ paymentMethodMap[row.paymentMethod] || row.paymentMethod || '-' }}
+      </template>
       <template #status="{ row }">
         <Tag :color="statusMap[row.status]?.color || 'default'">
           {{ statusMap[row.status]?.text || row.status }}

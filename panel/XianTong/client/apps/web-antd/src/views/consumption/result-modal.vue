@@ -87,7 +87,7 @@ const [Modal, modalApi] = useVbenModal({
             </div>
           </div>
           <div>
-            <span class="opacity-60">微信支付：</span>
+            <span class="opacity-60">线下支付：</span>
             ￥{{ settlement.wechatPaid ?? 0 }}
           </div>
           <div>

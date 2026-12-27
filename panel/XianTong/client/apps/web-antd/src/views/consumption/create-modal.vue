@@ -182,7 +182,7 @@ const [Form, formApi] = useAdminForm({
       fieldName: 'useBalance',
       label: '余额优先',
       defaultValue: true,
-      help: '开启后先用赠送余额抵扣（单笔上限按系统配置），再由本金余额补足；不足部分记为微信支付。关闭则钱包余额不参与支付',
+      help: '开启后先用赠送余额抵扣（单笔上限按系统配置），再由本金余额补足；不足部分记为线下已收（现金/刷卡等）。关闭则钱包余额不参与支付，全额记为线下已收',
       componentProps: {
         checkedChildren: '是',
         unCheckedChildren: '否',

@@ -93,7 +93,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
       { field: 'payAmount', title: '实付', width: 90 },
       { field: 'balanceUsed', title: '余额合计', width: 100 },
       { field: 'bonusUsed', title: '赠送余额支付', width: 115 },
-      { field: 'wechatPaid', title: '微信支付', width: 100 },
+      { field: 'wechatPaid', title: '线下支付', width: 100 },
       {
         field: 'pointsEarned',
         title: '获得积分',

@@ -74,7 +74,7 @@ const [Modal, modalApi] = useVbenModal({
         ￥{{ record.balanceUsed ?? 0 }}
       </div>
       <div>
-        <span class="opacity-60">微信支付：</span>
+        <span class="opacity-60">线下支付：</span>
         ￥{{ record.wechatPaid ?? 0 }}
       </div>
       <div>
