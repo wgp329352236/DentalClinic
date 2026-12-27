@@ -18,28 +18,17 @@
       <input class="form-input" value="{{realName}}" placeholder="必填，用于就诊登记" maxlength="20" bindinput="onRealNameInput" />
     </view>
 
-    <!-- 手机号：必填，支持手工填写；微信授权号码不一致时可直接改成实际使用号码 -->
+    <!-- 手机号：必填，仅支持手工填写，保存时由服务端校验唯一性 -->
     <view class="form-row">
       <view class="form-label"><text class="required-mark">*</text>手机号</view>
-      <view class="form-value phone-row-value">
-        <view class="phone-input-wrap">
-          <input
-            class="phone-input"
-            type="number"
-            value="{{phone}}"
-            placeholder="请填写手机号"
-            maxlength="11"
-            bindinput="onPhoneInput"
-          />
-        </view>
-        <button
-          class="phone-auth-btn"
-          hover-class="none"
-          aria-label="微信授权手机号"
-          open-type="getPhoneNumber"
-          bindgetphonenumber="onReauthorizePhone"
-        >微信同步</button>
-      </view>
+      <input
+        class="form-input"
+        type="number"
+        value="{{phone}}"
+        placeholder="请填写手机号"
+        maxlength="11"
+        bindinput="onPhoneInput"
+      />
     </view>
 
     <!-- 性别 -->
@@ -66,12 +55,11 @@
       <view class="form-label">出生日期</view>
       <picker class="form-value clinic-picker" mode="date" value="{{birthDate}}" end="{{maxBirthDate}}" bindchange="onBirthDateChange">
         <view class="clinic-value {{birthDate ? '' : 'placeholder'}}">{{birthDate || '选填，用于生日券'}}</view>
-        <text class="picker-arrow">›</text>
       </picker>
     </view>
   </view>
 
-  <view class="tip text-muted">真实姓名、手机号、性别和年龄为必填项；出生日期选填，用于生日券自动发放。手机号支持手动填写，微信授权号码不一致时可直接修改。</view>
+  <view class="tip text-muted">真实姓名、手机号、性别和年龄为必填项；出生日期选填，用于生日券自动发放。</view>
 
   <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSave">
     {{submitting ? '保存中...' : '保存'}}
