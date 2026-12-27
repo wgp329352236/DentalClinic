@@ -71,6 +71,9 @@ fun Application.userProfileRoutes(profileService: UserProfileService) {
 
                             is ProfileUpdateResult.Error ->
                                 call.respond(ApiResponse<Unit>(code = 400, message = result.message))
+
+                            is ProfileUpdateResult.Conflict ->
+                                call.respond(ApiResponse<Unit>(code = 409, message = result.message))
                         }
                     } catch (e: Exception) {
                         // scene 里只记 userId，不记 request：手机号/真实姓名属个人敏感信息，不应落入日志

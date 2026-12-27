@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 import org.slf4j.LoggerFactory
@@ -98,8 +99,9 @@ class UserProfileService : BaseService() {
     /**
      * 更新当前用户的资料，仅覆盖请求中非 null 的字段。
      *
-     * 手机号只做格式校验，不做验证码校验：短信通道与真实微信 code2Session 均未接入，
-     * 重复号码由 cuser_uk_phone_hash 盲索引唯一约束兜底，冲突经 translateApiError 翻译成 409 友好文案。
+     * 手机号只做格式校验，不做验证码校验：短信通道与真实微信 code2Session 均未接入。
+     * 唯一性先显式按盲索引校验（排除当前用户），冲突返回 409 友好文案；
+     * cuser_uk_phone_hash 唯一约束仍作为并发写入的最终兜底，冲突经 translateApiError 翻译。
      */
     suspend fun updateProfile(userId: Long, request: UpdateProfileRequest): ProfileUpdateResult {
         if (!request.phone.isNullOrEmpty() && !PhoneCipherService.isValidMainlandMobile(request.phone)) {
@@ -139,6 +141,16 @@ class UserProfileService : BaseService() {
                 .toList()
                 .isNotEmpty()
             if (!exists) return@dbQuery ProfileUpdateResult.NotFound
+
+            val phone = request.phone
+            if (!phone.isNullOrBlank()) {
+                val blindIndex = PhoneCipherService.blindIndex(phone)
+                val occupied = Users.selectAll()
+                    .where { (Users.phoneHash eq blindIndex) or (Users.phone eq phone) }
+                    .toList()
+                    .any { it[Users.id] != userId }
+                if (occupied) return@dbQuery ProfileUpdateResult.Conflict("该手机号已被其他账号使用")
+            }
 
             val updated = Users.update({ Users.id eq userId }) {
                 if (request.realName != null) it[Users.realName] = request.realName
@@ -308,6 +320,7 @@ sealed class ProfileUpdateResult {
     data object Success : ProfileUpdateResult()
     data object NotFound : ProfileUpdateResult()
     data class Error(val message: String) : ProfileUpdateResult()
+    data class Conflict(val message: String) : ProfileUpdateResult()
 }
 
 /** 用户个人数据导出（需求 5.2 数据可携带权）。 */
