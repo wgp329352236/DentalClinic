@@ -19,11 +19,6 @@
         </view>
         <view class="balance-breakdown balance-breakdown-muted" wx:else>本金与赠送金额加载中</view>
       </view>
-      <button
-        class="wallet-recharge-btn"
-        hover-class="wallet-recharge-btn-hover"
-        bindtap="goToRecharge"
-      >立即充值</button>
     </view>
   </view>
 
@@ -48,32 +43,8 @@
     </view>
   </view>
 
-  <!-- 待支付尾款提醒：固定展示，避免页签切换时布局跳动 -->
-  <view
-    wx:if="{{loadedOnce && unpaidConsumptions.length > 0}}"
-    class="pending-banner"
-    hover-class="pending-banner-hover"
-    bindtap="showUnpaidTab"
-  >
-    <view class="pending-main">
-      <view class="pending-label">
-        <view class="pending-dot"></view>
-        <text>待支付尾款</text>
-        <text class="pending-count">{{unpaidConsumptions.length}}笔</text>
-      </view>
-      <view class="pending-amount"><text class="pending-symbol">¥</text>{{money.format(unpaidTotal)}}</view>
-    </view>
-    <view class="pending-action">
-      <text class="pending-action-text">{{activeTab === 'unpaid' ? '当前待支付' : '查看并支付'}}</text>
-      <view wx:if="{{activeTab !== 'unpaid'}}" class="pending-arrow"></view>
-    </view>
-  </view>
-
   <!-- 标签切换 -->
   <view class="tabs">
-    <view class="tab {{loadedOnce && activeTab === 'unpaid' ? 'active' : ''}}" data-tab="unpaid" bindtap="onTabChange">
-      待支付<text wx:if="{{unpaidConsumptions.length > 0}}" class="tab-count">{{unpaidConsumptions.length}}</text>
-    </view>
     <view class="tab {{loadedOnce && activeTab === 'recharge' ? 'active' : ''}}" data-tab="recharge" bindtap="onTabChange">充值记录</view>
     <view class="tab {{loadedOnce && activeTab === 'consumption' ? 'active' : ''}}" data-tab="consumption" bindtap="onTabChange">消费记录</view>
   </view>
@@ -95,31 +66,6 @@
   </view>
 
   <block wx:else>
-    <!-- 待支付尾款 -->
-    <view wx:if="{{activeTab === 'unpaid'}}" class="records-panel">
-      <view class="record-row unpaid-record" wx:for="{{unpaidConsumptions}}" wx:key="id">
-        <view class="record-topline">
-          <view class="record-caption">待付尾款</view>
-          <view class="record-total">消费总额 ¥{{money.format(item.amount)}}</view>
-        </view>
-        <view class="record-amount record-amount-warning">
-          <text class="record-amount-symbol">¥</text>{{money.format(item.wechatPaid)}}
-        </view>
-        <view class="record-description">{{item.description || '诊疗消费尾款'}}</view>
-        <view class="record-footer">
-          <text class="record-date">{{money.datetime(item.createdAt)}}</text>
-          <view
-            class="pay-tail-btn {{payingId !== 0 ? 'pay-tail-btn-disabled' : ''}}"
-            data-id="{{item.id}}"
-            catchtap="handlePayUnpaid"
-          >
-            <text class="pay-tail-btn-text">{{payingId === item.id ? '支付中' : '去支付'}}</text>
-          </view>
-        </view>
-      </view>
-      <view wx:if="{{loadedOnce && unpaidConsumptions.length === 0}}" class="empty-state">暂无待支付尾款</view>
-    </view>
-
     <!-- 充值记录 -->
     <view wx:if="{{activeTab === 'recharge'}}" class="records-panel">
       <view class="record-row" wx:for="{{rechargeRecords}}" wx:key="id">
@@ -145,7 +91,6 @@
             <text class="record-amount-symbol">-¥</text>{{money.format(item.amount)}}
           </view>
           <view class="record-clinic">
-            <view wx:if="{{item.paymentStatus === 'pending'}}" class="badge badge-warning record-status">尾款待支付</view>
             <text class="clinic-name">{{item.clinicName}}</text>
           </view>
         </view>

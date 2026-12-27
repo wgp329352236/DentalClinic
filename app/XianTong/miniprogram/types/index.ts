@@ -173,7 +173,7 @@ export interface RechargeRecord {
   id: number
   amount: number
   giftedAmount: number
-  payMethod: 'wechat' | 'balance'
+  payMethod: 'wechat' | 'balance' | 'cash' | 'alipay' | 'bank' | 'other'
   status: 'success' | 'pending' | 'failed'
   createdAt: string
 }

@@ -71,10 +71,6 @@
             <view class="service-icon service-icon-blue">📋</view>
             <view class="service-name">就诊记录</view>
           </view>
-          <view class="service-item" bindtap="goToRecharge">
-            <view class="service-icon service-icon-green">💰</view>
-            <view class="service-name">账户充值</view>
-          </view>
           <view class="service-item" bindtap="goToMall">
             <view class="service-icon service-icon-purple">🛍️</view>
             <view class="service-name">积分商城</view>

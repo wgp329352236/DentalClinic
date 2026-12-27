@@ -200,11 +200,6 @@ Page({
     wx.navigateTo({ url: '/pages/mall/mall' })
   },
 
-  // 充值
-  goToRecharge() {
-    wx.navigateTo({ url: '/pages/recharge/recharge' })
-  },
-
   // 资料加载失败后重试
   retryLoadProfile() {
     this.setData({ loading: true })
