@@ -40,9 +40,9 @@ const [Grid, gridApi] = useVbenVxeGrid({
     schema: [
       {
         component: 'Input',
-        componentProps: { allowClear: true, placeholder: '客户ID' },
-        fieldName: 'userId',
-        label: '客户ID',
+        componentProps: { allowClear: true, placeholder: '姓名/手机号/客户ID' },
+        fieldName: 'keyword',
+        label: '客户',
       },
       {
         component: 'ApiSelect',
@@ -130,7 +130,7 @@ const [Grid, gridApi] = useVbenVxeGrid({
           const res = await getConsumptions({
             page: page.currentPage,
             pageSize: page.pageSize,
-            userId: formValues?.userId || undefined,
+            keyword: formValues?.keyword?.trim() || undefined,
             clinicId: formValues?.clinicId || undefined,
             startDate,
             endDate,
