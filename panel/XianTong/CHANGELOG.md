@@ -4,6 +4,14 @@
 
 ## 2026-12-28
 
+### 消费记录页客户搜索改为关键词检索，支持姓名/手机号/客户ID（Base + 管理端）
+
+- **改了什么**：
+  1. 管理端消费记录页「客户ID」输入框改为「客户」单输入框（placeholder：姓名/手机号/客户ID），查询参数由 `userId` 改为 `keyword`。
+  2. 后端 `GET /api/admin/consumptions` 新增 `keyword` 参数，复用 `findUserIdsByKeyword`：姓名/昵称忽略大小写模糊匹配、完整 11 位手机号走盲索引精确匹配、纯数字兼容客户ID精确匹配；`userId` 参数保留给看板下钻等内部调用，门店权限过滤不变。
+- **原因**：消费记录页原先只能按客户ID精确查询，运营无法按客户姓名或手机号检索。
+- **影响范围**：后端 `ConsumptionAdminService.kt`、`ConsumptionRoutes.kt`；管理端 `views/consumption/index.vue`。后端编译与管理端类型检查通过；未部署。
+
 ### 推荐关系与推荐奖励记录搜索改为按推荐人姓名/手机号/推荐码筛选（Base + 管理端）
 
 - **改了什么**：

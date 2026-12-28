@@ -62,6 +62,7 @@ fun Route.consumptionRoutes(consumptionService: ConsumptionAdminService) {
             requirePermission("consumption:list") {
                 get {
                     val userId = call.request.queryParameters["userId"]?.toLongOrNull()
+                    val keyword = call.request.queryParameters["keyword"]
                     val clinicId = call.request.queryParameters["clinicId"]?.toLongOrNull()
                     val startDate = call.request.queryParameters["startDate"]
                     val endDate = call.request.queryParameters["endDate"]
@@ -70,6 +71,7 @@ fun Route.consumptionRoutes(consumptionService: ConsumptionAdminService) {
 
                     val response = consumptionService.listConsumptions(
                         userId = userId,
+                        keyword = keyword,
                         clinicId = clinicId,
                         scope = call.clinicScope(),
                         startDate = startDate,

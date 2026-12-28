@@ -705,6 +705,7 @@ class ConsumptionAdminService(
      */
     suspend fun listConsumptions(
         userId: Long?,
+        keyword: String?,
         clinicId: Long?,
         startDate: String?,
         endDate: String?,
@@ -720,6 +721,16 @@ class ConsumptionAdminService(
 
         if (userId != null) {
             query = query.andWhere { ConsumptionRecords.userId eq userId }
+        }
+        // 客户关键字：姓名/昵称模糊、完整手机号盲索引精确、纯数字兼容客户ID
+        if (!keyword.isNullOrBlank()) {
+            val matchedUserIds = findUserIdsByKeyword(keyword.trim(), null)
+            if (matchedUserIds.isEmpty()) {
+                return@dbQuery ConsumptionListResponse(
+                    list = emptyList(), total = 0, page = page, pageSize = pageSize
+                )
+            }
+            query = query.andWhere { ConsumptionRecords.userId inList matchedUserIds }
         }
         if (clinicId != null) {
             query = query.andWhere { ConsumptionRecords.clinicId eq clinicId }
