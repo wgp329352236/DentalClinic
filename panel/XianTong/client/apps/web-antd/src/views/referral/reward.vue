@@ -30,9 +30,9 @@ const [Grid, gridApi] = useVbenVxeGrid({
     schema: [
       {
         component: 'Input',
-        componentProps: { placeholder: '推荐人ID' },
-        fieldName: 'referrerId',
-        label: '推荐人ID',
+        componentProps: { placeholder: '姓名/手机号/推荐码' },
+        fieldName: 'keyword',
+        label: '推荐人',
       },
       {
         component: 'Select',
@@ -94,13 +94,15 @@ const [Grid, gridApi] = useVbenVxeGrid({
         field: 'grantedAt',
         title: '发放时间',
         minWidth: 170,
-        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          formatDateTime(cellValue),
       },
       {
         field: 'createdAt',
         title: '创建时间',
         minWidth: 170,
-        formatter: ({ cellValue }: { cellValue: string }) => formatDateTime(cellValue),
+        formatter: ({ cellValue }: { cellValue: string }) =>
+          formatDateTime(cellValue),
       },
       {
         field: 'action',
