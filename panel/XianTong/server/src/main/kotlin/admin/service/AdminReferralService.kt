@@ -26,9 +26,10 @@ class AdminReferralService : BaseService() {
 
     /**
      * 分页查询推荐关系列表（排除用户自身的占位记录）。
+     * keyword 按推荐人姓名/手机号/推荐码筛选，为空不筛选。
      */
     suspend fun getReferralRelations(
-        referrerId: Long?,
+        keyword: String?,
         rewardStatus: String?,
         page: Int,
         pageSize: Int,
@@ -40,9 +41,12 @@ class AdminReferralService : BaseService() {
         var query = ReferralRelations.selectAll()
             .where { ReferralRelations.referrerId neq ReferralRelations.refereeId }
 
-        if (referrerId != null) {
-            requireUserInScope(referrerId, scope)
-            query = query.andWhere { ReferralRelations.referrerId eq referrerId }
+        val referrerIds = resolveReferrerIdsByKeyword(keyword)
+        if (referrerIds != null) {
+            if (referrerIds.isEmpty()) {
+                return@dbQuery ReferralRelationsResponse(emptyList(), 0, page, pageSize)
+            }
+            query = query.andWhere { ReferralRelations.referrerId inList referrerIds }
         }
         if (!scope.all) {
             val scopedUserIds = restrictedScopedUserIds(scope)
@@ -89,9 +93,10 @@ class AdminReferralService : BaseService() {
 
     /**
      * 分页查询推荐奖励发放记录。
+     * keyword 按推荐人姓名/手机号/推荐码筛选，为空不筛选。
      */
     suspend fun getReferralRewards(
-        referrerId: Long?,
+        keyword: String?,
         stage: String?,
         status: String?,
         page: Int,
@@ -103,9 +108,12 @@ class AdminReferralService : BaseService() {
         }
         var query = ReferralRewards.selectAll()
 
-        if (referrerId != null) {
-            requireUserInScope(referrerId, scope)
-            query = query.andWhere { ReferralRewards.referrerId eq referrerId }
+        val referrerIds = resolveReferrerIdsByKeyword(keyword)
+        if (referrerIds != null) {
+            if (referrerIds.isEmpty()) {
+                return@dbQuery ReferralRewardsResponse(emptyList(), 0, page, pageSize)
+            }
+            query = query.andWhere { ReferralRewards.referrerId inList referrerIds }
         }
         if (!scope.all) {
             val scopedUserIds = restrictedScopedUserIds(scope)
@@ -405,6 +413,33 @@ class AdminReferralService : BaseService() {
         }
 
         buildNode(userId, depth = 0)
+    }
+
+    /**
+     * 按关键字解析推荐人 ID：姓名/昵称模糊、完整手机号走盲索引精确匹配、推荐码模糊包含。
+     * 推荐人的推荐码挂在 referral_relation 上（自引用占位行或真实关系行），均归属该行 referrerId。
+     *
+     * @return null 表示关键字为空不筛选；空集合表示无命中
+     */
+    private suspend fun resolveReferrerIdsByKeyword(keyword: String?): List<Long>? {
+        val kw = keyword?.trim().orEmpty()
+        if (kw.isEmpty()) return null
+        val pattern = "%${kw.lowercase()}%"
+        var userCondition: Op<Boolean> =
+            (Users.nickname.lowerCase() like pattern) or (Users.realName.lowerCase() like pattern)
+        // 手机号密文不可做 LIKE，只支持完整号码精确匹配
+        if (PhoneCipherService.isValidMainlandMobile(kw)) {
+            userCondition = userCondition or (Users.phoneHash eq PhoneCipherService.blindIndex(kw))
+        }
+        val nameOrPhoneIds = Users.selectAll()
+            .where { userCondition }
+            .toList()
+            .map { it[Users.id] }
+        val codeMatchedIds = ReferralRelations.selectAll()
+            .where { ReferralRelations.referralCode.lowerCase() like pattern }
+            .toList()
+            .map { it[ReferralRelations.referrerId] }
+        return (nameOrPhoneIds + codeMatchedIds).distinct()
     }
 
     /** 批量加载用户行，构建 id -> ResultRow 映射。 */

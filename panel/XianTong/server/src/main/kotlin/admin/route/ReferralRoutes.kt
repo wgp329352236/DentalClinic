@@ -32,13 +32,13 @@ fun Route.referralRoutes(referralService: AdminReferralService) {
             // GET /api/admin/referrals/relations - 分页查询推荐关系列表
             requirePermission("referral:view") {
                 get("/relations") {
-                    val referrerId = call.request.queryParameters["referrerId"]?.toLongOrNull()
+                    val keyword = call.request.queryParameters["keyword"]
                     val rewardStatus = call.request.queryParameters["rewardStatus"]
                     val page = call.request.queryParameters["page"]?.toIntOrNull() ?: 1
                     val pageSize = call.request.queryParameters["pageSize"]?.toIntOrNull() ?: 20
 
                     val response = referralService.getReferralRelations(
-                        referrerId = referrerId,
+                        keyword = keyword,
                         rewardStatus = rewardStatus,
                         page = page.coerceAtLeast(1),
                         pageSize = pageSize.coerceIn(1, 100),
@@ -51,14 +51,14 @@ fun Route.referralRoutes(referralService: AdminReferralService) {
             // GET /api/admin/referrals/rewards - 分页查询推荐奖励发放记录
             requirePermission("referral:view") {
                 get("/rewards") {
-                    val referrerId = call.request.queryParameters["referrerId"]?.toLongOrNull()
+                    val keyword = call.request.queryParameters["keyword"]
                     val stage = call.request.queryParameters["stage"]
                     val status = call.request.queryParameters["status"]
                     val page = call.request.queryParameters["page"]?.toIntOrNull() ?: 1
                     val pageSize = call.request.queryParameters["pageSize"]?.toIntOrNull() ?: 20
 
                     val response = referralService.getReferralRewards(
-                        referrerId = referrerId,
+                        keyword = keyword,
                         stage = stage,
                         status = status,
                         page = page.coerceAtLeast(1),

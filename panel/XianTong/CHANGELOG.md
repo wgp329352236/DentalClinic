@@ -2,6 +2,16 @@
 
 本文件按日期倒序记录 XianTong 项目的代码改动，每条包含：改了什么、为什么改、影响范围。
 
+## 2026-12-28
+
+### 推荐关系与推荐奖励记录搜索改为按推荐人姓名/手机号/推荐码筛选（Base + 管理端）
+
+- **改了什么**：
+  1. 管理端推荐关系页与奖励记录页的「推荐人ID」输入框改为「推荐人」单输入框（placeholder：姓名/手机号/推荐码），查询参数由 `referrerId` 改为 `keyword`。
+  2. 后端 `GET /api/admin/referrals/relations` 与 `GET /api/admin/referrals/rewards` 移除 `referrerId` 参数，新增 `keyword` 参数：推荐人昵称/真实姓名模糊匹配（忽略大小写）、完整 11 位手机号走盲索引精确匹配、推荐码 `referral_code` 忽略大小写模糊包含匹配；门店权限范围过滤保持不变。
+- **原因**：运营查询推荐关系与奖励记录时通常只知道推荐人姓名、手机号或推荐码，原仅支持按数字 ID 精确查询不直观。
+- **影响范围**：后端 `AdminReferralService.kt`、`ReferralRoutes.kt`；管理端 `views/referral/index.vue`、`views/referral/reward.vue`。后端编译与管理端类型检查通过；未部署。
+
 ## 2026-12-27
 
 ### 预约挂号/首页门诊列表排版放宽，定位缓存消除列表二次刷新（小程序）
