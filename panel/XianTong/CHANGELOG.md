@@ -2,6 +2,17 @@
 
 本文件按日期倒序记录 XianTong 项目的代码改动，每条包含：改了什么、为什么改、影响范围。
 
+## 2026-12-30
+
+### 小程序按钮样式修复：修正加载禁用态配色与按钮宽度覆盖（小程序）
+
+- **改了什么**：
+  1. 首页「微信登录」按钮补充 `button.guest-login-btn[disabled]` 样式，加载中保持白色文字、半透明背景与描边；编辑资料「保存」按钮新增 `save-btn` 类及 `button.save-btn[disabled]` 样式，提交中保持白色文字与蓝色渐变，两者加载态通过 `opacity: 0.8` 表达，不再被 style v2 默认 disabled 样式覆盖成白底灰字/灰黑字。
+  2. 退出登录 `.logout-btn`、活动与个人中心重试 `.retry-btn`、积分「加载更多」`.load-more-btn`、积分空态 `.empty-action` 宽度规则改为 `button.类名` 并加 `!important`，恢复 `100%`、`240rpx`、`220rpx`、`250rpx` 设定宽度，避免被原生 `button:not([size="mini"])` 默认 184px 覆盖。
+  3. 活动页底部「立即预约」`.book-btn` 与编辑资料「保存」`.save-btn` 改为 `width: 100% !important` 通栏宽度，与其它主按钮保持一致。
+- **原因**：`app.json` 使用 `style: v2`，原生按钮默认 184px 宽度与 disabled 颜色/背景优先级高于单类选择器；实际测试发现加载态「微信登录」变白底灰字、「保存中...」灰黑字低对比，退出登录/重试/加载更多/积分空态按钮宽度不符合设计。
+- **影响范围**：小程序 `pages/index/index.scss`、`pages/profile-edit/profile-edit.wxml`、`pages/profile-edit/profile-edit.scss`、`pages/profile/profile.scss`、`pages/activity/activity.scss`、`pages/points/points.scss`。已通过微信开发者工具模拟器（iPhone 14/15 Pro Max、iPhone 12/13 mini、Pixel 9）复测各按钮正常/加载/错误态样式与居中；未部署。
+
 ## 2026-12-28
 
 ### 消费记录页客户搜索改为关键词检索，支持姓名/手机号/客户ID（Base + 管理端）

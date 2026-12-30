@@ -579,8 +579,8 @@
   padding: 6rpx 4rpx 24rpx;
 }
 
-.logout-btn {
-  width: 100%;
+button.logout-btn {
+  width: 100% !important;
   box-sizing: border-box;
 }
 
@@ -680,8 +680,8 @@
   font-size: 27rpx;
 }
 
-.retry-btn {
-  width: 240rpx;
+button.retry-btn {
+  width: 240rpx !important;
   margin-top: 24rpx;
   border: 1rpx solid #1890ff;
   border-radius: 999rpx;

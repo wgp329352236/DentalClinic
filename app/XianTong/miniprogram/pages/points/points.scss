@@ -505,18 +505,18 @@ button.checkin-btn[disabled] {
   line-height: 1.55;
 }
 
-.empty-action {
-  width: 250rpx;
+button.empty-action {
+  width: 250rpx !important;
   margin-top: 20rpx;
   font-size: 25rpx;
   line-height: 1.2;
 }
 
-.load-more-btn {
+button.load-more-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 220rpx;
+  width: 220rpx !important;
   height: 58rpx;
   margin: 18rpx auto 0;
   padding: 0;

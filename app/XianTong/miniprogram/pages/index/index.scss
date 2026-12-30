@@ -166,6 +166,13 @@ button.guest-login-btn {
   }
 }
 
+button.guest-login-btn[disabled] {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.5);
+  opacity: 0.8;
+}
+
 /* 轮播图卡片：图片容器无正文文字，显式覆盖为 0 内边距 */
 .banner-card {
   padding: 0;

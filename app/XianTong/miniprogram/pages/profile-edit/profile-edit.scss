@@ -100,3 +100,14 @@
     border: none;
   }
 }
+
+button.save-btn {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+button.save-btn[disabled] {
+  color: #fff;
+  background: linear-gradient(135deg, #1890ff, #096dd9);
+  opacity: 0.8;
+}

@@ -83,8 +83,8 @@
 }
 
 /* 加载失败重试：与「已结束」空态区分，给用户一个可恢复动作 */
-.retry-btn {
-  width: 240rpx;
+button.retry-btn {
+  width: 240rpx !important;
   margin: 32rpx auto 0;
   color: #1890ff;
   font-size: 31rpx;
@@ -103,7 +103,8 @@
   box-shadow: 0 -2rpx 12rpx rgb(0 0 0 / 6%);
 }
 
-.book-btn {
+button.book-btn {
+  width: 100% !important;
   color: #fff;
   font-size: 33rpx;
   background: #1890ff;
